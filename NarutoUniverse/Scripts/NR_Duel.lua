@@ -43,14 +43,16 @@ local function power(n,a)
     local budget=math.min(2500,math.sqrt(math.max(0,n.MaxLing or n.LingV))*2.5)
     return (35+budget+level*13)*(a.eternal and 1.2 or a.outsider and 0.75 or 1)
 end
-local function strike(v,amount,fire)
+local function strike(v,amount,fire,wood)
     if not hostile(v) then return false end
     local element=g_emElementKind or CS.XiaWorld.g_emElementKind
-    v:ReduceLingDamage(amount,fire and element.Huo or element.Jin,true,XT("Додзюцу"))
+    local kind=fire and element.Huo or wood and element.Mu or element.Jin
+    v:ReduceLingDamage(amount,kind,true,XT(wood and "Живые корни" or "Додзюцу"))
     return true
 end
 local function buff(n,key)
-    return n.LuaHelper:AddModifier(key)~=nil
+    local result=n.LuaHelper:AddModifier(key)
+    return result~=nil and result~=false
 end
 local function burn(v,n,damage)
     main().burns[tostring(v.ID)]={victim=v.ID,from=n.ID,left=6,power=damage}
@@ -252,4 +254,85 @@ function D:ArmorTick(n,p,dt)
         if a.weapon==4 then buff(n,"NR_Buckler") end
         a.pulse=4
     end
+end
+
+-- Clan techniques share the same target rules and damage budget as eye skills.
+-- They do not inherit an Eternal or foreign eye's personal damage multiplier.
+local function nearbyAllies(n)
+    local list={n}
+    local seen={[n.ID]=true}
+    local npcs=ThingMgr.NpcList
+    if npcs then
+        for i=0,npcs.Count-1 do
+            local v=npcs[i]
+            if v and not seen[v.ID] and v.IsAlive and v.Camp==g_emFightCamp.Player
+                and v.IsDisciple and distance(n,v)<=16 then
+                list[#list+1]=v
+                seen[v.ID]=true
+            end
+        end
+    end
+    table.sort(list,function(a,b)
+        if a.ID==b.ID then return false end
+        if a.ID==n.ID then return true end
+        if b.ID==n.ID then return false end
+        return distance(n,a)<distance(n,b)
+    end)
+    return list
+end
+local function clanEffect(n,v,id,hit)
+    if id=="sight" then return buff(n,"NR_Byakugan") end
+    if id=="ward" then return buff(n,"NR_Sanctuary") end
+    if id=="grove" then return buff(v,"NR_Grove") end
+    if id=="palm" then
+        if not buff(v,"NR_Palm") then return false end
+        strike(v,hit*1.1,false)
+        return true
+    end
+    if id=="chains" then return buff(v,"NR_Chains") end
+    if id=="roots" then
+        if not protected(v) then buff(v,"NR_Roots") end
+        return strike(v,hit*0.8,false,true)
+    end
+    if id=="UchihaHyuga" then
+        if not protected(v) then buff(v,"NR_Meridian") end
+        return strike(v,hit*1.65,false)
+    end
+    if id=="UchihaUzumaki" then
+        if not buff(v,"NR_EmberSeal") then return false end
+        burn(v,n,hit*0.38)
+        return true
+    end
+    if id=="UchihaSenju" then
+        burn(v,n,hit*0.23)
+        return true
+    end
+    if id=="HyugaUzumaki" then return buff(v,"NR_EightGates") end
+    if id=="HyugaSenju" then return buff(v,"NR_Foresight") end
+    if id=="UzumakiSenju" then return buff(v,"NR_ChainForest") end
+end
+function D:ClanCast(n,p,id,def)
+    local list
+    if def.range then
+        if not n.FightBody.IsFighting then return nil,"Дождись начала боя." end
+        list=targets(n,p,def.range)
+        if not list[1] then return nil,"Нет сражающихся врагов в радиусе "..def.range.."." end
+    elseif def.allies then list=nearbyAllies(n)
+    else list={n} end
+    local count,eligible=0,0
+    local max=(def.area or def.allies) and 3 or 1
+    local hit=power(n,{})
+    for _,v in ipairs(list) do
+        if not (def.control and protected(v)) then
+            eligible=eligible+1
+            if clanEffect(n,v,id,hit) then
+                count=count+1
+                art():Flash(v,def.fx,3)
+            end
+            if eligible>=max then break end
+        end
+    end
+    if eligible==0 then return nil,"Противники защищены от контроля." end
+    if count==0 then return nil,"Приём не подействовал. Ци не списана." end
+    return count
 end

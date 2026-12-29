@@ -364,4 +364,7 @@ actors[101]:ChangeRank(2)
 key("Awaken",actors[101])
 assert(actors[101].features.NR_Eye_Sharingan_1)
 write("0.3.0 guide commands from family creation to adult awakening passed")
+dofile("tests/clans.lua")(ctx,{setup=setup,key=key,grant=grant,reset=reset,reload=reload,
+    create=create,expect=expect,days=days,choose=selectChoice,person=person,
+    dialog=function() return dialog end, message=function() return message end})
 end

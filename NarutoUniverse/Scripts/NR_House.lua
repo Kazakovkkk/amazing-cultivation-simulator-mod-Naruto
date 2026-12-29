@@ -2,6 +2,7 @@
 -- FairyGUI adapter as the eye card and has a plain-text fallback.
 local H=GameMain:NewMod("NR_House")
 local function family() return GameMain:GetMod("NR_Family") end
+local function clans() return GameMain:GetMod("NR_Clans") end
 local function art() return GameMain:GetMod("NR_Art") end
 local function book() return GameMain:GetMod("NarutoUniverse").family end
 local function find(id) return ThingMgr:FindThingByID(id) end
@@ -63,7 +64,7 @@ local function heritage(p)
     for i,skill in ipairs(E.skills) do
         if p.gifts and p.gifts["s"..i] then gifts[#gifts+1]=skill.name end
     end
-    return #gifts>0 and ("Склонности · "..table.concat(gifts,", ")) or "Без семейных предпочтений в техниках"
+    return #gifts>0 and ("Склонности Мангекё · "..table.concat(gifts,", ")) or "Без склонности к конкретной технике Мангекё"
 end
 function H:Pair()
     local token={}
@@ -89,7 +90,11 @@ function H:Pair()
 end
 function H:Plan(h)
     local F=family()
-    menu("Ожидание ребёнка",couple(h).."\n\nЧерез "..F.term.." суток в секте появится новый внешний ученик. Подготовь место для него. Каждый год до совершеннолетия займёт "..F.year.." суток. Достаточно одного родителя с кровью Учиха.",{
+    local a,b=find(h.mother),find(h.father)
+    if not a or not b then return info("Оба родителя должны вернуться на карту.") end
+    local C=clans()
+    local lines=C:Names(C:Merge(C:Blood(a),C:Blood(b)))
+    menu("Ожидание ребёнка",couple(h).."\nНаследие · "..lines.."\n\nЧерез "..F.term.." суток в секте появится новый внешний ученик. Подготовь место для него. Каждый год до совершеннолетия займёт "..F.year.." суток. Ребёнок получит линии обоих родителей.",{
         {"Подтвердить",function()
             local ok,reason=F:Plan(h)
             if ok then info("Семья ждёт ребёнка. До рождения · "..F.term.." сут.\nShift + N · проверить срок") else info(reason) end
@@ -175,10 +180,15 @@ function H:Layout(h,paint)
     local function label(x,y,w,size,c,s) paint("text",x,y,w,size+9,c,s,size) end
     local function card(x,y,w,p,role,limit)
         rect(x,y,w,77,"27212C")
-        rect(x,y,3,77,p and p.blood and red or "68596A")
+        local keys=clans():List(p and (p.lines or {Uchiha=p.blood}))
+        if #keys==0 then rect(x,y,3,77,"68596A") end
+        for i,k in ipairs(keys) do
+            rect(x,y+(i-1)*77/#keys,4,77/#keys,clans().lines[k].color)
+        end
         label(x+12,y+8,w-15,11,gold,role)
         label(x+12,y+26,w-16,15,ivory,p and short(member(p),limit) or "Нет записи")
-        local note=p and (p.dead and "Память семьи" or p.mixed and "Учиха · смешанная" or p.blood and "Кровь Учиха" or "Без крови клана")
+        local note=p and (p.dead and "Память семьи" or F:Label(p))
+        if #keys>2 and w<250 then note=#keys.." линии крови" end
         if p and p.blood==nil then note="Данные ACS" end
         label(x+12,y+50,w-15,12,dim,note or "—")
     end
@@ -219,7 +229,7 @@ function H:Layout(h,paint)
     else
         label(269,339,300,17,ivory,h.pending and "Семья ждёт ребёнка" or "В этой семье пока нет детей")
     end
-    label(26,465,728,12,dim,h.count>3 and ("Дети "..start.."–"..(start+count-1).." из "..h.count.." · Выбери другого ребёнка в семейной книге для смены страницы") or "Красная черта обозначает кровь Учиха. Смешанная линия сохраняет полный потенциал.")
+    label(26,465,728,12,dim,h.count>3 and ("Дети "..start.."–"..(start+count-1).." из "..h.count.." · Выбери другого ребёнка в семейной книге для смены страницы") or "Цвета линий · Учиха — красный, Хьюга — сиреневый, Узумаки — золотой, Сенджу — зелёный.")
     rect(0,493,780,51,"241F29")
     label(23,509,532,14,ivory,"Shift + N   ·   Семейная книга       Shift + E   ·   Следующая семья")
     label(592,509,174,14,gold,"Shift + Q   ·   Закрыть")

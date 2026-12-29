@@ -1,0 +1,135 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_Byakugan" Type="Normal">
+      <DisplayName>Бьякуган</DisplayName>
+      <Desc>Обзор увеличен на 40%, скорость на 8%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>16</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+          <li Name="VisionRadius" AddP="0.4"/>
+          <li Name="MoveSpeed" AddP="0.08"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Sanctuary" Type="Normal">
+      <DisplayName>Печать убежища</DisplayName>
+      <Desc>Щит усилен на 25%, сила заклинаний на 8%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>12</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.25"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.08"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Grove" Type="Normal">
+      <DisplayName>Роща жизни</DisplayName>
+      <Desc>Сплетённые ветви усиливают щит на 18%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>12</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.18"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Palm" Type="Normal">
+      <DisplayName>Мягкий кулак</DisplayName>
+      <Desc>Закрытые точки ци мешают применять боевые навыки.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>5</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <SpecialFlags>
+        <li>FLAG_FORBID_SKILL</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_Chains" Type="Normal">
+      <DisplayName>Цепи запечатывания</DisplayName>
+      <Desc>Скорость снижена на 45%. Артефакты заблокированы.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>8</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+          <li Name="MoveSpeed" AddP="-0.45"/>
+      </Properties>
+      <SpecialFlags>
+        <li>FLAG_FORBID_FABAO</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_Roots" Type="Normal">
+      <DisplayName>Живые корни</DisplayName>
+      <Desc>Корни замедляют движение на 30%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>6</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+          <li Name="MoveSpeed" AddP="-0.3"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Meridian" Type="Normal">
+      <DisplayName>Алый меридиан</DisplayName>
+      <Desc>Уязвимые точки раскрыты. Эффективность щита снижена на 25%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>8</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="-0.25"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_EmberSeal" Type="Normal">
+      <DisplayName>Печать углей</DisplayName>
+      <Desc>Боевые навыки заблокированы.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>6</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <SpecialFlags>
+        <li>FLAG_FORBID_SKILL</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_EightGates" Type="Normal">
+      <DisplayName>Замок восьми врат</DisplayName>
+      <Desc>Боевые навыки и артефакты заблокированы.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>5</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <SpecialFlags>
+        <li>FLAG_FORBID_SKILL</li>
+        <li>FLAG_FORBID_FABAO</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_Foresight" Type="Normal">
+      <DisplayName>Круг предвидения</DisplayName>
+      <Desc>Эффективность щита увеличена на 25%, скорость на 15%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>14</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.25"/>
+          <li Name="MoveSpeed" AddP="0.15"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_ChainForest" Type="Normal">
+      <DisplayName>Лес цепей</DisplayName>
+      <Desc>Артефакты заблокированы. Скорость снижена на 50%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>6</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+          <li Name="MoveSpeed" AddP="-0.5"/>
+      </Properties>
+      <SpecialFlags>
+        <li>FLAG_FORBID_FABAO</li>
+      </SpecialFlags>
+    </Modifier>
+  </List>
+</ModifierDefs>

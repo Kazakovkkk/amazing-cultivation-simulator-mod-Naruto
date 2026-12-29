@@ -8,6 +8,8 @@ dofile('NarutoUniverse/Scripts/NR_Iris.lua')
 dofile('NarutoUniverse/Scripts/NR_Art.lua')
 dofile('NarutoUniverse/Scripts/NR_Family.lua')
 dofile('NarutoUniverse/Scripts/NR_House.lua')
+dofile('NarutoUniverse/Scripts/NR_Clans.lua')
+dofile('NarutoUniverse/Scripts/NR_ClanBook.lua')
 local E,A=mods.NR_Iris,mods.NR_Art
 local out={}
 local function add(line) out[#out+1]=line end
@@ -103,6 +105,9 @@ end
 family.homes.h1={mother=1,father=2}
 family.homes.h2={mother=3,father=4}
 family.homes.h3={mother=5,father=6,id=3,count=3,page=1,kids={k1=9,k2=8,k3=7}}
+for i,m in pairs(family.members) do
+    m.lines={Uchiha=m.blood or nil,Hyuga=(m.id==3 or m.id==6 or m.id>=7) or nil}
+end
 out={}
 add('<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1088" viewBox="0 0 780 544" font-family="DejaVu Sans">')
 H:Layout(F:House(3),primitive)
@@ -112,15 +117,28 @@ H:Key("NR_FamilyTree")
 assert(A.panel and A.panelKind=="family")
 H:Key("NR_FamilyTree")
 assert(not A.panel)
+local B=mods.NR_ClanBook
+n.LuaHelper={CheckFeature=function(_,f) return f=="NR_Blood_Hyuga" or f=="NR_Blood_Senju" or f=="NR_Blood_Uzumaki" end}
+n.LingV=4000
+p.clan={school="Hyuga",partner="Senju",training=false,xp={Hyuga=100,Senju=100,Uzumaki=46},cd={advanced=17}}
+n.GetName=function() return "Лян" end
+out={}
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1584" height="1064" viewBox="0 0 792 532" font-family="DejaVu Sans">')
+B:Layout(n,p,primitive)
+add("</svg>")
+if arg[3] then local f=assert(io.open(arg[3],"w")) f:write(table.concat(out,"\n")) f:close() end
+B:Card(n,p)
+assert(A.panel and A.panelKind=="clans")
+A:Close()
 children=0
 A:Card(n,p)
 assert(A.panel and children>85)
 A:Close()
 assert(not A.panel)
 a.armor,a.form=18,5
-for _,kind in ipairs({"fire","blades","void","seal","drain","illusion","mirror","rift","armor","awake"}) do A:Flash(n,kind,3) end
+for _,kind in ipairs({"fire","blades","void","seal","drain","illusion","mirror","rift","armor","awake","sight","chains","ward","grove","roots"}) do A:Flash(n,kind,3) end
 A:OnStep(0.1)
-assert(not A.disabled and #A.flashes==10 and lines>50 and A.guards[n.ID])
+assert(not A.disabled and #A.flashes==15 and lines>90 and A.guards[n.ID])
 A:OnStep(2)
 assert(#A.flashes==0)
 a.armor=0
@@ -130,10 +148,12 @@ assert(not next(A.guards) and created==destroyed+lines)
 CS.FairyGUI=nil
 A.cardError=true -- intentional absence of FairyGUI in this test
 local box=nil
-n.LuaHelper={ShowMsgBox=function(_,msg) box=msg end}
+n.LuaHelper.ShowMsgBox=function(_,msg) box=msg end
 A:Card(n,p)
 assert(not A.panel and box:find("Аматэрасу") and box:find("Хару") and box:find("Цукуёми"))
 WorldLua={ShowMsgBox=function(_,msg) box=msg end}
 H:Tree()
 assert(not A.panel and box:find("Мэйлин") and box:find("Жэнь"))
+B:Card(n,p)
+assert(not A.panel and box:find("Хьюга") and box:find("Круг предвидения"))
 print("Layout, all five silhouettes, scene updates and cleanup passed")

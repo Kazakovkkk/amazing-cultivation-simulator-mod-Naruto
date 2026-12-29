@@ -1,0 +1,34 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_Blood_Hyuga" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Кровь клана Хьюга</DisplayName>
+      <Desc>Обзор увеличен на 4%. Доступны Бьякуган и Мягкий кулак. После совершеннолетия и повышения выбери носителя через Shift + W.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.04"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Blood_Uzumaki" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Кровь клана Узумаки</DisplayName>
+      <Desc>Запас ци увеличен на 5%. Доступны защитная печать и цепи. После совершеннолетия и повышения выбери носителя через Shift + W.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcLingMaxValue" BAddP="0.05"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Blood_Senju" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Кровь клана Сенджу</DisplayName>
+      <Desc>Эффективность щита увеличена на 4%. Доступны Роща жизни и Живые корни. После совершеннолетия и повышения выбери носителя через Shift + W.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.04"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+  </List>
+</FeatureDefs>

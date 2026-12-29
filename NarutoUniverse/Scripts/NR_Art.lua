@@ -195,7 +195,40 @@ end
 function A:Geometry(kind,level,weapon,line)
     if kind~="guard" then
         local count=kind=="fire" and 7 or kind=="illusion" and 5 or 3
-        if kind=="fire" then
+        if kind=="sight" then
+            for i=1,3 do line(arc(0.55+i*0.35,0.12,0,2*pi,48),0.03) end
+            for i=1,8 do
+                local a=i*pi/4
+                line({{0.65*cos(a),0.14,0.65*sin(a)},{1.6*cos(a),0.14,1.6*sin(a)}},0.055)
+            end
+        elseif kind=="ward" then
+            for i=0,3 do
+                line(arc(1.05,0.12+i*0.45,i*pi/8,2*pi,8),0.05)
+            end
+        elseif kind=="chains" then
+            for j=0,2 do
+                local points={}
+                for i=0,48 do
+                    local t=j*2*pi/3+i*0.18
+                    local r=0.8+0.07*cos(i*pi/2)
+                    points[#points+1]={r*cos(t),i*0.044,r*sin(t)}
+                end
+                line(points,0.062)
+            end
+        elseif kind=="roots" or kind=="grove" then
+            for i=1,7 do
+                local a=i*2*pi/7
+                local points={}
+                for j=0,9 do
+                    local r=kind=="grove" and 1.18-0.09*j or 1.4-0.13*j
+                    local t=a+sin(j*2.7)*0.13
+                    local y=kind=="grove" and 0.28*j or 0.02*j*j
+                    points[#points+1]={cos(t)*r,y,sin(t)*r}
+                end
+                line(points,0.085)
+                line({points[5],{cos(a+0.45)*1.3,1.45,sin(a+0.45)*1.3}},0.04)
+            end
+        elseif kind=="fire" then
             for i=1,count do
                 local points={}
                 for j=0,9 do
@@ -315,8 +348,10 @@ local glow={
     armor="Effect/gsq/Prefab/Soul_Win",awake="Effect/gsq/Prefab/Soul_Win"
 }
 glow.blades,glow.void,glow.seal=glow.fire,glow.mirror,glow.illusion
+glow.sight,glow.chains,glow.ward,glow.grove,glow.roots=glow.mirror,glow.rift,glow.illusion,glow.drain,glow.armor
 local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awake="FF2838",
-    blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF"}
+    blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
+    sight="B9B2FF",chains="F6B25A",ward="FFD280",grove="56D5AF",roots="96D76A"}
 function A:Flash(n,kind,index)
     local visible,pos=pcall(function() return n.ViewPos end)
     if not visible or not pos then return end
@@ -377,8 +412,11 @@ function A:Animate(dt)
             if f.kind=="drain" then s=1.5-1.25*f.age
             elseif f.kind=="seal" then s=math.min(1,0.3+f.age*2) end
             f.root.transform.position=n.ViewPos
-            f.root.transform.localEulerAngles=U.Vector3(0,(f.kind=="drain" and -1 or 1)*240*f.age,0)
-            f.root.transform.localScale=U.Vector3(s,s,s)
+            local sprout=f.kind=="grove" or f.kind=="roots"
+            local spin=sprout and 15 or f.kind=="drain" and -240 or 240
+            local radius=f.kind=="chains" and 1.8-f.age or sprout and 1 or s
+            f.root.transform.localEulerAngles=U.Vector3(0,spin*f.age,0)
+            f.root.transform.localScale=U.Vector3(radius,sprout and math.min(1,f.age*2) or s,radius)
         end
     end
 end

@@ -4,6 +4,8 @@ local function clinic() return GameMain:GetMod("NR_Clinic") end
 local function art() return GameMain:GetMod("NR_Art") end
 local function duel() return GameMain:GetMod("NR_Duel") end
 local function family() return GameMain:GetMod("NR_Family") end
+local function clans() return GameMain:GetMod("NR_Clans") end
+local function clanUI() return GameMain:GetMod("NR_ClanBook") end
 local function houseUI() return GameMain:GetMod("NR_House") end
 local function snapshot(t)
     if type(t)~="table" then return t end
@@ -75,7 +77,7 @@ end
 local function restore(id, data)
     data = data or {}
     local p = {
-        iris=snapshot(data.iris), id=id, active=data.active==true, mastery=bounded(data.mastery,100),
+        iris=snapshot(data.iris), clan=snapshot(data.clan), id=id, active=data.active==true, mastery=bounded(data.mastery,100),
         study={}, retry={}, clean=true, seen=copyMap(data.seen), bonds=copyMap(data.bonds),
         age=tonumber(data.age) or 0, lastDate=tonumber(data.lastDate),
         insight=bounded(data.insight,1000), trauma=bounded(data.trauma,100),
@@ -98,6 +100,8 @@ function mod:OnLoad(data)
     data=data or {}
     if self.people then art():Cleanup() end
     self.clinic=nil
+    self.clanRequest=nil
+    self.clanFounders=snapshot(data.clanFounders or {})
     self.family=snapshot(data.family or {members={},homes={},seconds=0,count=0,focus=1})
     self.family.refresh=true
     self.doctor,self.salve=data.doctor,tonumber(data.salve) or 0
@@ -115,14 +119,15 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.3.0 init")
+    log("0.4.0 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
     result.family=snapshot(self.family)
+    result.clanFounders=snapshot(self.clanFounders)
     for id,p in pairs(self.people) do
         local saved = {
-            iris=snapshot(p.iris), id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
+            iris=snapshot(p.iris), clan=snapshot(p.clan), id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
             insight=p.insight, trauma=p.trauma, highest=p.highest, quiet=p.quiet,
             path=p.path, grief=p.grief, trial=p.trial, rest=p.rest, nextDefense=p.nextDefense,
             seen=copyMap(p.seen), bonds=copyMap(p.bonds), copies=copyMap(p.copies)
@@ -415,9 +420,17 @@ function mod:OnSetHotKey()
         {"Next","E","Следующая семья"},{"Tree","Q","Родословная"}}) do
         keys[#keys+1]={ID="NR_Family"..entry[1],Name="Учиха — "..entry[3],Type="Mod",InitialKey1="LeftShift+"..entry[2],InitialKey2=""}
     end
+    for _,entry in ipairs({{"Choose","LeftShift+W","Выбрать ученика или основать клан"},
+        {"Card","LeftShift+A","Карта наследия"},{"Basic","LeftControl+K","Основной приём"},
+        {"Advanced","LeftControl+L","Старший приём"},{"Mix","LeftControl+B","Сочетание кланов"}}) do
+        keys[#keys+1]={ID="NR_Clan"..entry[1],Name="Кланы — "..entry[3],Type="Mod",InitialKey1=entry[2],InitialKey2=""}
+    end
     return keys
 end
 function mod:Found(npc)
+    if clans():HasNew(npc) and self.founder~=npc.ID then
+        return tell(npc,"У этого ученика уже есть клан. Объединить линии крови можно через семейную книгу.")
+    end
     if self.people[npc.ID] and self.people[npc.ID].iris and self.people[npc.ID].iris.borrowed then
         return tell(npc,"Пересадка не даёт кровь основателя.")
     end
@@ -442,7 +455,7 @@ function mod:Awaken(n)
         self.focus=n.ID
         return self:Status(n,prior)
     end
-    if not n.LuaHelper:CheckFeature(blood) and directKin(n) then
+    if not n.LuaHelper:CheckFeature(blood) and not clans():HasNew(n) and directKin(n) then
         n.PropertyMgr:AddFeature(blood)
     end
     if not n.LuaHelper:CheckFeature(blood) then
@@ -476,12 +489,14 @@ function mod:Toggle(n,p)
 end
 function mod:Status(n,p)
     local k=tier(n)
+    if k==0 and p.clan then return tell(n,clanUI():Report(n,p)) end
     if k==0 then return tell(n,"Глаза ещё не пробуждены. Левый Shift + I.") end
     if k==4 then iris():Ensure(n,p) end
     local label=k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
     local lines={string.format("[NAME] · %s · %s · мастерство %.1f%% · расход %.2f ци/с",
         label,p.active and "активен" or "выключен",p.mastery,p.active and cost(k,p) or 0)}
     local member=family():Person(n.ID)
+    if p.clan then lines[#lines+1]=clanUI():Practice(p.clan).." · Shift + A" end
     if member and member.home then
         lines[#lines+1]="Поколение "..member.gen.." · "..family():Label(member).." · семья №"..member.home
     end
@@ -734,6 +749,7 @@ local function step(p,dt)
         return
     end
     local k=tier(n)
+    if p.clan then clans():Step(n,p,dt) end
     if k==4 then iris():Ensure(n,p) end
     if p.grief>0 then
         p.grief=math.max(0,p.grief-daysSince(p,dt))
@@ -817,6 +833,11 @@ end
 function mod:OnHotKey(id, state)
     if state~="down" then return end
     if type(id)~="string" then return end
+    if id:match("^NR_Clan") then
+        local ok,err=pcall(clanUI().Key,clanUI(),id)
+        if not ok then log("clan menu: "..tostring(err)) end
+        return
+    end
     if id:match("^NR_Family") then
         local ok,err=pcall(houseUI().Key,houseUI(),id)
         if not ok then log("family menu: "..tostring(err)) end

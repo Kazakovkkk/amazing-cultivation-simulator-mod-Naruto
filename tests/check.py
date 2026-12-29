@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 9
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 10
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -40,7 +40,7 @@ for i in range(1, 4):
     assert f'skill="DamageSkill_{i}", manual="FightSkillEsoterica_{i}"' in script
 print('Preview, stages and manual IDs passed')
 
-assert '0.3.0' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
+assert '0.4.0' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
 for key in ('NR_Eye_Mangekyo', 'NR_Gaze_4', 'NR_Grief'):
     assert key in script and defs[key].tag == 'Feature'
 assert len(defs['NR_Gaze_4'].findall('ModifierDef/Properties/li')) == 4
@@ -71,7 +71,7 @@ for prefix, stat, values in [
         prop=feature.find(f"ModifierDef/Properties/li[@Name='{stat}']")
         assert feature.tag=='Feature' and round(float(prop.get('AddP'))*100)==expected
 buffs=set(re.findall(r'buff\([nv],"(NR_\w+)"\)',scripts['NR_Duel']))
-assert len(buffs)==8
+assert len(buffs)==19
 for key in buffs:
     assert defs[key].tag=='Modifier' and int(defs[key].findtext('Duration'))>0
     assert defs[key].findtext('MaxStack')=='1'
@@ -94,3 +94,16 @@ for lesson,stat,bonus in [('Watch','VisionRadius',0.05), ('Step','MoveSpeed',0.0
     prop,=defs[key].findall('ModifierDef/Properties/li')
     assert prop.get('Name')==stat and float(prop.get('AddP'))==bonus
 print('Family stages, mixed blood and three permanent teachings passed')
+
+for clan,prop,value in [('Hyuga','VisionRadius',0.04), ('Uzumaki','NpcLingMaxValue',0.05),
+                        ('Senju','NpcFight_ShieldConversionRate',0.04)]:
+    key='NR_Blood_'+clan
+    item,=defs[key].findall('ModifierDef/Properties/li')
+    assert key in scripts['NR_Clans'] and item.get("Name")==prop
+    assert float(item.get('AddP') or item.get('BAddP'))==value
+for effect,duration in {"Byakugan":16,"Sanctuary":12,"Grove":12,"Palm":5,"Chains":8,
+                        "Roots":6,"Meridian":8,"EmberSeal":6,"EightGates":5,
+                        "Foresight":14,"ChainForest":6}.items():
+    key='NR_'+effect
+    assert key in buffs and int(defs[key].findtext('Duration'))==duration
+print('Three bloodlines and eleven timed clan effects passed')

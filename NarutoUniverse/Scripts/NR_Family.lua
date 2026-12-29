@@ -3,6 +3,7 @@
 local F=GameMain:NewMod("NR_Family")
 local function main() return GameMain:GetMod("NarutoUniverse") end
 local function iris() return GameMain:GetMod("NR_Iris") end
+local function clans() return GameMain:GetMod("NR_Clans") end
 local function book() return main().family end
 local function npc(id) return id and ThingMgr:FindThingByID(id) end
 local function log(s) print("[NarutoUniverse] family · "..s) end
@@ -20,7 +21,7 @@ function F:House(i) return i and book().homes["h"..i] end
 function F:Child(h,index) return self:Person(h.kids["k"..index]) end
 function F:KnownBlood(n)
     local p=self:Person(n.ID)
-    if p then p.blood=n.LuaHelper:CheckFeature(blood) end
+    if p then clans():Record(n,p) end
 end
 function F:Minor(id)
     local p=self:Person(id)
@@ -34,6 +35,9 @@ function F:Traits(id,weights)
     end
 end
 function F:Label(p)
+    if p and p.lines and (p.lines.Hyuga or p.lines.Uzumaki or p.lines.Senju) then
+        return clans():Names(p.lines)
+    end
     if not p or not p.blood then return "Без крови клана" end
     return p.mixed and "Учиха · смешанная линия" or "Кровь Учиха"
 end
@@ -175,7 +179,7 @@ end
 local function remember(n,data)
     local record=F:Person(n.ID) or {id=n.ID,gen=1}
     record.name=iris():Name(n)
-    record.blood=n.LuaHelper:CheckFeature(blood)
+    clans():Record(n,record)
     record.parents=record.parents or {}
     for id in pairs(data.Parent or {}) do record.parents["p"..id]=id end
     book().members["p"..n.ID]=record
@@ -205,11 +209,12 @@ end
 -- Snapshot blood and innate affinities at the start. Never copy a graft, a
 -- donor's legacy ability, a pattern, a cooldown, or the parents' mastery.
 local function heritage(h)
-    local child={gifts={},blood=false,mixed=false}
+    local child={gifts={},blood=false,mixed=false,lines={}}
     local sources=0
     for _,id in ipairs({h.mother,h.father}) do
         local member=F:Person(id)
-        member.blood=npc(id).LuaHelper:CheckFeature(blood)
+        clans():Record(npc(id),member)
+        child.lines=clans():Merge(child.lines,member.lines)
         if member.blood then
             sources=sources+1
             if member.mixed then child.mixed=true end
@@ -256,6 +261,9 @@ end
 local function syncChild(p,n)
     local E=iris()
     if p.blood then E:Feature(n,blood,true) end
+    for k in pairs(p.lines or {}) do
+        if k~="Uchiha" then E:Feature(n,clans().lines[k].feature,true) end
+    end
     E:Feature(n,"NR_MixedLine",p.mixed)
     for i=1,3 do E:Feature(n,"NR_Growing_"..i,F:Stage(p.age)==i) end
     if p.lesson then E:Feature(n,F.lessons[p.lesson][1],true) end
@@ -299,7 +307,7 @@ local function grow(p)
     p.name=iris():Name(n)
     local stage=F:Stage(p.age)
     if stage~=old then
-        local note=stage==4 and (p.blood and "Совершеннолетие. После повышения во внутренние ученики доступно управление через Shift + I." or "Совершеннолетие. Теперь можно создать свою семью.")
+        local note=stage==4 and "Совершеннолетие. После повышения доступны Shift + I для Учиха и Shift + W для новых кланов."
             or stage==3 and "Юность. Наставление можно выбрать до совершеннолетия."
             or "Можно выбрать семейное наставление через Shift + N."
         iris():Say(n,p.name.." · "..note)
