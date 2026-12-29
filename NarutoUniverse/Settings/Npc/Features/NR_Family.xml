@@ -1,0 +1,52 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_Expecting" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Ожидание ребёнка</DisplayName>
+      <Desc>Срок указан в семейной книге. К рождению вернись на домашнюю карту и выйди из боя. Shift + N открывает книгу.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_MixedLine" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Учиха · смешанная линия</DisplayName>
+      <Desc>Кровь клана передаётся потомкам. Доступны все ступени развития, включая Вечный Мангекё.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_Growing_1" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Раннее детство</DisplayName>
+      <Desc>С шести лет семья сможет выбрать одно наставление. Взросление до 18 лет идёт по календарю семейной книги.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_Growing_2" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Детство</DisplayName>
+      <Desc>В семейной книге через Shift + N доступно наставление. Одна из трёх привычек сохранится на всю жизнь.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_Growing_3" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Юность</DisplayName>
+      <Desc>Последние годы для выбора наставления. Способности клана можно пробудить с 18 лет после повышения во внутренние ученики.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_Home_Watch" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Наставление · Наблюдательность</DisplayName>
+      <Desc>Наблюдения за далёкими птицами развили зоркость. Обзор увеличен на 5%.</Desc>
+      <ModifierDef><Properties><li Name="VisionRadius" AddP="0.05"/></Properties></ModifierDef>
+    </Feature>
+    <Feature Name="NR_Home_Step" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Наставление · Лёгкий шаг</DisplayName>
+      <Desc>Прогулки по горным тропам приучили двигаться легко. Скорость увеличена на 3%.</Desc>
+      <ModifierDef><Properties><li Name="MoveSpeed" AddP="0.03"/></Properties></ModifierDef>
+    </Feature>
+    <Feature Name="NR_Home_Guard" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Наставление · Стойкость</DisplayName>
+      <Desc>Семейные упражнения на выдержку усиливают защиту. Эффективность щита увеличена на 4%.</Desc>
+      <ModifierDef><Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.04"/></Properties></ModifierDef>
+    </Feature>
+  </List>
+</FeatureDefs>

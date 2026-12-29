@@ -68,6 +68,7 @@ local function generate(n,path)
         4+per/2+(element==3 and 6 or 0), 10+fight/2+int+(element==1 and 8 or 0),
         20+con+(element==2 and 9 or 0), 2+cha/3+(path=="peace" and 3 or 0)
     }
+    GameMain:GetMod("NR_Family"):Traits(n.ID,weights)
     local rand=E:Rand(7919*n.ID+137)
     local function pick()
         local total=0

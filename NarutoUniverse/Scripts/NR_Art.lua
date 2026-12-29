@@ -112,21 +112,21 @@ local function color(code,alpha)
 end
 function A:Close()
     local panel=self.panel
-    self.panel=nil
+    self.panel,self.panelKind=nil,nil
     if panel then pcall(function() panel:Dispose() end) end
 end
-function A:Card(n,p)
-    if self.panel then return self:Close() end
+function A:Panel(kind,width,height,layout)
+    self:Close()
     local ok,err=pcall(function()
         local G=CS.FairyGUI
         local root=G.GRoot.inst
         local panel=G.GComponent()
-        self.panel=panel
+        self.panel,self.panelKind=panel,kind
         panel:SetSize(width,height)
         local scale=math.min(1,(root.width-16)/width,(root.height-16)/height)
         panel:SetScale(scale,scale)
         panel:SetXY(math.floor((root.width-width*scale)/2),math.floor((root.height-height*scale)/2))
-        self:Layout(n,p,function(kind,x,y,w,h,hex,value,size)
+        layout(function(kind,x,y,w,h,hex,value,size)
             local node=kind=="text" and G.GTextField() or G.GGraph()
             node:SetXY(x,y)
             node:SetSize(w,h)
@@ -155,6 +155,12 @@ function A:Card(n,p)
     if not ok then
         self:Close()
         if not self.cardError then print("[NarutoUniverse] FairyGUI "..tostring(err)) self.cardError=true end
+    end
+    return ok
+end
+function A:Card(n,p)
+    if self.panel then return self:Close() end
+    if not self:Panel("eyes",width,height,function(canvas) self:Layout(n,p,canvas) end) then
         local a,E=p.iris,eyes()
         local lines={E:Name(n),E:Status(n,p)}
         for _,side in ipairs({"left","right"}) do

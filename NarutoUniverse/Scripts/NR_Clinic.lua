@@ -4,7 +4,7 @@ local function iris() return GameMain:GetMod("NR_Iris") end
 local function say(n,s) iris():Say(n,s) end
 local function free(n)
     return n and n.IsAlive and n.IsDisciple and n.Camp==g_emFightCamp.Player
-        and n.FightBody and not n.FightBody.IsFighting
+        and n.FightBody and not n.FightBody.IsFighting and not GameMain:GetMod("NR_Family"):Minor(n.ID)
 end
 local function find(id) return id and ThingMgr:FindThingByID(id) end
 local function record(id) return main().people[id] end
@@ -36,7 +36,9 @@ local function chance(n,v)
     end
     local ok,a=pcall(read,n,v.ID)
     local other,b=pcall(read,v,n.ID)
-    return math.max(ok and a or 25,other and b or 25)
+    local role=GameMain:GetMod("NR_Family"):Role(n.ID,v.ID)
+    local score=({Brother=100,Parent=85,Child=85,BiaoBrother=60})[role]
+    return math.max(ok and a or 25,other and b or 25,score or 25)
 end
 local function skill(n)
     local ok,level=pcall(function()

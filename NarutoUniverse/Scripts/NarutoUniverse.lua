@@ -3,6 +3,8 @@ local function iris() return GameMain:GetMod("NR_Iris") end
 local function clinic() return GameMain:GetMod("NR_Clinic") end
 local function art() return GameMain:GetMod("NR_Art") end
 local function duel() return GameMain:GetMod("NR_Duel") end
+local function family() return GameMain:GetMod("NR_Family") end
+local function houseUI() return GameMain:GetMod("NR_House") end
 local function snapshot(t)
     if type(t)~="table" then return t end
     local out={}
@@ -23,7 +25,7 @@ local spells = {
 }
 local function log(s) print("[NarutoUniverse] " .. tostring(s)) end
 local function valid(npc)
-    return npc and npc.IsAlive and npc.IsDisciple and npc.Camp == g_emFightCamp.Player
+    return npc and npc.IsAlive and npc.IsDisciple and npc.Camp == g_emFightCamp.Player and not family():Minor(npc.ID)
 end
 local function tell(npc, message)
     log(message)
@@ -96,6 +98,8 @@ function mod:OnLoad(data)
     data=data or {}
     if self.people then art():Cleanup() end
     self.clinic=nil
+    self.family=snapshot(data.family or {members={},homes={},seconds=0,count=0,focus=1})
+    self.family.refresh=true
     self.doctor,self.salve=data.doctor,tonumber(data.salve) or 0
     self.vault,self.burns=snapshot(data.vault or {}),snapshot(data.burns or {})
     self.people, self.elapsed = {}, 0
@@ -111,10 +115,11 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.2.6 init")
+    log("0.3.0 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
+    result.family=snapshot(self.family)
     for id,p in pairs(self.people) do
         local saved = {
             iris=snapshot(p.iris), id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
@@ -158,11 +163,16 @@ local function relationships(n, familyOnly)
 end
 local function readBonds(n,familyOnly)
     local ok,result=pcall(relationships,n,familyOnly)
-    if ok then return result end
-    if not mod.relationWarned then
+    if not ok and not mod.relationWarned then
         log("relations: "..tostring(result))
         mod.relationWarned=true
     end
+    local bonds=ok and result or nil
+    if family():Person(n.ID) then
+        bonds=bonds or {}
+        family():Bonds(n.ID,weights,familyOnly and kin or nil,bonds)
+    end
+    return bonds
 end
 local function directKin(n)
     if not mod.founder or mod.founder==n.ID then return false end
@@ -180,6 +190,7 @@ local function updateBonds(n,p)
 end
 local function onDeath(_,dead)
     if not dead or not dead.ID then return end
+    family():Death(dead)
     clinic():Death(dead)
     local key=tostring(dead.ID)
     for id,p in pairs(mod.people) do
@@ -400,6 +411,10 @@ function mod:OnSetHotKey()
     for _,entry in ipairs(extraKeys) do
         keys[#keys+1]={ID=entry[1],Name="Учиха — "..entry[3],Type="Mod",InitialKey1="LeftShift+"..entry[2],InitialKey2=""}
     end
+    for _,entry in ipairs({{"Pair","F","Создать семью"},{"Book","N","Семейная книга"},
+        {"Next","E","Следующая семья"},{"Tree","Q","Родословная"}}) do
+        keys[#keys+1]={ID="NR_Family"..entry[1],Name="Учиха — "..entry[3],Type="Mod",InitialKey1="LeftShift+"..entry[2],InitialKey2=""}
+    end
     return keys
 end
 function mod:Found(npc)
@@ -415,6 +430,7 @@ function mod:Found(npc)
         return tell(npc,"Не удалось добавить черту клана. Проверьте NR_Clan.xml.")
     end
     self.founder,self.focus=npc.ID,npc.ID
+    family():KnownBlood(npc)
     register(npc)
     h:UnLockGong("NR_Ember")
     tell(npc,"[NAME] хранит печать Учиха. Проверьте Путь тлеющей печати при повышении внешнего ученика.")
@@ -432,6 +448,7 @@ function mod:Awaken(n)
     if not n.LuaHelper:CheckFeature(blood) then
         return tell(n,"Нужна кровь Учиха или прямое родство с основателем по записям секты.")
     end
+    family():KnownBlood(n)
     local p=register(n)
     self.focus=n.ID
     if tier(n)>0 then return self:Status(n,p) end
@@ -464,6 +481,10 @@ function mod:Status(n,p)
     local label=k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
     local lines={string.format("[NAME] · %s · %s · мастерство %.1f%% · расход %.2f ци/с",
         label,p.active and "активен" or "выключен",p.mastery,p.active and cost(k,p) or 0)}
+    local member=family():Person(n.ID)
+    if member and member.home then
+        lines[#lines+1]="Поколение "..member.gen.." · "..family():Label(member).." · семья №"..member.home
+    end
     if k==3 then
         lines[#lines+1]=calmProgress(n,p)
         lines[#lines+1]=string.format("Травма %d/100 · созерцание %s · Shift + J",p.trauma,p.quiet and "вкл." or "выкл.")
@@ -748,11 +769,12 @@ local function step(p,dt)
     if k>=2 then studyStep(n,p,k,dt,battle) end
 end
 function mod:OnStep(dt)
-    if not dt or dt<=0 or not next(self.people) then return end
+    if not dt or dt<=0 or (not next(self.people) and self.family.count==0) then return end
     self.elapsed=self.elapsed+dt
     if self.elapsed<1 then return end
     local seconds=math.floor(self.elapsed)
     self.elapsed=self.elapsed-seconds
+    if self.family.count>0 then family():Step(seconds,calendar()) end
     if next(self.burns) then
         local ok,err=pcall(duel().StepBurns,duel(),seconds)
         if not ok then
@@ -795,6 +817,11 @@ end
 function mod:OnHotKey(id, state)
     if state~="down" then return end
     if type(id)~="string" then return end
+    if id:match("^NR_Family") then
+        local ok,err=pcall(houseUI().Key,houseUI(),id)
+        if not ok then log("family menu: "..tostring(err)) end
+        return
+    end
     if id=="NR_Card" and art().panel then return art():Close() end
     local index=tonumber(id:match("^NR_Observe(%d+)$"))
     if shortcuts[id] or (index and spells[index]) then
@@ -816,7 +843,8 @@ function mod:OnHotKey(id, state)
                 if result == nil or result.Count == 0 then return end
                 local success, problem = pcall(function()
                     local npc = ThingMgr:FindThingByID(result[0])
-                    if valid(npc) then action[2](self, npc) end
+                    if valid(npc) then action[2](self, npc)
+                    elseif npc and family():Minor(npc.ID) then tell(npc,"Сначала дождись совершеннолетия в 18 лет.") end
                 end)
                 if not success then log(id .. " callback: " .. tostring(problem)) end
             end),

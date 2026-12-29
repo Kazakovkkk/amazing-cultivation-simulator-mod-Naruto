@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 8
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 9
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -40,7 +40,7 @@ for i in range(1, 4):
     assert f'skill="DamageSkill_{i}", manual="FightSkillEsoterica_{i}"' in script
 print('Preview, stages and manual IDs passed')
 
-assert '0.2.6' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
+assert '0.3.0' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
 for key in ('NR_Eye_Mangekyo', 'NR_Gaze_4', 'NR_Grief'):
     assert key in script and defs[key].tag == 'Feature'
 assert len(defs['NR_Gaze_4'].findall('ModifierDef/Properties/li')) == 4
@@ -83,3 +83,14 @@ for name, options in [('NR_Donate', ['left','right','both','will','cancel']),
     actions=[sel.findtext('OKResult') for sel in defs[name].findall('Selections/li')]
     assert actions==[f'GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "{opt}")' for opt in options]
 print('Clinic choices, module names, sight penalties, timed modifiers and armor links passed')
+
+for key in ['NR_Expecting', 'NR_MixedLine', 'NR_Growing_1', 'NR_Growing_2', 'NR_Growing_3']:
+    assert defs[key].tag=='Feature' and not defs[key].findall('ModifierDef/Properties/li')
+    assert key.rstrip('123') in scripts['NR_Family']
+for lesson,stat,bonus in [('Watch','VisionRadius',0.05), ('Step','MoveSpeed',0.03),
+                          ('Guard','NpcFight_ShieldConversionRate',0.04)]:
+    key='NR_Home_'+lesson
+    assert key in scripts['NR_Family'] and defs[key].tag=='Feature'
+    prop,=defs[key].findall('ModifierDef/Properties/li')
+    assert prop.get('Name')==stat and float(prop.get('AddP'))==bonus
+print('Family stages, mixed blood and three permanent teachings passed')

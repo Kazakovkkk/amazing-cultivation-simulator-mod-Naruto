@@ -6,6 +6,8 @@ function GameMain:NewMod(name) mods[name]={} return mods[name] end
 function GameMain:GetMod(name) return mods[name] end
 dofile('NarutoUniverse/Scripts/NR_Iris.lua')
 dofile('NarutoUniverse/Scripts/NR_Art.lua')
+dofile('NarutoUniverse/Scripts/NR_Family.lua')
+dofile('NarutoUniverse/Scripts/NR_House.lua')
 local E,A=mods.NR_Iris,mods.NR_Art
 local out={}
 local function add(line) out[#out+1]=line end
@@ -85,6 +87,32 @@ CS={FairyGUI={GRoot={inst=root},GTextField=ui,GGraph=ui,GComponent=ui,AutoSizeTy
 typeof=function() end
 ThingMgr={FindThingByID=function(_,id) assert(id==n.ID) return n end}
 mods.NarutoUniverse={people={[n.ID]=p}}
+local family={members={},homes={},seconds=0,count=3,focus=3}
+mods.NarutoUniverse.family=family
+local F,H=mods.NR_Family,mods.NR_House
+for id,person in ipairs({"Мэйлин","Шэнь","Мин","Линь","Юэ","Янь","Аки","Жэнь","Лян"}) do
+    local level=id<5 and 1 or id<7 and 2 or 3
+    local m={id=id,name=person,blood=id==1 or id>=5 and id~=6,gen=level,mixed=id==5 or id>6}
+    if m.blood then m.name=person.." Учиха" end
+    if id>=5 then m.home=math.min(3,id-4) end
+    if id>=7 then m.age=(id-7)*6+5 m.sex=id%2+1 end
+    if id==8 then m.lesson=1 end
+    if id==9 then m.lesson=2 end
+    family.members["p"..id]=m
+end
+family.homes.h1={mother=1,father=2}
+family.homes.h2={mother=3,father=4}
+family.homes.h3={mother=5,father=6,id=3,count=3,page=1,kids={k1=9,k2=8,k3=7}}
+out={}
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1088" viewBox="0 0 780 544" font-family="DejaVu Sans">')
+H:Layout(F:House(3),primitive)
+add("</svg>")
+if arg[2] then local f=assert(io.open(arg[2],"w")) f:write(table.concat(out,"\n")) f:close() end
+H:Key("NR_FamilyTree")
+assert(A.panel and A.panelKind=="family")
+H:Key("NR_FamilyTree")
+assert(not A.panel)
+children=0
 A:Card(n,p)
 assert(A.panel and children>85)
 A:Close()
@@ -105,4 +133,7 @@ local box=nil
 n.LuaHelper={ShowMsgBox=function(_,msg) box=msg end}
 A:Card(n,p)
 assert(not A.panel and box:find("Аматэрасу") and box:find("Хару") and box:find("Цукуёми"))
+WorldLua={ShowMsgBox=function(_,msg) box=msg end}
+H:Tree()
+assert(not A.panel and box:find("Мэйлин") and box:find("Жэнь"))
 print("Layout, all five silhouettes, scene updates and cleanup passed")
