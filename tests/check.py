@@ -1,5 +1,7 @@
 from pathlib import Path
 import json
+import re
+import struct
 from xml.etree import ElementTree as ET
 
 base = Path('NarutoUniverse')
@@ -26,11 +28,10 @@ for key in ('NR_Ember','NR_Blood_Uchiha','NR_Eye_Sharingan_1','NR_FalseBeat'):
 print('JSON/XML checks passed:',len(defs),'definitions')
 
 # The mod manager looks for this exact filename at the mod root.
-import struct
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 3
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 8
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -39,7 +40,7 @@ for i in range(1, 4):
     assert f'skill="DamageSkill_{i}", manual="FightSkillEsoterica_{i}"' in script
 print('Preview, stages and manual IDs passed')
 
-assert '0.2.1' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
+assert '0.2.6' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
 for key in ('NR_Eye_Mangekyo', 'NR_Gaze_4', 'NR_Grief'):
     assert key in script and defs[key].tag == 'Feature'
 assert len(defs['NR_Gaze_4'].findall('ModifierDef/Properties/li')) == 4
@@ -53,3 +54,32 @@ for story in ('NR_Loss', 'NR_Lake', 'NR_Reflection'):
         assert choice.findtext('Display')
         assert 'GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj,' in choice.findtext('OKResult')
 print('Mangekyo story and mood links passed')
+# Release coverage for the data-driven parts of the eye and medical systems.
+scripts = {f.stem: f.read_text(encoding="utf-8") for f in (base/'Scripts').glob('*.lua')}
+for name, text in scripts.items():
+    assert f'GameMain:NewMod("{name}")' in text
+    assert all(mod in scripts or mod == '_Event' for mod in re.findall(r'GameMain:GetMod\("([^"]+)"\)',text))
+features = ['NR_Eternal','NR_Bandage','NR_Transplant','NR_EyePain','NR_Gaze_Graft','NR_Gaze_5']
+for key in features:
+    assert defs[key].tag=='Feature' and any(key in s for s in scripts.values()), key
+for prefix, stat, values in [
+        ('NR_Susanoo_', 'NpcFight_ShieldConversionRate', [12,16,19,28,36]),
+        ('NR_Vision_', 'VisionRadius', [-10,-15,-35,-60,-90,-95])]:
+    assert prefix in scripts['NR_Iris']
+    for i,expected in enumerate(values,1):
+        feature=defs[f'{prefix}{i}']
+        prop=feature.find(f"ModifierDef/Properties/li[@Name='{stat}']")
+        assert feature.tag=='Feature' and round(float(prop.get('AddP'))*100)==expected
+buffs=set(re.findall(r'buff\([nv],"(NR_\w+)"\)',scripts['NR_Duel']))
+assert len(buffs)==8
+for key in buffs:
+    assert defs[key].tag=='Modifier' and int(defs[key].findtext('Duration'))>0
+    assert defs[key].findtext('MaxStack')=='1'
+for name, options in [('NR_Donate', ['left','right','both','will','cancel']),
+                      ('NR_Revoke', ['revoke','cancel']),
+                      ('NR_Graft', ['accept','cancel']),
+                      ('NR_Fuse', ['accept','cancel'])]:
+    assert defs[name].tag=='Story' and name in scripts['NR_Clinic']
+    actions=[sel.findtext('OKResult') for sel in defs[name].findall('Selections/li')]
+    assert actions==[f'GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "{opt}")' for opt in options]
+print('Clinic choices, module names, sight penalties, timed modifiers and armor links passed')

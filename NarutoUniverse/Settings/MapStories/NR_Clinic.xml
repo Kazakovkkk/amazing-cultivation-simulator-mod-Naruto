@@ -1,0 +1,76 @@
+<Stories>
+  <List>
+    <Story Name="NR_Donate" Parent="BaseFillingStory">
+      <DisplayName>Печать дарителя</DisplayName>
+      <Desc>[NAME] может передать зрячий глаз другому ученику или завещать пару. Живой даритель навсегда утратит переданное зрение. Передача состоится после второго подтверждения.</Desc>
+      <Kind>None</Kind>
+      <Selections>
+        <li>
+          <Display>Предложить левый глаз</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "left")</OKResult>
+        </li>
+        <li>
+          <Display>Предложить правый глаз</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "right")</OKResult>
+        </li>
+        <li>
+          <Display>Предложить оба глаза</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "both")</OKResult>
+        </li>
+        <li>
+          <Display>Завещать пару после смерти</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "will")</OKResult>
+        </li>
+        <li>
+          <Display>Отмена</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "cancel")</OKResult>
+        </li>
+      </Selections>
+    </Story>
+    <Story Name="NR_Revoke" Parent="BaseFillingStory">
+      <DisplayName>Запечатанное завещание</DisplayName>
+      <Desc>[NAME] уже выбрал наследника. Отозвать завещание и снова разрешить прижизненную передачу?</Desc>
+      <Kind>None</Kind>
+      <Selections>
+        <li>
+          <Display>Отозвать завещание</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "revoke")</OKResult>
+        </li>
+        <li>
+          <Display>Отмена</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "cancel")</OKResult>
+        </li>
+      </Selections>
+    </Story>
+    <Story Name="NR_Graft" Parent="BaseFillingStory">
+      <DisplayName>Пересадка Мангекё</DisplayName>
+      <Desc>[NAME] готовится принять дар. Сверь имена и сторону в последнем сообщении. Операция необратима. Стоимость — 500 ци и одна мазь. Живой донор лишится переданного зрения.</Desc>
+      <Kind>None</Kind>
+      <Selections>
+        <li>
+          <Display>Принять дар и начать операцию</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "accept")</OKResult>
+        </li>
+        <li>
+          <Display>Отмена</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "cancel")</OKResult>
+        </li>
+      </Selections>
+    </Story>
+    <Story Name="NR_Fuse" Parent="BaseFillingStory">
+      <DisplayName>Вечный Мангекё</DisplayName>
+      <Desc>[NAME] соединит свою пару с наследием донора. Сверь имена, вероятность и цену в последнем сообщении. При успехе донорская пара исчезнет навсегда. При неудаче расходуются мазь и ци, повтор возможен через сутки.</Desc>
+      <Kind>None</Kind>
+      <Selections>
+        <li>
+          <Display>Выполнить слияние</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "accept")</OKResult>
+        </li>
+        <li>
+          <Display>Отмена</Display>
+          <OKResult>GameMain:GetMod("NR_Clinic"):Choice(me.npcObj, "cancel")</OKResult>
+        </li>
+      </Selections>
+    </Story>
+  </List>
+</Stories>

@@ -1,0 +1,108 @@
+-- Run from project root, optionally passing an SVG filename. Drives the same
+-- geometry used by Unity and the same overlay primitives used by FairyGUI.
+local mods={}
+GameMain={}
+function GameMain:NewMod(name) mods[name]={} return mods[name] end
+function GameMain:GetMod(name) return mods[name] end
+dofile('NarutoUniverse/Scripts/NR_Iris.lua')
+dofile('NarutoUniverse/Scripts/NR_Art.lua')
+local E,A=mods.NR_Iris,mods.NR_Art
+local out={}
+local function add(line) out[#out+1]=line end
+local function esc(s)
+    return (s:gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;"))
+end
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1472" height="1640" viewBox="0 0 736 820" font-family="DejaVu Sans"><rect width="736" height="820" fill="#141119"/>')
+local function primitive(kind,x,y,w,h,hex,value,size)
+    if kind=="rect" then
+        add(string.format('<rect x="%g" y="%g" width="%g" height="%g" fill="#%s"/>',x,y,w,h,hex))
+    elseif kind=="disk" then
+        add(string.format('<circle cx="%g" cy="%g" r="%g" fill="#%s"/>',x+w/2,y+w/2,w/2,hex))
+    else
+        local limit=math.floor(w/size/0.55)
+        local text=""
+        local function emit()
+            add(string.format('<text x="%g" y="%g" font-size="%d" fill="#%s">%s</text>',x,y+size,size,hex,esc(text)))
+            text=""
+            y=y+size*1.25
+        end
+        for word in value:gmatch("%S+") do
+            if text~="" and utf8.len(text.." "..word)>limit then emit() end
+            text=text..(text=="" and "" or " ")..word
+        end
+        emit()
+    end
+end
+local n={ID=50,IsAlive=true,ViewPos={x=1,y=4,z=3},GetName=function() return "Рэй Учиха" end}
+local a={eternal=true,color=3,weapon=1,xp=160,armorCD=0,
+    left={name="Рэй Учиха",skill=3,sight=100,pattern=6,cd=18},
+    right={name="Рэй Учиха",skill=4,sight=100,pattern=13,cd=0},
+    legacy={name="Хару",skill=2,cd=0}, history="Пробуждение через просветление\nВечная форма · Хару"}
+local p={iris=a,mastery=100,active=true}
+A:Layout(n,p,primitive)
+primitive("text",23,589,690,30,"E6B676","СУСАНОО    /    ПЯТЬ ФОРМ",14)
+local last=0
+for level=1,5 do
+    local cx=72+(level-1)*147
+    local scale=level==5 and 15 or level==1 and 32 or 23
+    local count=0
+    A:Geometry("guard",level,1,function(points,thickness)
+        local coords={}
+        for _,v in ipairs(points) do
+            local x,y,z=table.unpack(v)
+            coords[#coords+1]=string.format("%.2f,%.2f",cx+(x*0.94-z*0.34)*scale,741-(y*0.93+z*0.35+x*0.08)*scale)
+        end
+        add(string.format('<polyline points="%s" stroke="#55E7BC" stroke-opacity=".85" stroke-width="%g" fill="none" stroke-linejoin="round"/>',table.concat(coords," "),thickness*scale))
+        count=count+1
+    end)
+    assert(count>last)
+    last=count
+    add(string.format('<text x="%d" y="790" font-size="12" fill="#FAEDD9" text-anchor="middle">%s</text>',cx,level==5 and "Совершенная" or E.forms[level]))
+end
+add('</svg>')
+if arg[1] then local f=assert(io.open(arg[1],"w")) f:write(table.concat(out,"\n")) f:close() end
+
+-- Check lifecycle through small substitutes for the rendering objects.
+local destroyed,created,lines,children=0,0,0,0
+local function new()
+    created=created+1
+    return {transform={SetParent=function() end},AddComponent=function()
+        lines=lines+1
+        return {SetPosition=function(self,i,point) assert(i>=0 and i<self.positionCount and point.x) end}
+    end}
+end
+local function ui()
+    return {textFormat={},onClick={Add=function() end}, SetXY=function() end,SetSize=function() end,
+        SetScale=function() end,DrawRect=function() end,DrawEllipse=function() end,
+        AddChild=function() children=children+1 end,Dispose=function(self) self.dead=true end}
+end
+local root=ui()
+root.width,root.height=1366,768
+CS={FairyGUI={GRoot={inst=root},GTextField=ui,GGraph=ui,GComponent=ui,AutoSizeType={None=0}},
+    UnityEngine={Color=function(...) return {...} end, Vector3=function(x,y,z) return {x=x,y=y,z=z} end,
+        Shader={Find=function() return true end},GameObject=new,Material=new,
+        Object={Destroy=function() destroyed=destroyed+1 end}}}
+typeof=function() end
+ThingMgr={FindThingByID=function(_,id) assert(id==n.ID) return n end}
+mods.NarutoUniverse={people={[n.ID]=p}}
+A:Card(n,p)
+assert(A.panel and children>85)
+A:Close()
+assert(not A.panel)
+a.armor,a.form=18,5
+for _,kind in ipairs({"fire","blades","void","seal","drain","illusion","mirror","rift","armor","awake"}) do A:Flash(n,kind,3) end
+A:OnStep(0.1)
+assert(not A.disabled and #A.flashes==10 and lines>50 and A.guards[n.ID])
+A:OnStep(2)
+assert(#A.flashes==0)
+a.armor=0
+A:OnStep(1)
+A:Cleanup()
+assert(not next(A.guards) and created==destroyed+lines)
+CS.FairyGUI=nil
+A.cardError=true -- intentional absence of FairyGUI in this test
+local box=nil
+n.LuaHelper={ShowMsgBox=function(_,msg) box=msg end}
+A:Card(n,p)
+assert(not A.panel and box:find("Аматэрасу") and box:find("Хару") and box:find("Цукуёми"))
+print("Layout, all five silhouettes, scene updates and cleanup passed")

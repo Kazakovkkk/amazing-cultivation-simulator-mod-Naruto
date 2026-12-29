@@ -16,9 +16,10 @@ function events:UnRegisterEvent(e,id)
     elseif e==43 and id=="NR_Loss" then self.died=nil
     else error("unexpected subscription") end
 end
+local mods={NarutoUniverse=mod,_Event=events}
 GameMain = {
-    NewMod=function(_,name) assert(name=="NarutoUniverse") return mod end,
-    GetMod=function(_,name) if name=="NarutoUniverse" then return mod end assert(name=="_Event") return events end
+    NewMod=function(_,name) mods[name]=mods[name] or {} return mods[name] end,
+    GetMod=function(_,name) return assert(mods[name],name) end
 }
 ThingMgr = {FindThingByID=function(_,id) return actors[id] end}
 g_emNpcRank, g_emFightCamp, g_emEvent = {Disciple=2}, {Player=1,Enemy=2}, {FightBodyBeHit=42,NpcDeath=43}
@@ -53,9 +54,18 @@ for id=1,4 do
     }
 end
 dofile('NarutoUniverse/Scripts/NarutoUniverse.lua')
+for _,name in ipairs({"NR_Art","NR_Duel","NR_Clinic","NR_Iris"}) do
+    dofile('NarutoUniverse/Scripts/'..name..'.lua')
+end
 mod:OnInit()
 mod:OnEnter()
 local keys=mod:OnSetHotKey()
+local registered={}
+for _,entry in ipairs(keys) do
+    assert(not registered[entry.ID] and not registered[entry.InitialKey1],entry.ID)
+    registered[entry.ID],registered[entry.InitialKey1]=true,true
+end
+assert(#keys==20)
 local function press(k,i)
     pick=i
     mod:OnHotKey(keys[k].ID,"down")
@@ -421,3 +431,4 @@ tick(1)
 assert(first.grief==0 and not n.features.NR_Grief)
 mod:OnLeave()
 write("Console examples, overlapping paths and elapsed calendar time passed")
+dofile('tests/release.lua')({mod=mod,mods=mods,actors=actors,events=events,keys=keys,press=press,tick=tick,write=write})

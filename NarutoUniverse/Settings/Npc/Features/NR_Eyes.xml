@@ -1,0 +1,175 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_Eternal" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Вечный Мангекё</DisplayName>
+      <Desc>Глаза хранят узор донора. Зрение стабильно. Shift + V открывает унаследованную технику.</Desc>
+      <ModifierDef />
+    </Feature>
+    <Feature Name="NR_Bandage" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Повязка подавления</DisplayName>
+      <Desc>Печать на повязке прекращает расход ци. Чтобы открыть пересаженные глаза, нажми Shift + O.</Desc>
+      <ModifierDef />
+    </Feature>
+    <Feature Name="NR_Transplant" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Пересаженный Мангекё</DisplayName>
+      <Desc>Память донора сохраняется в узоре. Shift + Y открывает летопись.</Desc>
+      <ModifierDef />
+    </Feature>
+    <Feature Name="NR_Gaze_5" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Вечный взгляд</DisplayName>
+      <Desc>Максимальная сила обеих печатей.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.5" />
+          <li Name="MoveSpeed" AddP="0.15" />
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.25" />
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.2" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Gaze_Graft" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Чужой взгляд</DisplayName>
+      <Desc>Поддержание зрения требует больше ци. Shift + O возвращает повязку.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.26" />
+          <li Name="MoveSpeed" AddP="0.075" />
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.1125" />
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.09" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Vision_1" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Потеря глубины зрения</DisplayName>
+      <Desc>Снижен обзор. Состояние каждого глаза показано в летописи.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="-0.1" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Vision_2" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Усталость глаз</DisplayName>
+      <Desc>Снижен обзор. Состояние каждого глаза показано в летописи.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="-0.15" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Vision_3" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Помутнение зрения</DisplayName>
+      <Desc>Снижен обзор. Состояние каждого глаза показано в летописи.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="-0.35" />
+          <li Name="NpcFight_ShieldConversionRate" AddP="-0.15" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Vision_4" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Угасание зрения</DisplayName>
+      <Desc>Снижен обзор. Состояние каждого глаза показано в летописи.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="-0.6" />
+          <li Name="NpcFight_ShieldConversionRate" AddP="-0.15" />
+          <li Name="MoveSpeed" AddP="-0.2" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Vision_5" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Почти полная слепота</DisplayName>
+      <Desc>Снижен обзор. Состояние каждого глаза показано в летописи.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="-0.9" />
+          <li Name="NpcFight_ShieldConversionRate" AddP="-0.2" />
+          <li Name="MoveSpeed" AddP="-0.25" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Vision_6" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Слепота</DisplayName>
+      <Desc>Снижен обзор. Состояние каждого глаза показано в летописи.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="-0.95" />
+          <li Name="NpcFight_ShieldConversionRate" AddP="-0.3" />
+          <li Name="MoveSpeed" AddP="-0.3" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_EyePain" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Жжение в глазах</DisplayName>
+      <Desc>Боль на время лишает движения точности. Лечение не вернёт утраченное зрение.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="-0.08" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Susanoo_1" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Сусаноо · Рёбра</DisplayName>
+      <Desc>Духовная оболочка защищает носителя и расходует ци.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.12" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Susanoo_2" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Сусаноо · Скелет</DisplayName>
+      <Desc>Духовная оболочка защищает носителя и расходует ци.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.16" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Susanoo_3" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Сусаноо · Воин</DisplayName>
+      <Desc>Духовная оболочка защищает носителя и расходует ци.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.19" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Susanoo_4" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Сусаноо · Латы</DisplayName>
+      <Desc>Духовная оболочка защищает носителя и расходует ци.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.28" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Susanoo_5" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Сусаноо · Совершенная форма</DisplayName>
+      <Desc>Духовная оболочка защищает носителя и расходует ци.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.36" />
+        </Properties>
+      </ModifierDef>
+    </Feature>
+  </List>
+</FeatureDefs>

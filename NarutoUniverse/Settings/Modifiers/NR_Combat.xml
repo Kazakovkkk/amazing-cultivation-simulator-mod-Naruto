@@ -1,0 +1,101 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_Illusion" Type="Normal">
+      <DisplayName>Цукуёми</DisplayName>
+      <Desc>Цукуёми · действие додзюцу.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>8</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <SpecialFlags>
+        <li>FLAG_FORBID_SKILL</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_Void" Type="Normal">
+      <DisplayName>Пустота</DisplayName>
+      <Desc>Пустота · действие додзюцу.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>8</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_ShieldConversionRate" AddP="0.4" />
+        <li Name="MoveSpeed" AddP="0.35" />
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Breach" Type="Normal">
+      <DisplayName>Разлом</DisplayName>
+      <Desc>Разлом · действие додзюцу.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>10</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_ShieldConversionRate" AddP="-0.18" />
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Silence" Type="Normal">
+      <DisplayName>Печать забвения</DisplayName>
+      <Desc>Печать забвения · действие додзюцу.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>6</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <SpecialFlags>
+        <li>FLAG_FORBID_SKILL</li>
+        <li>FLAG_FORBID_FABAO</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_Palace" Type="Normal">
+      <DisplayName>Чертог иллюзий</DisplayName>
+      <Desc>Чертог иллюзий · действие додзюцу.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>10</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="MoveSpeed" AddP="-0.35" />
+      </Properties>
+      <SpecialFlags>
+        <li>FLAG_FORBID_SKILL</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_FlameArmor" Type="Normal">
+      <DisplayName>Доспехи чёрного пламени</DisplayName>
+      <Desc>Доспехи чёрного пламени · действие додзюцу.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>12</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_ShieldConversionRate" AddP="0.24" />
+        <li Name="NpcFight_SpellPowerAddP" BAddV="0.12" />
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Prison" Type="Normal">
+      <DisplayName>Пространственная тюрьма</DisplayName>
+      <Desc>Пространственная тюрьма · действие додзюцу.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>8</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="MoveSpeed" AddP="-0.7" />
+      </Properties>
+      <SpecialFlags>
+        <li>FLAG_FORBID_FABAO</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_Buckler" Type="Normal">
+      <DisplayName>Духовный щит</DisplayName>
+      <Desc>Духовный щит · действие додзюцу.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>4</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_ShieldConversionRate" AddP="0.08" />
+      </Properties>
+    </Modifier>
+  </List>
+</ModifierDefs>

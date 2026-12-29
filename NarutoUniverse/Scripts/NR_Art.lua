@@ -1,0 +1,389 @@
+-- Shared rendering data for the FairyGUI overlay and optional Unity scene effects.
+local A=GameMain:NewMod("NR_Art")
+local function eyes() return GameMain:GetMod("NR_Iris") end
+local function main() return GameMain:GetMod("NarutoUniverse") end
+local palette={"967AFF","F45845","40D7B3","FFB545","4AB4FF","C66BFF"}
+local ivory,gold,dim,red,ink="FAEDD9","E6B676","B8ABB0","FF6357","16131B"
+local sin,cos,pi=math.sin,math.cos,math.pi
+local width,height=736,566
+local function short(s,max)
+    local i=0
+    for pos in tostring(s):gmatch("()[%z\1-\127\194-\244]") do
+        i=i+1
+        if i>max then return s:sub(1,pos-1).."…" end
+    end
+    return tostring(s)
+end
+local function drawEye(canvas,x,y,e,eternal)
+    local function disk(cx,cy,r,c)
+        canvas("disk",cx-r,cy-r,r*2,r*2,c)
+    end
+    local blind=not e or e.gone or e.sight<=0
+    local accent=blind and "867887" or "F14136"
+    disk(x,y,52,"4C3940")
+    disk(x,y,50,"100F15")
+    disk(x,y,45,blind and "564955" or "990F26")
+    disk(x,y,40,accent)
+    disk(x,y,34,"30141E")
+    disk(x,y,32,accent)
+    if not blind then
+        local rotation=pi*(e.pattern%6)/12
+        local count=3+math.floor((e.pattern-1)/6)
+        for i=1,count do
+            local angle=rotation+i*2*pi/count
+            local dir=e.skill%2==0 and 1 or -1
+            for j=0,6 do
+                local t=angle+dir*j*(0.045+e.skill*0.009)
+                local d=11+j*3.8
+                disk(x+cos(t)*d,y+sin(t)*d,9-j*1.04,"170F17")
+            end
+            if eternal then
+                local t=angle+pi/count
+                disk(x+cos(t)*25,y+sin(t)*25,5,"170F17")
+                disk(x+cos(t)*25,y+sin(t)*25,2,gold)
+            end
+        end
+    end
+    disk(x,y,14,blind and "605664" or "BF2628")
+    disk(x,y,10,"140C15")
+    if not blind then disk(x-5,y-6,2.4,ivory) end
+end
+function A:Layout(n,p,canvas)
+    local E=eyes()
+    local a=p.iris
+    local function label(x,y,w,h,size,color,text)
+        canvas("text",x,y,w,h,color,text,size)
+    end
+    local function block(x,y,w,h,c) canvas("rect",x,y,w,h,c) end
+    block(0,0,width,height,"332732")
+    block(1,1,width-2,height-2,ink)
+    block(0,0,6,74,red)
+    label(26,15,440,20,13,gold,"УЧИХА    /    ЛЕТОПИСЬ ГЛАЗ")
+    label(25,34,400,37,26,ivory,short(E:Name(n),22))
+    local form=a.eternal and "Вечный Мангекё" or a.borrowed and "Пересадка" or "Мангекё"
+    label(443,21,278,28,19,ivory,form)
+    label(443,48,277,19,13,dim,(p.active and "Глаза активны" or "Глаза закрыты").."   ·   "..math.floor(p.mastery).."% мастерства")
+    for i,side in ipairs({"left","right"}) do
+        local x=24+(i-1)*350
+        local e=a[side]
+        block(x,86,338,207,"241F29")
+        block(x+12,86,46,2,gold)
+        drawEye(canvas,x+69,161,e,a.eternal)
+        label(x+134,106,197,18,12,gold,i==1 and "ЛЕВЫЙ    /    SHIFT + K" or "ПРАВЫЙ    /    SHIFT + L")
+        local def=e and E.skills[e.skill]
+        local use=E:Sees(e)
+        label(x+134,132,203,26,18,ivory,def and def.name or "Обычный глаз")
+        label(x+134,162,200,22,13,dim,not e and "Без додзюцу" or e.gone and "Передан" or not use and "Слепота" or def.rank.." · "..math.ceil(def.price*(a.outsider and 2.5 or 1)).." ци")
+        label(x+134,184,197,39,13,ivory,use and def.text or "Техника недоступна")
+        local sight=e and (e.gone and 0 or e.sight) or 100
+        label(x+16,224,184,20,14,ivory,string.format("Зрение   %.1f%%",sight))
+        label(x+228,224,103,20,13,dim,use and (e.cd>0 and math.ceil(e.cd).." с" or "Готово") or "—")
+        block(x+16,249,306,4,"51404C")
+        if sight>0 then block(x+16,249,3.06*sight,4,sight<=25 and red or gold) end
+        label(x+16,262,308,22,13,dim,e and ("Источник · "..short(e.name,22).."   /   "..e.pattern) or "Естественное зрение")
+    end
+    local tint=palette[a.color]
+    local pair=E:Pair(a)
+    label(26,308,330,21,13,gold,"СОЧЕТАНИЕ    /    SHIFT + B")
+    local both=E:Sees(a.left) and E:Sees(a.right)
+    label(26,332,340,26,18,ivory,both and (E.unions[pair] or "Двойная печать") or "Нужны два глаза")
+    local legacy=a.legacy
+    label(26,361,342,30,13,dim,legacy and ("Shift + V · "..E.skills[legacy.skill].name..(legacy.cd>0 and (" · "..math.ceil(legacy.cd).." с") or "")) or a.heir and ("Наследник · №"..a.heir) or "Применение расходует зрение")
+    label(376,308,330,21,13,tint,"СУСАНОО    /    SHIFT + S")
+    local formNow=(a.armor or 0)>0 and a.form or E:Form(a)
+    label(376,332,330,26,18,ivory,(both and not a.outsider) and (E.forms[formNow].." · "..E.weapons[a.weapon]) or "Недоступно")
+    local armorState=not both and "нужна пара" or a.outsider and "нужна кровь клана"
+        or (a.armor or 0)>0 and ("осталось "..a.armor.." с") or a.armorCD>0 and ("откат "..a.armorCD.." с") or "готово"
+    label(376,361,335,23,13,dim,E.colors[a.color].." · опыт "..math.floor(a.xp).."/160 · "..armorState)
+    block(26,393,684,1,"463643")
+    label(26,405,340,20,13,gold,"ПОСЛЕДНИЕ СОБЫТИЯ")
+    local list={}
+    for line in (a.history or ""):gmatch("[^\n]+") do list[#list+1]=line end
+    for i=0,2 do
+        if list[#list-i] then label(26,431+23*i,678,22,14,i==0 and ivory or dim,short(list[#list-i],68)) end
+    end
+    block(1,514,734,51,"221C25")
+    label(25,530,484,22,14,ivory,"Shift + O   ·   "..(a.outsider and "Повязка" or "Глаза").."       Shift + P   ·   Прогресс")
+    label(557,530,170,22,14,gold,"Shift + Y   ·   Закрыть")
+end
+
+local function color(code,alpha)
+    return CS.UnityEngine.Color(tonumber(code:sub(1,2),16)/255,tonumber(code:sub(3,4),16)/255,tonumber(code:sub(5,6),16)/255,alpha or 1)
+end
+function A:Close()
+    local panel=self.panel
+    self.panel=nil
+    if panel then pcall(function() panel:Dispose() end) end
+end
+function A:Card(n,p)
+    if self.panel then return self:Close() end
+    local ok,err=pcall(function()
+        local G=CS.FairyGUI
+        local root=G.GRoot.inst
+        local panel=G.GComponent()
+        self.panel=panel
+        panel:SetSize(width,height)
+        local scale=math.min(1,(root.width-16)/width,(root.height-16)/height)
+        panel:SetScale(scale,scale)
+        panel:SetXY(math.floor((root.width-width*scale)/2),math.floor((root.height-height*scale)/2))
+        self:Layout(n,p,function(kind,x,y,w,h,hex,value,size)
+            local node=kind=="text" and G.GTextField() or G.GGraph()
+            node:SetXY(x,y)
+            node:SetSize(w,h)
+            if kind=="text" then
+                node.autoSize=G.AutoSizeType.None
+                local format=node.textFormat
+                format.size=size
+                format.color=color(hex)
+                node.textFormat=format
+                node.text=value
+            else
+                -- FairyGUI's older bindings take explicit dimensions.
+                local c=color(hex)
+                if kind=="rect" then
+                    if not pcall(function() node:DrawRect(w,h,0,c,c) end) then node:DrawRect(0,c,c) end
+                elseif not pcall(function() node:DrawEllipse(w,h,c) end)
+                    and not pcall(function() node:DrawEllipse(w,h,0,c,c) end) then
+                    node:DrawEllipse(0,c,c)
+                end
+            end
+            panel:AddChild(node)
+        end)
+        root:AddChild(panel)
+        pcall(function() panel.onClick:Add(function() self:Close() end) end)
+    end)
+    if not ok then
+        self:Close()
+        if not self.cardError then print("[NarutoUniverse] FairyGUI "..tostring(err)) self.cardError=true end
+        local a,E=p.iris,eyes()
+        local lines={E:Name(n),E:Status(n,p)}
+        for _,side in ipairs({"left","right"}) do
+            local e=a[side]
+            if E:Sees(e) then
+                local def=E.skills[e.skill]
+                lines[#lines+1]=def.name.." · "..e.name.." / "..e.pattern.." · "..math.ceil(def.price*(a.outsider and 2.5 or 1)).." ци"
+            end
+        end
+        if E:Sees(a.left) and E:Sees(a.right) then
+            lines[#lines+1]="Shift + B · "..(E.unions[E:Pair(a)] or "Двойная печать")
+            if not a.outsider then
+                lines[#lines+1]="Сусаноо · "..E.forms[E:Form(a)].." · "..E.weapons[a.weapon].." · "..math.floor(a.xp).."/160"
+            end
+        end
+        if a.legacy then lines[#lines+1]="Shift + V · "..E.skills[a.legacy.skill].name.." · "..math.ceil(a.legacy.cd).." с" end
+        local msg=table.concat(lines,"\n").."\n"..(a.history or "")
+        if not pcall(function() n.LuaHelper:ShowMsgBox(msg,"Летопись глаз") end) then eyes():Say(n,msg) end
+    end
+end
+
+-- Original line geometry. Coordinates are local to the caster and follow ViewPos.
+-- No asset bundle, shaders on disk or external models are required.
+local function arc(radius,y,start,span,segments,depth)
+    local points={}
+    for i=0,segments do
+        local t=start+span*i/segments
+        points[#points+1]={radius*cos(t),y,(depth or radius)*sin(t)}
+    end
+    return points
+end
+function A:Geometry(kind,level,weapon,line)
+    if kind~="guard" then
+        local count=kind=="fire" and 7 or kind=="illusion" and 5 or 3
+        if kind=="fire" then
+            for i=1,count do
+                local points={}
+                for j=0,9 do
+                    local t=2*pi*i/count+j*0.23
+                    local r=0.7-0.058*j+0.12*sin(j*2.7+i)
+                    points[#points+1]={cos(t)*r,j*0.22,sin(t)*r}
+                end
+                line(points,0.10)
+            end
+        elseif kind=="blades" then
+            for i=0,2 do
+                local points=arc(1.3,0.7,2*pi*i/3,1.52,20)
+                for j,v in ipairs(points) do v[2]=v[2]+(j-10)*0.075 end
+                line(points,0.12)
+            end
+        elseif kind=="void" then
+            for i=0,2 do
+                local points=arc(1.15,0,0,2*pi,48)
+                for _,v in ipairs(points) do
+                    local c,s=cos(i*pi/3),sin(i*pi/3)
+                    v[1],v[2],v[3]=v[1]*c-v[3]*s*0.3,1.1+v[3],v[1]*s+v[3]*c*0.3
+                end
+                line(points,0.046)
+            end
+        elseif kind=="seal" then
+            line(arc(1.3,0.1,0,2*pi,48),0.045)
+            for i=0,2 do line(arc(1.05,0.15+i*0.4,i*pi/4,2*pi,4),0.06) end
+        elseif kind=="rift" then
+            for i=-1,1 do
+                local x=i*0.23
+                line({{x-0.8,0.1,0},{x+0.12,1,0},{x-0.13,1.2,0},{x+0.8,2.4,0}},0.08)
+            end
+        elseif kind=="drain" then
+            for i=1,3 do
+                local points={}
+                for j=0,30 do
+                    local t=i*2*pi/3+j/5
+                    local r=1.2-j*0.035
+                    points[#points+1]={cos(t)*r,j*0.055,sin(t)*r}
+                end
+                line(points,0.052)
+            end
+        else
+            line(arc(1.15,0.15,0,2*pi,48),0.045)
+            line(arc(0.94,0.16,0,2*pi,48),0.022)
+            for i=1,count do line(arc(0.65,0.45,i*2*pi/count,pi/count,10),0.12) end
+            if kind=="mirror" then line(arc(1.25,1.4,0,2*pi,48),0.04) end
+        end
+        return
+    end
+    -- The ribs wrap around the NPC. Each later stage keeps the earlier silhouette.
+    for i=1,4 do
+        line(arc(0.88+i*0.12,i*0.36,-1.23,5.6,26,0.8),0.07)
+    end
+    line({{0,0,0.8},{0,1.8,0.8},{0,2.1,0.2}},0.12)
+    if level<2 then return end
+    for _,side in ipairs({-1,1}) do
+        line({{0,1.8,0},{1.4*side,1.6,0},{1.7*side,0.85,-0.1},{1.3*side,1.1,-1.1}},0.12)
+        line({{0,1.9,-0.2},{0.5*side,2.4,-0.25},{0.36*side,2.85,0},{0,3.0,0.1}},0.075)
+        line({{0.1*side,2.33,-0.35},{0.38*side,2.45,-0.35}},0.07)
+    end
+    if level<3 then return end
+    if weapon==1 then
+        line({{1.35,0.85,-1.1},{1.88,2.4,-1.2},{2.5,4.0,-1.3},{2.1,2.35,-1.2},{1.35,0.85,-1.1}},0.09)
+    elseif weapon==2 then
+        line({{1.3,-0.1,-1},{1.3,4.3,-1},{1.1,3.65,-1},{1.5,3.65,-1},{1.3,4.3,-1}},0.085)
+    elseif weapon==3 then
+        line({{1.2,0,-1},{1.8,1.1,-1},{1.2,2.4,-1},{1.2,0,-1}},0.07)
+    else
+        line({{0,0,-1.4},{0.9,0.75,-1.4},{0.9,1.7,-1.4},{0,2,-1.4},{-0.9,1.7,-1.4},{-0.9,0.75,-1.4},{0,0,-1.4}},0.13)
+    end
+    if level<4 then return end
+    for _,s in ipairs({-1,1}) do
+        line({{0,1.8,-0.6},{1.85*s,2.1,0},{2.0*s,1.45,0},{0,1,-1}},0.13)
+        line({{0,2.5,-0.45},{0.38*s,2.78,-0.4},{0.85*s,3.42,-0.2}},0.11)
+        if level==5 then
+            for j=1,4 do line({{s,1.5,0.5},{s*2.1,2.8,0.8},{s*(3.25+j*0.22),4.8-j*0.66,1.4},{s,1.3,0.65}},0.065) end
+        end
+    end
+end
+local function dispose(obj)
+    if obj then pcall(function() CS.UnityEngine.Object.Destroy(obj) end) end
+end
+local function destroy(f)
+    if not f then return end
+    dispose(f.root)
+    dispose(f.material)
+end
+local function create(f,n,hex,form,weapon)
+    local U=CS.UnityEngine
+    local shader=U.Shader.Find("Sprites/Default")
+    if not shader then error("No shader") end
+    f.root=U.GameObject("NR_"..f.kind)
+    f.root.transform.position=n.ViewPos
+    f.material=U.Material(shader)
+    local c=color(hex,0.78)
+    A:Geometry(f.kind,form,weapon,function(points,thickness)
+        local child=U.GameObject("NR_Line")
+        child.transform:SetParent(f.root.transform,false)
+        local line=child:AddComponent(typeof(U.LineRenderer))
+        line.useWorldSpace=false
+        line.sharedMaterial=f.material
+        line.startColor=c
+        line.endColor=c
+        line.startWidth=thickness
+        line.endWidth=thickness*0.8
+        line.positionCount=#points
+        for i,v in ipairs(points) do line:SetPosition(i-1,U.Vector3(v[1],v[2],v[3])) end
+    end)
+end
+local glow={
+    fire="Effect/A/Prefabs/Beams/Impact/FireBeamImpact",
+    illusion="Effect/A/Prefabs/Aura/SpinningAura/SpinningModular",
+    mirror="Effect/A/Prefabs/Projectiles/Light/LightImpactNormal",
+    rift="Effect/gsq/Prefab/long/fx_long002_fanshi_01",
+    drain="Effect/A/Prefabs/Beams/Impact/WaterBeamImpact",
+    armor="Effect/gsq/Prefab/Soul_Win",awake="Effect/gsq/Prefab/Soul_Win"
+}
+glow.blades,glow.void,glow.seal=glow.fire,glow.mirror,glow.illusion
+local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awake="FF2838",
+    blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF"}
+function A:Flash(n,kind,index)
+    local visible,pos=pcall(function() return n.ViewPos end)
+    if not visible or not pos then return end
+    pcall(function() WorldLua:PlayEffect(glow[kind],n.ViewPos,1) end)
+    if self.disabled or not CS.UnityEngine then return end
+    self.flashes=self.flashes or {}
+    if #self.flashes>=16 then return end
+    local f={kind=kind,age=0,id=n.ID}
+    local ok,err=pcall(create,f,n,tints[kind] or palette[index])
+    if not ok then
+        destroy(f)
+        self.disabled=true
+        self:Cleanup()
+        print("[NarutoUniverse] Unity FX "..tostring(err))
+    else self.flashes[#self.flashes+1]=f end
+end
+function A:EndArmor(id)
+    if self.guards then destroy(self.guards[id]) self.guards[id]=nil end
+end
+function A:Cleanup()
+    self:Close()
+    for _,f in pairs(self.guards or {}) do destroy(f) end
+    for _,f in ipairs(self.flashes or {}) do destroy(f) end
+    self.guards,self.flashes={},{}
+end
+function A:Animate(dt)
+    local U=CS.UnityEngine
+    self.guards=self.guards or {}
+    for id,p in pairs(main().people) do
+        local a=p.iris
+        if a and (a.armor or 0)>0 and p.active then
+            local n=ThingMgr:FindThingByID(id)
+            if n and n.IsAlive and n.ViewPos then
+                local f=self.guards[id]
+                if not f then
+                    f={kind="guard",age=0}
+                    self.guards[id]=f
+                    create(f,n,palette[a.color],a.form,a.weapon)
+                end
+                f.age=f.age+dt
+                f.root.transform.position=n.ViewPos
+                local s=(0.8+a.form*0.14)*(1+0.026*sin(f.age*3))*math.min(1,0.3+f.age*2)
+                f.root.transform.localScale=U.Vector3(s,s,s)
+                f.root.transform.localEulerAngles=U.Vector3(0,12*sin(f.age*1.6),0)
+            else self:EndArmor(id) end
+        elseif self.guards[id] then self:EndArmor(id) end
+    end
+    local list=self.flashes or {}
+    for i=#list,1,-1 do
+        local f=list[i]
+        f.age=f.age+dt
+        local n=ThingMgr:FindThingByID(f.id)
+        if not n or not n.IsAlive or f.age>=1.15 then
+            destroy(f)
+            table.remove(list,i)
+        else
+            local s=0.25+1.15*sin(pi*f.age/1.15)
+            if f.kind=="drain" then s=1.5-1.25*f.age
+            elseif f.kind=="seal" then s=math.min(1,0.3+f.age*2) end
+            f.root.transform.position=n.ViewPos
+            f.root.transform.localEulerAngles=U.Vector3(0,(f.kind=="drain" and -1 or 1)*240*f.age,0)
+            f.root.transform.localScale=U.Vector3(s,s,s)
+        end
+    end
+end
+function A:OnStep(dt)
+    if not self.disabled and dt and dt>0 and CS.UnityEngine then
+        local ok,err=pcall(self.Animate,self,dt)
+        if not ok then
+            self.disabled=true
+            self:Cleanup()
+            print("[NarutoUniverse] animation "..tostring(err))
+        end
+    end
+end
+function A:OnLeave() self:Cleanup() end

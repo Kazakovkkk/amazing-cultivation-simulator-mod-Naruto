@@ -1,4 +1,14 @@
 local mod = GameMain:NewMod("NarutoUniverse")
+local function iris() return GameMain:GetMod("NR_Iris") end
+local function clinic() return GameMain:GetMod("NR_Clinic") end
+local function art() return GameMain:GetMod("NR_Art") end
+local function duel() return GameMain:GetMod("NR_Duel") end
+local function snapshot(t)
+    if type(t)~="table" then return t end
+    local out={}
+    for k,v in pairs(t) do out[k]=snapshot(v) end
+    return out
+end
 local blood = "NR_Blood_Uchiha"
 local eyes = {"NR_Eye_Sharingan_1", "NR_Eye_Sharingan_2", "NR_Eye_Sharingan_3", "NR_Eye_Mangekyo"}
 local gaze = {"NR_Gaze_1", "NR_Gaze_2", "NR_Gaze_3", "NR_Gaze_4"}
@@ -24,20 +34,30 @@ local function selected()
     return id and ThingMgr:FindThingByID(id)
 end
 local function tier(n)
-    if not valid(n) or not n.LuaHelper:CheckFeature(blood) then return 0 end
+    if not valid(n) then return 0 end
+    local p=mod.people[n.ID]
+    if p and p.iris and p.iris.borrowed then return 4 end
+    if not n.LuaHelper:CheckFeature(blood) then return 0 end
     for i=#eyes,1,-1 do
         if n.LuaHelper:CheckFeature(eyes[i]) then return i end
     end
     return 0
 end
 local function syncGaze(n, p, wanted)
-    for i, id in ipairs(gaze) do
-        if i ~= wanted and n.LuaHelper:CheckFeature(id) then n.PropertyMgr:RemoveFeature(id) end
+    local E=iris()
+    if wanted==4 then E:Ensure(n,p) end
+    local a=p.iris
+    if a and not E:Usable(a) then wanted=0 end
+    local key=gaze[wanted]
+    if a and wanted==4 then
+        if a.eternal then key="NR_Gaze_5"
+        elseif a.outsider then key="NR_Gaze_Graft" end
     end
-    if wanted > 0 and not n.LuaHelper:CheckFeature(gaze[wanted]) then
-        n.PropertyMgr:AddFeature(gaze[wanted])
-    end
-    p.active = wanted > 0 and n.LuaHelper:CheckFeature(gaze[wanted])
+    for _,id in ipairs(gaze) do E:Feature(n,id,id==key) end
+    E:Feature(n,"NR_Gaze_5",key=="NR_Gaze_5")
+    E:Feature(n,"NR_Gaze_Graft",key=="NR_Gaze_Graft")
+    p.active = key~=nil and n.LuaHelper:CheckFeature(key)
+    if a then E:Refresh(n,p) end
     if not p.active then p.duel = nil end
 end
 
@@ -53,7 +73,7 @@ end
 local function restore(id, data)
     data = data or {}
     local p = {
-        id=id, active=data.active==true, mastery=bounded(data.mastery,100),
+        iris=snapshot(data.iris), id=id, active=data.active==true, mastery=bounded(data.mastery,100),
         study={}, retry={}, clean=true, seen=copyMap(data.seen), bonds=copyMap(data.bonds),
         age=tonumber(data.age) or 0, lastDate=tonumber(data.lastDate),
         insight=bounded(data.insight,1000), trauma=bounded(data.trauma,100),
@@ -69,8 +89,15 @@ end
 local function register(n)
     return mod.people[n.ID] or restore(n.ID)
 end
+function mod:Recipient(n)
+    return register(n)
+end
 function mod:OnLoad(data)
     data=data or {}
+    if self.people then art():Cleanup() end
+    self.clinic=nil
+    self.doctor,self.salve=data.doctor,tonumber(data.salve) or 0
+    self.vault,self.burns=snapshot(data.vault or {}),snapshot(data.burns or {})
     self.people, self.elapsed = {}, 0
     self.founder=data.founder
     if data.people then
@@ -84,13 +111,13 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.2.1 init")
+    log("0.2.6 init")
 end
 function mod:OnSave()
-    local result = {founder=self.founder, focus=self.focus, people={}}
+    local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
     for id,p in pairs(self.people) do
         local saved = {
-            id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
+            iris=snapshot(p.iris), id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
             insight=p.insight, trauma=p.trauma, highest=p.highest, quiet=p.quiet,
             path=p.path, grief=p.grief, trial=p.trial, rest=p.rest, nextDefense=p.nextDefense,
             seen=copyMap(p.seen), bonds=copyMap(p.bonds), copies=copyMap(p.copies)
@@ -153,6 +180,7 @@ local function updateBonds(n,p)
 end
 local function onDeath(_,dead)
     if not dead or not dead.ID then return end
+    clinic():Death(dead)
     local key=tostring(dead.ID)
     for id,p in pairs(mod.people) do
         if id~=dead.ID and not p.path and not p.seen[key] then
@@ -271,10 +299,7 @@ local function awakenMangekyo(n,p,path)
     n.PropertyMgr:RemoveFeature(eyes[3])
     syncGaze(n,p,0)
     syncGrief(n,p)
-    -- Reuse a built-in effect only when available. Gameplay does not depend on it.
-    pcall(function()
-        if WorldLua and n.ViewPos then WorldLua:PlayEffect("Effect/gsq/Prefab/Soul_Win",n.ViewPos,3) end
-    end)
+    iris():Awaken(n,p)
     local ending=path=="loss" and "Пустая чашка остаётся на столе. Семь дней продлится эхо утраты."
         or "Ученик стоит на причале. На воде осталась одна луна."
     tell(n,ending.." [NAME] пробуждает Мангекё. Глаза выключены до Shift + O.")
@@ -308,6 +333,15 @@ function mod:Challenge(n,p)
     startLake(n,p)
 end
 function mod:Contemplate(n,p)
+    if tier(n)==4 and p.path then
+        local a=iris():Ensure(n,p)
+        if a.eternal or a.left.gone or a.right.gone or p.mastery>=100 then
+            return tell(n,"Созерцание доступно для освоения собственной пары обычных Мангекё.")
+        end
+        p.quiet=not p.quiet
+        return tell(n,p.quiet and "Созерцание включено. Мастерство растёт даже при слепоте, пока вне боя глаза закрыты."
+            or "Созерцание выключено.")
+    end
     if tier(n)~=3 then return tell(n,"Для созерцания нужны три томоэ.") end
     p.quiet=not p.quiet
     tell(n,p.quiet and "Созерцание включено. Вне боя с выключенными глазами приходит 5 прозрения в сутки."
@@ -344,6 +378,12 @@ function mod:Answer(n,choice)
     end
 end
 
+local extraKeys={
+    {"NR_Left","K","Левый глаз"},{"NR_Right","L","Правый глаз"},{"NR_Both","B","Совместная техника"},
+    {"NR_Legacy","V","Глаз донора"},{"NR_Armor","S","Сусаноо"},{"NR_Card","Y","Летопись глаз"},
+    {"NR_Doctor","D","Выбрать врача и приготовить мазь"},{"NR_Offer","T","Передача или завещание"},
+    {"NR_Inherit","H","Получить наследство"},{"NR_Treat","R","Снять жжение мазью"}
+}
 function mod:OnSetHotKey()
     local keys = {
         {ID="NR_Found", Name="Учиха — основать клан", Type="Mod", InitialKey1="LeftShift+U", InitialKey2=""},
@@ -357,9 +397,15 @@ function mod:OnSetHotKey()
     end
     keys[#keys+1]={ID="NR_Quiet", Name="Учиха — созерцание", Type="Mod", InitialKey1="LeftShift+J", InitialKey2=""}
     keys[#keys+1]={ID="NR_Challenge", Name="Учиха — путь к Мангекё", Type="Mod", InitialKey1="LeftShift+M", InitialKey2=""}
+    for _,entry in ipairs(extraKeys) do
+        keys[#keys+1]={ID=entry[1],Name="Учиха — "..entry[3],Type="Mod",InitialKey1="LeftShift+"..entry[2],InitialKey2=""}
+    end
     return keys
 end
 function mod:Found(npc)
+    if self.people[npc.ID] and self.people[npc.ID].iris and self.people[npc.ID].iris.borrowed then
+        return tell(npc,"Пересадка не даёт кровь основателя.")
+    end
     if self.founder and self.founder~=npc.ID then
         return tell(npc,"У клана уже есть основатель. Для выбора кровного родственника используй Shift + I.")
     end
@@ -375,6 +421,11 @@ function mod:Found(npc)
 end
 
 function mod:Awaken(n)
+    local prior=self.people[n.ID]
+    if prior and prior.iris and prior.iris.borrowed then
+        self.focus=n.ID
+        return self:Status(n,prior)
+    end
     if not n.LuaHelper:CheckFeature(blood) and directKin(n) then
         n.PropertyMgr:AddFeature(blood)
     end
@@ -391,20 +442,25 @@ function mod:Awaken(n)
 end
 
 local function cost(k,p)
-    return costs[k]*(1-0.2*p.mastery/100)
+    return (k==4 and iris():Expense(p) or costs[k])*(1-0.2*p.mastery/100)
 end
 function mod:Toggle(n,p)
     local k=tier(n)
     if k==0 then return tell(n,"Сначала пробудите Шаринган через Shift + I.") end
+    if k==4 and not iris():Usable(iris():Ensure(n,p)) then return tell(n,"Зрение недоступно.") end
     if not p.active and n.LingV<cost(k,p) then return tell(n,"Недостаточно ци.") end
     syncGaze(n,p,p.active and 0 or k)
-    if p.active then interrupted(n,p) end
+    if p.active then
+        interrupted(n,p)
+        if k==4 then iris():Activation(n,p) else art():Flash(n,"awake",2) end
+    end
     p.fault=nil
     tell(n,p.active and "[NAME] активирует глаза. Началась тренировка." or "[NAME] отключает глаза.")
 end
 function mod:Status(n,p)
     local k=tier(n)
     if k==0 then return tell(n,"Глаза ещё не пробуждены. Левый Shift + I.") end
+    if k==4 then iris():Ensure(n,p) end
     local label=k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
     local lines={string.format("[NAME] · %s · %s · мастерство %.1f%% · расход %.2f ци/с",
         label,p.active and "активен" or "выключен",p.mastery,p.active and cost(k,p) or 0)}
@@ -424,7 +480,9 @@ function mod:Status(n,p)
             lines[#lines+1]="Распознано близких связей · "..count
         end
     elseif k==4 then
-        lines[#lines+1]=p.path=="loss" and "Путь утраты" or "Путь просветления"
+        lines[#lines+1]=p.iris and p.iris.eternal and "Вечный Мангекё" or p.iris and p.iris.borrowed and "Пересадка" or p.path=="loss" and "Путь утраты" or "Путь просветления"
+        lines[#lines+1]=iris():Status(n,p)
+        if p.quiet then lines[#lines+1]="Созерцание включено" end
         if p.grief>0 then lines[#lines+1]="Эхо утраты · осталось дней "..math.ceil(p.grief) end
     end
     for i,s in ipairs(spells) do
@@ -522,6 +580,7 @@ local function hit(_,victim,objs)
         interrupted(victim,p)
     end
     if not p.active then return end
+    if k==4 then duel():Hit(victim,p,enemy) end
     if not p.duel or p.duel.id~=enemy.ID then
         p.duel={id=enemy.ID, seen={}, seconds=0}
     end
@@ -649,10 +708,12 @@ local function step(p,dt)
     local n=ThingMgr:FindThingByID(p.id)
     if not valid(n) then
         p.duel,p.defending=nil,nil
-        if n and n.IsAlive and p.active then syncGaze(n,p,0) end
+        if n and p.active then syncGaze(n,p,0) end
+        art():EndArmor(p.id)
         return
     end
     local k=tier(n)
+    if k==4 then iris():Ensure(n,p) end
     if p.grief>0 then
         p.grief=math.max(0,p.grief-daysSince(p,dt))
         if p.grief<0.000001 then
@@ -680,6 +741,10 @@ local function step(p,dt)
             if p.mastery>=100 and k<3 then advance(n,p,k) k=k+1 end
         end
     end
+    if k==4 and p.iris then
+        if p.counter then duel():Counter(n,p) end
+        iris():Update(n,p,dt)
+    end
     if k>=2 then studyStep(n,p,k,dt,battle) end
 end
 function mod:OnStep(dt)
@@ -688,6 +753,13 @@ function mod:OnStep(dt)
     if self.elapsed<1 then return end
     local seconds=math.floor(self.elapsed)
     self.elapsed=self.elapsed-seconds
+    if next(self.burns) then
+        local ok,err=pcall(duel().StepBurns,duel(),seconds)
+        if not ok then
+            self.burns={}
+            log("fire: "..tostring(err))
+        end
+    end
     for id,p in pairs(self.people) do
         if not p.fault then
             local ok,err=pcall(step,p,seconds)
@@ -702,17 +774,28 @@ end
 
 local shortcuts = {
     NR_Toggle=mod.Toggle, NR_Status=mod.Status,
+    NR_Treat=function(_,n,p) clinic():Treat(n,p) end,
     NR_Quiet=mod.Contemplate, NR_Challenge=mod.Challenge
 }
 local actions = {
     NR_Found = {"Выберите основателя клана Учиха", mod.Found},
     NR_Awaken = {"Выбери носителя или кровного родственника основателя", mod.Awaken},
-    NR_Train = {"Выберите второго ученика как цель иллюзии", mod.Train}
+    NR_Train = {"Выберите второго ученика как цель иллюзии", mod.Train},
+    NR_Doctor = {"Врач · медицина 6+ · мазь за 300 ци", function(_,n) clinic():Doctor(n) end},
+    NR_Offer = {"Кому передать или завещать глаза?", function(_,n) clinic():Offer(n) end},
+    NR_Inherit = {"Кто примет наследство?", function(_,n) clinic():Inherit(n) end}
 }
 
+for _,entry in ipairs(extraKeys) do
+    local id=entry[1]
+    if not actions[id] and not shortcuts[id] then
+        shortcuts[id]=function(_,n,p) iris():Shortcut(id,n,p) end
+    end
+end
 function mod:OnHotKey(id, state)
     if state~="down" then return end
     if type(id)~="string" then return end
+    if id=="NR_Card" and art().panel then return art():Close() end
     local index=tonumber(id:match("^NR_Observe(%d+)$"))
     if shortcuts[id] or (index and spells[index]) then
         local ok,err=pcall(function()
