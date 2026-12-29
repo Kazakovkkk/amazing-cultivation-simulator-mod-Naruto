@@ -1,0 +1,16 @@
+<SkillTree>
+  <List>
+    <Node Name="NR_BreathNode" Gong="NR_Ember">
+      <Esoterica>NR_Breath</Esoterica>
+      <DisplayName>Дыхание углей</DisplayName>
+      <Level>Qi</Level><Index>0</Index>
+      <Line>0,0,0,0,1,0,2,0</Line>
+    </Node>
+    <Node Name="NR_ReservoirNode" Gong="NR_Ember">
+      <Esoterica>NR_Reservoir</Esoterica>
+      <DisplayName>Печать второго дыхания</DisplayName>
+      <PreUnit><li>NR_BreathNode</li></PreUnit>
+      <Level>Dan1</Level><Index>0</Index>
+    </Node>
+  </List>
+</SkillTree>

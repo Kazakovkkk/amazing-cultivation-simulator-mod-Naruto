@@ -1,0 +1,20 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_BreathEffect" Type="Normal">
+      <DisplayName>Дыхание углей</DisplayName>
+      <MaxStack>0</MaxStack><Duration>-1</Duration><Display>0</Display>
+      <Properties><li Name="NpcLingMaxValue" AddV="100"/></Properties>
+    </Modifier>
+    <Modifier Name="NR_ReservoirEffect" Type="Normal">
+      <DisplayName>Печать второго дыхания</DisplayName>
+      <MaxStack>0</MaxStack><Duration>-1</Duration><Display>0</Display>
+      <Properties><li Name="NpcLingMaxValue" BAddP="0.1"/></Properties>
+    </Modifier>
+    <Modifier Name="NR_FalseBeat" Type="Normal">
+      <DisplayName>Гендзюцу «Ложный такт»</DisplayName>
+      <Desc>Кажется, что руки уже сложили печать. Пока иллюзия держится, боевые техники недоступны.</Desc>
+      <MaxStack>1</MaxStack><Duration>15</Duration><Display>1</Display><Sync>1</Sync>
+      <SpecialFlags><li>FLAG_FORBID_SKILL</li></SpecialFlags>
+    </Modifier>
+  </List>
+</ModifierDefs>

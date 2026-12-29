@@ -1,0 +1,69 @@
+<Gongs>
+  <List>
+    <Gong Name="NR_Ember">
+      <DisplayName>Путь тлеющей печати</DisplayName>
+      <Desc>Шиноби хранят искру огня в печати у сердца. Каждый вдох питает её, каждый выдох уводит лишний жар в землю. Этот путь открыт всем ученикам секты и не передаёт кровь Учиха.</Desc>
+      <SelectDesc>Выбрать Путь тлеющей печати? В этой версии доступны две техники управления ци.</SelectDesc>
+      <FiveBaseNeed>-1,5,5,5,-1</FiveBaseNeed>
+      <SkillSetName/>
+      <ElementKind>Huo</ElementKind>
+      <Skill><li>jiangdao</li><li>ciqi</li><li>guanding</li></Skill>
+      <Stages>
+        <Stage Name="Stage1" Level="3">
+          <DisplayName>Первая искра</DisplayName>
+          <Desc>Зажги искру на кончике пальца. Бумага под ней должна остаться целой.</Desc>
+          <Value>1800</Value>
+          <Necks>
+            <Neck Location="0.5" Kind="Chance">
+              <DisplayName>След на бумаге</DisplayName>
+              <Desc>Удержи жар в одной точке, пока тушь не высохнет.</Desc>
+              <CostTime>50</CostTime><SuccessChange>0.8</SuccessChange><FailedChangeAdd>0.2</FailedChangeAdd>
+            </Neck>
+            <Neck Location="1" Kind="Chance">
+              <DisplayName>Замкнуть печать</DisplayName>
+              <Desc>Проведи ци по всем линиям печати за один вдох.</Desc>
+              <CostTime>200</CostTime><SuccessChange>1</SuccessChange><AddModifier>Gong_Qi</AddModifier>
+            </Neck>
+          </Necks>
+        </Stage>
+        <Stage Name="Stage2" Level="6">
+          <DisplayName>Скрытый очаг</DisplayName>
+          <Desc>Перенеси рисунок с бумаги в сердце и собери жар вокруг него.</Desc>
+          <Value>4600</Value>
+          <Necks>
+            <Neck Location="1" Kind="Gold">
+              <DisplayName>Ядро пламени</DisplayName>
+              <Desc>Сожми огненное кольцо до размера зерна и сформируй золотое ядро.</Desc>
+              <AddModifier>Gong_Gold</AddModifier>
+            </Neck>
+          </Necks>
+        </Stage>
+        <Stage Name="Stage3" Level="9">
+          <DisplayName>Огненная тень</DisplayName>
+          <Desc>Повторяй движения собственной тени, пока она не опередит тебя.</Desc>
+          <Value>310000</Value>
+          <Necks>
+            <Neck Location="1" Kind="Work">
+              <DisplayName>Шаг сквозь пепел</DisplayName>
+              <Desc>Дай тени сделать первый шаг за пределы печати.</Desc>
+              <AddModifier>Gong_Thunder2</AddModifier>
+            </Neck>
+          </Necks>
+        </Stage>
+        <Stage Name="Stage4" Level="12">
+          <DisplayName>Вечный огонь</DisplayName>
+          <Desc>Удержи искру, когда небо погасит все земные огни.</Desc>
+          <Value>6500000</Value>
+          <Necks>
+            <Neck Location="1" Kind="God">
+              <DisplayName>Грозовая печать</DisplayName>
+              <Desc>Встреть небесную грозу и сохрани огонь для следующего поколения.</Desc>
+              <ThunderValue>520000</ThunderValue><NeckCountdown>3000</NeckCountdown>
+              <AddModifier>Gong_Thunder3</AddModifier>
+            </Neck>
+          </Necks>
+        </Stage>
+      </Stages>
+    </Gong>
+  </List>
+</Gongs>

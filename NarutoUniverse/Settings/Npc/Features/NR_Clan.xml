@@ -1,0 +1,16 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_Blood_Uchiha" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Кровь клана Учиха</DisplayName>
+      <Desc>Хранитель первой печати клана. Может пробудить Шаринган.</Desc>
+      <ModifierDef><Properties><li Name="VisionRadius" AddP="0.05"/></Properties></ModifierDef>
+    </Feature>
+    <Feature Name="NR_Eye_Sharingan_1" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Шаринган с одним томоэ</DisplayName>
+      <Desc>Взгляд улавливает движения пальцев до завершения печати. Открывает учебное гендзюцу «Ложный такт» при наличии крови Учиха.</Desc>
+      <ModifierDef><Properties><li Name="VisionRadius" AddP="0.15"/></Properties></ModifierDef>
+    </Feature>
+  </List>
+</FeatureDefs>

@@ -1,0 +1,22 @@
+<Esotericas>
+  <List>
+    <Esoterica Name="NR_Breath">
+      <DisplayName>Дыхание углей</DisplayName>
+      <Icon>res/Sprs/ui/icon_jichu</Icon>
+      <StarLevel>1</StarLevel><Difficulty>2</Difficulty><GLevel>Qi</GLevel>
+      <Desc>На каждом выдохе оставляй под языком крупицу жара. К рассвету соберётся запас ци.</Desc>
+      <Element>Huo</Element><Type>None</Type>
+      <EffectDesc>Максимальный запас ци +100.</EffectDesc>
+      <Modifier>NR_BreathEffect</Modifier>
+    </Esoterica>
+    <Esoterica Name="NR_Reservoir">
+      <DisplayName>Печать второго дыхания</DisplayName>
+      <Icon>res/Sprs/ui/icon_zhandoufashu</Icon>
+      <StarLevel>1</StarLevel><Difficulty>3</Difficulty><GLevel>Dan1</GLevel>
+      <Desc>Начерти второе кольцо вокруг печати. Когда внутреннее кольцо заполнится, внешнее удержит избыток ци.</Desc>
+      <Element>Huo</Element><Type>None</Type>
+      <EffectDesc>Базовый запас ци +10%.</EffectDesc>
+      <Modifier>NR_ReservoirEffect</Modifier>
+    </Esoterica>
+  </List>
+</Esotericas>
