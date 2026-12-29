@@ -3,7 +3,7 @@
     <Feature Name="NR_Blood_Uchiha" Type="Normal">
       <HideInUI>0</HideInUI>
       <DisplayName>Кровь клана Учиха</DisplayName>
-      <Desc>Хранитель первой печати клана. Может пробудить Шаринган.</Desc>
+      <Desc>Носитель наследия клана. Может пробудить Шаринган.</Desc>
       <ModifierDef><Properties><li Name="VisionRadius" AddP="0.05"/></Properties></ModifierDef>
     </Feature>
     <Feature Name="NR_Eye_Sharingan_1" Type="Normal">
@@ -47,7 +47,7 @@
     <Feature Name="NR_Eye_Sharingan_3" Type="Normal">
       <HideInUI>0</HideInUI>
       <DisplayName>Шаринган · 3 томоэ</DisplayName>
-      <Desc>Можно изучать также технику молнии. Левый Shift + O переключает глаза, Shift + P показывает прогресс.</Desc>
+      <Desc>Доступны техника молнии и два пути пробуждения Мангекё. Левый Shift + O переключает глаза, Shift + P показывает прогресс.</Desc>
       <ModifierDef/>
     </Feature>
     <Feature Name="NR_Gaze_3" Type="Normal">
@@ -61,6 +61,34 @@
           <li Name="NpcFight_SpellPowerAddP" BAddV="0.1"/>
           <li Name="NpcFight_ShieldConversionRate" AddP="0.08"/>
         </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Eye_Mangekyo" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Мангекё Шаринган</DisplayName>
+      <Desc>Узор глаза изменился навсегда. Shift + O включает взгляд, Shift + P показывает путь пробуждения и мастерство.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_Gaze_4" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Активный Мангекё</DisplayName>
+      <Desc>Шаринган обостряет зрение, ускоряет движения и усиливает щит и заклинания. Начальный расход составляет 5 ци в секунду.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.35"/>
+          <li Name="MoveSpeed" AddP="0.1"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.12"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Grief" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Эхо утраты</DisplayName>
+      <Desc>Горе мешает сосредоточиться. Семь дней после пробуждения базовое состояние разума снижено на 10, настроение на 15.</Desc>
+      <ModifierDef>
+        <Properties><li Name="MindStateBaseValue" AddV="-10"/></Properties>
+        <Moods><li>NR_Mourning</li></Moods>
       </ModifierDef>
     </Feature>
   </List>

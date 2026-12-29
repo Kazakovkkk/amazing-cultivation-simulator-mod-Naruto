@@ -1,0 +1,12 @@
+<MoodDefs>
+  <List>
+    <Mood Name="NR_Mourning">
+      <DisplayName>Пустое место за столом</DisplayName>
+      <Desc>Рука всё ещё тянется налить чай в лишнюю чашку.</Desc>
+      <StoryDesc>Тоскует по близким</StoryDesc>
+      <MaxStack>1</MaxStack>
+      <Value>-15</Value>
+      <Duration>0</Duration>
+    </Mood>
+  </List>
+</MoodDefs>

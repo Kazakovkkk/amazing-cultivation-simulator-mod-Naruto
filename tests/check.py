@@ -30,7 +30,7 @@ import struct
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 2
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 3
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -38,3 +38,18 @@ for i in range(1, 4):
     assert len(defs[f'NR_Gaze_{i}'].findall('ModifierDef/Properties/li')) == 4
     assert f'skill="DamageSkill_{i}", manual="FightSkillEsoterica_{i}"' in script
 print('Preview, stages and manual IDs passed')
+
+assert '0.2.1' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
+for key in ('NR_Eye_Mangekyo', 'NR_Gaze_4', 'NR_Grief'):
+    assert key in script and defs[key].tag == 'Feature'
+assert len(defs['NR_Gaze_4'].findall('ModifierDef/Properties/li')) == 4
+mood = defs['NR_Grief'].findtext('ModifierDef/Moods/li')
+assert defs[mood].tag == 'Mood' and int(defs[mood].findtext('Value')) < 0
+for story in ('NR_Loss', 'NR_Lake', 'NR_Reflection'):
+    assert story in script and defs[story].tag == 'Story'
+    choices=defs[story].findall('Selections/li')
+    assert len(choices)==3
+    for choice in choices:
+        assert choice.findtext('Display')
+        assert 'GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj,' in choice.findtext('OKResult')
+print('Mangekyo story and mood links passed')

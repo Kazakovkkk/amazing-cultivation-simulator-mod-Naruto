@@ -1,10 +1,10 @@
 local mod = GameMain:NewMod("NarutoUniverse")
 local blood = "NR_Blood_Uchiha"
-local eyes = {"NR_Eye_Sharingan_1", "NR_Eye_Sharingan_2", "NR_Eye_Sharingan_3"}
-local gaze = {"NR_Gaze_1", "NR_Gaze_2", "NR_Gaze_3"}
-local costs = {1, 2, 3}
-local days = {2, 5, 8}
-local battleTime = {100, 250, 400}
+local eyes = {"NR_Eye_Sharingan_1", "NR_Eye_Sharingan_2", "NR_Eye_Sharingan_3", "NR_Eye_Mangekyo"}
+local gaze = {"NR_Gaze_1", "NR_Gaze_2", "NR_Gaze_3", "NR_Gaze_4"}
+local costs = {1, 2, 3, 5}
+local days = {2, 5, 8, 12}
+local battleTime = {100, 250, 400, 600}
 -- Only the three specific vanilla manuals below are eligible.
 local spells = {
     {skill="DamageSkill_1", manual="FightSkillEsoterica_1", name="Удар ци", tier=2, level=1, key="Z", time=120},
@@ -19,127 +19,430 @@ local function tell(npc, message)
     log(message)
     npc.LuaHelper:AddMsg(message)
 end
-local function founder()
-    return mod.founder and ThingMgr:FindThingByID(mod.founder)
+local function selected()
+    local id = mod.focus or mod.founder
+    return id and ThingMgr:FindThingByID(id)
 end
 local function tier(n)
     if not valid(n) or not n.LuaHelper:CheckFeature(blood) then return 0 end
-    for i=3,1,-1 do
+    for i=#eyes,1,-1 do
         if n.LuaHelper:CheckFeature(eyes[i]) then return i end
     end
     return 0
 end
-local function syncGaze(n, wanted)
+local function syncGaze(n, p, wanted)
     for i, id in ipairs(gaze) do
         if i ~= wanted and n.LuaHelper:CheckFeature(id) then n.PropertyMgr:RemoveFeature(id) end
     end
     if wanted > 0 and not n.LuaHelper:CheckFeature(gaze[wanted]) then
         n.PropertyMgr:AddFeature(gaze[wanted])
     end
-    mod.active = wanted > 0 and n.LuaHelper:CheckFeature(gaze[wanted])
-    if not mod.active then mod.duel = nil end
+    p.active = wanted > 0 and n.LuaHelper:CheckFeature(gaze[wanted])
+    if not p.active then p.duel = nil end
 end
 
--- Preserve the original founder ID. Active bonuses are mirrored in the NPC's features.
--- No live NPC references, combat timers or callback objects in saves.
-function mod:OnLoad(data)
+-- Keep all persisted state per carrier. Dueling, live objects and open menus are transient.
+local function bounded(value, max)
+    return math.max(0, math.min(tonumber(value) or 0, max))
+end
+local function copyMap(map)
+    local result = {}
+    for id,value in pairs(map or {}) do result[tostring(id)] = value end
+    return result
+end
+local function restore(id, data)
     data = data or {}
-    self.founder = data.founder
-    self.active = data.active == true
-    self.mastery = tonumber(data.mastery) or 0
-    self.study = {}
-    for i,s in ipairs(spells) do
-        self.study[i] = tonumber(data[s.skill]) or 0
+    local p = {
+        id=id, active=data.active==true, mastery=bounded(data.mastery,100),
+        study={}, retry={}, clean=true, seen=copyMap(data.seen), bonds=copyMap(data.bonds),
+        age=tonumber(data.age) or 0, lastDate=tonumber(data.lastDate),
+        insight=bounded(data.insight,1000), trauma=bounded(data.trauma,100),
+        highest=tonumber(data.highest), quiet=data.quiet==true,
+        path=data.path, grief=tonumber(data.grief) or 0,
+        trial=tonumber(data.trial), rest=tonumber(data.rest) or 0,
+        nextDefense=tonumber(data.nextDefense) or 0, copies=copyMap(data.copies)
+    }
+    for i,s in ipairs(spells) do p.study[i] = bounded(data[s.skill],100) end
+    mod.people[id]=p
+    return p
+end
+local function register(n)
+    return mod.people[n.ID] or restore(n.ID)
+end
+function mod:OnLoad(data)
+    data=data or {}
+    self.people, self.elapsed = {}, 0
+    self.founder=data.founder
+    if data.people then
+        for _,saved in pairs(data.people) do
+            if saved.id then restore(saved.id,saved) end
+        end
+    elseif data.founder then
+        restore(data.founder,data) -- 0.1 and 0.2.0 stored only the founder.
     end
-    self.clean=true
-    self.elapsed, self.duel, self.fault, self.retry = 0, nil, nil, {}
+    self.focus = self.people[data.focus] and data.focus or self.founder
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.2.0 init")
+    log("0.2.1 init")
 end
 function mod:OnSave()
-    local data = {founder=self.founder, active=self.active, mastery=self.mastery}
-    for i,s in ipairs(spells) do data[s.skill] = self.study[i] end
-    return data
+    local result = {founder=self.founder, focus=self.focus, people={}}
+    for id,p in pairs(self.people) do
+        local saved = {
+            id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
+            insight=p.insight, trauma=p.trauma, highest=p.highest, quiet=p.quiet,
+            path=p.path, grief=p.grief, trial=p.trial, rest=p.rest, nextDefense=p.nextDefense,
+            seen=copyMap(p.seen), bonds=copyMap(p.bonds), copies=copyMap(p.copies)
+        }
+        for i,s in ipairs(spells) do saved[s.skill]=p.study[i] end
+        result.people["npc"..id]=saved
+    end
+    return result
 end
 function mod:NeedSyncData() return true end
 function mod:OnSyncSave() return self:OnSave() end
 function mod:OnSyncLoad(data) if data then self:OnLoad(data) end end
 
+-- IDs in Settings/Npc/Relation/{Kinship,PracticeKinship}. Cache before death
+-- because the relation graph may already be detached by the NpcDeath callback.
+local kin = {Parent=true, Child=true, Brother=true}
+local weights = {
+    Spouse=80, Lover=80, Parent=70, Child=70, Brother=70,
+    PracticeMaster=50, PracticeChild=50, Friend=40
+}
+local function relationships(n, familyOnly)
+    local bonds={}
+    local rel=n.PropertyMgr.RelationData
+    if not rel or not rel.m_mapRelationShips then return nil end
+    for kind,list in pairs(rel.m_mapRelationShips) do
+        local points=weights[kind]
+        if points and list and (not familyOnly or kin[kind]) then
+            for _,other in pairs(list) do
+                local id=type(other)=="number" and other or other.ID
+                if id and id~=n.ID then
+                    local key=tostring(id)
+                    bonds[key]=math.max(bonds[key] or 0,points)
+                end
+            end
+        end
+    end
+    return bonds
+end
+local function readBonds(n,familyOnly)
+    local ok,result=pcall(relationships,n,familyOnly)
+    if ok then return result end
+    if not mod.relationWarned then
+        log("relations: "..tostring(result))
+        mod.relationWarned=true
+    end
+end
+local function directKin(n)
+    if not mod.founder or mod.founder==n.ID then return false end
+    local bonds=readBonds(n,true)
+    if bonds and bonds[tostring(mod.founder)] then return true end
+    local first=ThingMgr:FindThingByID(mod.founder)
+    bonds=first and readBonds(first,true)
+    return bonds and bonds[tostring(n.ID)]~=nil
+end
+local function updateBonds(n,p)
+    local bonds=readBonds(n,false)
+    p.bondsAvailable=bonds~=nil
+    if bonds then p.bonds=bonds end
+    p.sampleIn=10
+end
+local function onDeath(_,dead)
+    if not dead or not dead.ID then return end
+    local key=tostring(dead.ID)
+    for id,p in pairs(mod.people) do
+        if id~=dead.ID and not p.path and not p.seen[key] then
+            local n=ThingMgr:FindThingByID(id)
+            if tier(n)==3 then
+                local now=readBonds(n,false)
+                local points=math.max(p.bonds[key] or 0, (now and now[key]) or 0)
+                if points>0 then
+                    p.seen[key]=true
+                    p.trauma=math.min(100,p.trauma+points)
+                    tell(n,"[NAME] теряет близкого человека. Травма "..p.trauma.."/100."..
+                        (p.trauma==100 and " Вне боя выбери носителя через Shift + I и нажми Shift + M." or ""))
+                end
+            end
+        end
+    end
+end
+local function handleDeath(...)
+    local ok,err=pcall(onDeath,...)
+    if not ok then log("NpcDeath: "..tostring(err)) end
+end
+
+-- Elapsed game seconds drive training. The calendar also counts days spent away
+-- for the age of the eye and the duration of grief, never for trial progress.
+local function calendar()
+    if world and world.DayCount and world.DaySecond then
+        return world.DayCount + world.DaySecond/(DAY_SECOND or 600)
+    end
+end
+local function daysSince(p,dt)
+    local now=calendar()
+    local delta=dt/(DAY_SECOND or 600)
+    local span=now and p.lastDate and now-p.lastDate
+    p.lastDate=now
+    if span and span>delta+0.01 then return span end
+    return delta
+end
+local function fighting(n)
+    return n.FightBody and n.FightBody.IsFighting
+end
+local function gold(n)
+    -- Ordinary Dao disciples enter the Golden Core stages at level 7.
+    if n.LuaHelper:GetGLevel()<7 then return false end
+    if g_emGongKind and g_emGongKind.Dao~=nil and n.GongKind~=nil and n.GongKind~=g_emGongKind.Dao then
+        return false
+    end
+    return true
+end
+local function ready(n,p)
+    return gold(n) and p.age>=180 and p.insight>=1000
+end
+local function gain(n,p,value)
+    if p.insight>=1000 then return end
+    p.insight=math.min(1000,p.insight+value)
+    if 1000-p.insight<0.000001 then
+        p.insight=1000
+        tell(n,"[NAME] достиг предела прозрения. Условия испытания можно проверить через Shift + P.")
+    end
+end
+local function calmProgress(n,p)
+    return string.format("Прозрение %d/1000 · три томоэ %d/180 дн. · ядро %s",
+        math.floor(p.insight+0.000001),math.floor(p.age),gold(n) and "есть" or "нужно")
+end
+local function interrupted(n,p)
+    if p.trial~=nil then
+        p.trial=nil
+        p.pending=nil
+        tell(n,"Вода снова пошла рябью. Прозрение сохранилось. Начни испытание заново через Shift + M.")
+    end
+end
+local function trackPath(n,p,dt)
+    local day=DAY_SECOND or 600
+    local level=n.LuaHelper:GetGLevel()
+    p.age=p.age+daysSince(p,dt)
+    if math.ceil(p.age)-p.age<0.000001 then p.age=math.ceil(p.age) end
+    p.sampleIn=(p.sampleIn or 0)-dt
+    if p.sampleIn<=0 then updateBonds(n,p) end
+    if p.highest and level>p.highest then gain(n,p,50*(level-p.highest)) end
+    p.highest=math.max(p.highest or level,level)
+    p.rest=math.max(0,p.rest-dt)
+    if fighting(n) or p.active then
+        interrupted(n,p)
+    else
+        gain(n,p,(p.quiet and 5 or 2)*dt/day)
+        if p.trial and p.trial>0 then
+            p.trial=math.max(0,p.trial-dt)
+            if p.trial==0 then tell(n,"На озере встаёт вторая луна. Вернись к испытанию через Shift + M.") end
+        end
+    end
+    if fighting(n) then
+        if p.defending then p.defending=p.defending+dt end
+    elseif p.defending then
+        if p.defending>=20 and p.age>=p.nextDefense then
+            gain(n,p,30)
+            p.nextDefense=p.age+10
+        end
+        p.defending=nil
+    end
+end
+
+local function syncGrief(n,p)
+    local has=n.LuaHelper:CheckFeature("NR_Grief")
+    if p.grief>0 and not has then n.PropertyMgr:AddFeature("NR_Grief")
+    elseif p.grief<=0 and has then n.PropertyMgr:RemoveFeature("NR_Grief") end
+end
+local function awakenMangekyo(n,p,path)
+    if p.path or tier(n)~=3 then return end
+    n.PropertyMgr:AddFeature(eyes[4])
+    if not n.LuaHelper:CheckFeature(eyes[4]) then
+        return tell(n,"Не удалось пробудить Мангекё. Проверьте NR_Clan.xml.")
+    end
+    p.path,p.quiet,p.trial,p.mastery,p.defending=path,false,nil,0,nil
+    p.grief=path=="loss" and 7 or 0
+    p.lastDate=calendar()
+    p.bonds={}
+    n.PropertyMgr:RemoveFeature(eyes[3])
+    syncGaze(n,p,0)
+    syncGrief(n,p)
+    -- Reuse a built-in effect only when available. Gameplay does not depend on it.
+    pcall(function()
+        if WorldLua and n.ViewPos then WorldLua:PlayEffect("Effect/gsq/Prefab/Soul_Win",n.ViewPos,3) end
+    end)
+    local ending=path=="loss" and "Пустая чашка остаётся на столе. Семь дней продлится эхо утраты."
+        or "Ученик стоит на причале. На воде осталась одна луна."
+    tell(n,ending.." [NAME] пробуждает Мангекё. Глаза выключены до Shift + O.")
+end
+local function openStory(n,p,id)
+    p.pending=id
+    local ok,err=pcall(function() n.LuaHelper:TriggerStory(id) end)
+    if not ok then
+        p.pending=nil
+        log(id..": "..tostring(err))
+        tell(n,"Не удалось открыть событие. Проверьте NR_Mangekyo.xml и журнал.")
+    end
+end
+local function startLake(n,p)
+    if not ready(n,p) then return tell(n,calmProgress(n,p)) end
+    if p.active then return tell(n,"Перед испытанием выключи глаза через Shift + O.") end
+    if p.rest>0 then return tell(n,"Озеро успокоится через "..math.ceil(p.rest).." игровых секунд.") end
+    openStory(n,p,"NR_Lake")
+end
+function mod:Challenge(n,p)
+    if tier(n)~=3 then return tell(n,"Для испытания нужны три томоэ. Shift + P показывает текущее состояние.") end
+    if fighting(n) then return tell(n,"Вернись к испытанию после боя.") end
+    if p.trial~=nil then
+        if p.trial>0 then return tell(n,"До рассвета осталось "..math.ceil(p.trial).." игровых секунд.") end
+        return openStory(n,p,"NR_Reflection")
+    end
+    if p.trauma>=100 then return openStory(n,p,"NR_Loss") end
+    if not ready(n,p) then
+        return tell(n,calmProgress(n,p).."\nShift + J ускоряет прозрение в покое. Другой путь — утрата, травма "..p.trauma.."/100.")
+    end
+    startLake(n,p)
+end
+function mod:Contemplate(n,p)
+    if tier(n)~=3 then return tell(n,"Для созерцания нужны три томоэ.") end
+    p.quiet=not p.quiet
+    tell(n,p.quiet and "Созерцание включено. Вне боя с выключенными глазами приходит 5 прозрения в сутки."
+        or "Созерцание выключено. В покое приходит 2 прозрения в сутки.")
+end
+
+-- MapStory answers belong to the NPC who opened the story, even after switching focus.
+local prompts={
+    loss="NR_Loss", lake="NR_Loss", listen="NR_Lake", pierce="NR_Lake",
+    turn="NR_Reflection", reach="NR_Reflection"
+}
+function mod:Answer(n,choice)
+    local p=n and self.people[n.ID]
+    if not p or not p.pending or tier(n)~=3 then return end
+    if choice=="leave" then p.pending=nil return end
+    if prompts[choice]~=p.pending then return end
+    p.pending=nil
+    if fighting(n) then return interrupted(n,p) end
+    if choice=="loss" or choice=="lake" then
+        if p.trauma<100 or p.trial~=nil then return end
+        if choice=="loss" then return awakenMangekyo(n,p,"loss") end
+        return startLake(n,p)
+    end
+    if p.active or not ready(n,p) or p.rest>0 then return end
+    if choice=="listen" and p.trial==nil then
+        p.trial=DAY_SECOND or 600
+        tell(n,"Сохрани покой на одни сутки. Не вступай в бой и не включай глаза. Затем нажми Shift + M.")
+    elseif choice=="turn" and p.trial==0 then
+        awakenMangekyo(n,p,"peace")
+    elseif choice=="pierce" or choice=="reach" then
+        p.trial=nil
+        p.rest=DAY_SECOND or 600
+        tell(n,"Отражение рассыпается. Через сутки можно повторить испытание. Прозрение сохранено.")
+    end
+end
+
 function mod:OnSetHotKey()
     local keys = {
         {ID="NR_Found", Name="Учиха — основать клан", Type="Mod", InitialKey1="LeftShift+U", InitialKey2=""},
-        {ID="NR_Awaken", Name="Учиха — пробуждение", Type="Mod", InitialKey1="LeftShift+I", InitialKey2=""},
+        {ID="NR_Awaken", Name="Учиха — выбрать или пробудить носителя", Type="Mod", InitialKey1="LeftShift+I", InitialKey2=""},
         {ID="NR_Train", Name="Учиха — учебное гендзюцу", Type="Mod", InitialKey1="LeftShift+G", InitialKey2=""},
         {ID="NR_Toggle", Name="Учиха — включить или выключить глаза", Type="Mod", InitialKey1="LeftShift+O", InitialKey2=""},
-        {ID="NR_Status", Name="Учиха — прогресс основателя", Type="Mod", InitialKey1="LeftShift+P", InitialKey2=""}
+        {ID="NR_Status", Name="Учиха — прогресс носителя", Type="Mod", InitialKey1="LeftShift+P", InitialKey2=""}
     }
     for i,s in ipairs(spells) do
         keys[#keys+1] = {ID="NR_Observe"..i, Name="Замечено — "..s.name, Type="Mod", InitialKey1="LeftShift+"..s.key, InitialKey2=""}
     end
+    keys[#keys+1]={ID="NR_Quiet", Name="Учиха — созерцание", Type="Mod", InitialKey1="LeftShift+J", InitialKey2=""}
+    keys[#keys+1]={ID="NR_Challenge", Name="Учиха — путь к Мангекё", Type="Mod", InitialKey1="LeftShift+M", InitialKey2=""}
     return keys
 end
 function mod:Found(npc)
-    if self.founder and self.founder ~= npc.ID then
-        return tell(npc, "У клана уже есть основатель. Второму ученику кровь Учиха не передаётся.")
+    if self.founder and self.founder~=npc.ID then
+        return tell(npc,"У клана уже есть основатель. Для выбора кровного родственника используй Shift + I.")
     end
-    local h = npc.LuaHelper
+    local h=npc.LuaHelper
+    if not h:CheckFeature(blood) then npc.PropertyMgr:AddFeature(blood) end
     if not h:CheckFeature(blood) then
-        npc.PropertyMgr:AddFeature(blood)
+        return tell(npc,"Не удалось добавить черту клана. Проверьте NR_Clan.xml.")
     end
-    if not h:CheckFeature(blood) then
-        return tell(npc, "Не удалось добавить черту клана. Проверьте NR_Clan.xml.")
-    end
-    self.founder = npc.ID
-    -- Repeating the same selection allows retrying a failed law unlock.
+    self.founder,self.focus=npc.ID,npc.ID
+    register(npc)
     h:UnLockGong("NR_Ember")
-    tell(npc, "[NAME] хранит печать Учиха. Проверьте Путь тлеющей печати при повышении внешнего ученика.")
+    tell(npc,"[NAME] хранит печать Учиха. Проверьте Путь тлеющей печати при повышении внешнего ученика.")
 end
 
-function mod:Awaken(npc)
-    if self.founder ~= npc.ID or not npc.LuaHelper:CheckFeature(blood) then
-        return tell(npc, "Пробуждение доступно только основателю с кровью Учиха.")
+function mod:Awaken(n)
+    if not n.LuaHelper:CheckFeature(blood) and directKin(n) then
+        n.PropertyMgr:AddFeature(blood)
     end
-    if tier(npc)>0 then return self:Status(npc) end
-    npc.PropertyMgr:AddFeature(eyes[1])
-    if tier(npc)==1 then
-        tell(npc, "Пробуждён Шаринган. Левый Shift + O включает глаза, Shift + P показывает мастерство.")
+    if not n.LuaHelper:CheckFeature(blood) then
+        return tell(n,"Нужна кровь Учиха или прямое родство с основателем по записям секты.")
+    end
+    local p=register(n)
+    self.focus=n.ID
+    if tier(n)>0 then return self:Status(n,p) end
+    n.PropertyMgr:AddFeature(eyes[1])
+    if tier(n)==1 then
+        tell(n,"[NAME] пробуждает Шаринган. Левый Shift + O включает глаза, Shift + P показывает мастерство.")
     end
 end
 
-local function cost(k)
-    return costs[k] * (1 - 0.2 * mod.mastery / 100)
+local function cost(k,p)
+    return costs[k]*(1-0.2*p.mastery/100)
 end
-function mod:Toggle(n)
+function mod:Toggle(n,p)
     local k=tier(n)
-    if k==0 then return tell(n, "Сначала пробудите Шаринган через Shift + I.") end
-    if not self.active and n.LingV < cost(k) then return tell(n, "Недостаточно ци.") end
-    syncGaze(n, self.active and 0 or k)
-    self.fault=nil
-    tell(n, self.active and "Шаринган активен. Началась тренировка." or "Шаринган отключён.")
+    if k==0 then return tell(n,"Сначала пробудите Шаринган через Shift + I.") end
+    if not p.active and n.LingV<cost(k,p) then return tell(n,"Недостаточно ци.") end
+    syncGaze(n,p,p.active and 0 or k)
+    if p.active then interrupted(n,p) end
+    p.fault=nil
+    tell(n,p.active and "[NAME] активирует глаза. Началась тренировка." or "[NAME] отключает глаза.")
 end
-function mod:Status(n)
+function mod:Status(n,p)
     local k=tier(n)
     if k==0 then return tell(n,"Глаза ещё не пробуждены. Левый Shift + I.") end
-    local lines={string.format("Шаринган · %d томоэ · %s · мастерство %.1f%% · расход %.2f ци/с",
-        k,self.active and "активен" or "выключен",self.mastery,self.active and cost(k) or 0)}
+    local label=k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
+    local lines={string.format("[NAME] · %s · %s · мастерство %.1f%% · расход %.2f ци/с",
+        label,p.active and "активен" or "выключен",p.mastery,p.active and cost(k,p) or 0)}
+    if k==3 then
+        lines[#lines+1]=calmProgress(n,p)
+        lines[#lines+1]=string.format("Травма %d/100 · созерцание %s · Shift + J",p.trauma,p.quiet and "вкл." or "выкл.")
+        if p.trial~=nil then
+            lines[#lines+1]=p.trial>0 and ("Тишина · осталось "..math.ceil(p.trial).." с") or "Вторая луна · Shift + M"
+        elseif p.trauma>=100 or ready(n,p) then
+            lines[#lines+1]="Путь пробуждения · Shift + M"
+        end
+        if not self.deaths or p.bondsAvailable==false then
+            lines[#lines+1]="Сведения об утрате недоступны. Проверьте связи и журнал."
+        else
+            local count=0
+            for id in pairs(p.bonds) do if not p.seen[id] then count=count+1 end end
+            lines[#lines+1]="Распознано близких связей · "..count
+        end
+    elseif k==4 then
+        lines[#lines+1]=p.path=="loss" and "Путь утраты" or "Путь просветления"
+        if p.grief>0 then lines[#lines+1]="Эхо утраты · осталось дней "..math.ceil(p.grief) end
+    end
     for i,s in ipairs(spells) do
         if k>=s.tier then
-            local progress=string.format("%.1f%%",self.study[i])
+            local progress=string.format("%.1f%%",p.study[i])
             if n.LuaHelper:IsLearnedEsoteric(s.manual) then progress="изучено"
-            elseif self.study[i]>=100 then progress="нужна ступень "..s.level.." или повторная проверка" end
+            elseif p.study[i]>=100 then progress="нужна ступень "..s.level.." или повторная проверка" end
             lines[#lines+1]="Shift + "..s.key.." · "..s.name.." · "..progress
         end
     end
     if k>=2 then
-        local d=self.duel
+        local d=p.duel
         if d then
             lines[#lines+1]=string.format("Наблюдение ×%.1f · осталось %d с до потери контакта",
                 1+math.min(d.seconds/60,2),math.ceil(d.left))
         elseif not self.events then
             lines[#lines+1]="События боя недоступны. Проверьте журнал."
-        elseif not n.FightBody.IsFighting then
+        elseif not fighting(n) then
             lines[#lines+1]="Вне боя продолжается осмысление замеченных техник."
         else
             lines[#lines+1]="Нет контакта. Дождитесь попадания противника."
@@ -149,13 +452,13 @@ function mod:Status(n)
 end
 
 function mod:Train(target)
-    local n=founder()
+    local n=selected()
     local k=tier(n)
-    if k==0 or not self.active then return tell(target,"Основателю нужен активный Шаринган.") end
+    if k==0 or not self.people[n.ID].active then return tell(target,"Носителю нужен активный Шаринган.") end
     if target.ID==n.ID then return tell(target,"Выберите другого ученика.") end
     if n.LingV<25 then return tell(n,"Для тренировки нужно 25 ци.") end
     if target.LuaHelper:CheckFeature(blood) then
-        local resistance=({0,10,25,35})[tier(target)+1]
+        local resistance=({0,10,25,35,55})[tier(target)+1]
         if resistance>0 and math.random(100)<=resistance then
             n:AddLing(-25)
             return tell(target,"[NAME] распознаёт иллюзию.")
@@ -184,14 +487,14 @@ local function skillOf(objs)
     end
 end
 
-local function observe(n,i,confirmed)
-    local d,s=mod.duel,spells[i]
-    if not d or not mod.active or tier(n)<s.tier or not n.FightBody.IsFighting then
+local function observe(n,p,i,confirmed)
+    local d,s=p.duel,spells[i]
+    if not d or not p.active or tier(n)<s.tier or not n.FightBody.IsFighting then
         if confirmed then tell(n,"Нужны активные глаза нужной стадии и недавнее попадание врага в бою.") end
         return
     end
-    if n.LuaHelper:IsLearnedEsoteric(s.manual) or mod.study[i]>=100 then
-        if confirmed then mod:Status(n) end
+    if n.LuaHelper:IsLearnedEsoteric(s.manual) or p.study[i]>=100 then
+        if confirmed then mod:Status(n,p) end
         return
     end
     if confirmed then
@@ -203,21 +506,29 @@ local function observe(n,i,confirmed)
     end
     if not d.seen[i] then
         d.seen[i]=true
-        if mod.study[i]==0 then mod.study[i]=1 end
+        if p.study[i]==0 then p.study[i]=1 end
         tell(n,"Замечена техника «"..s.name.."». Наблюдение ускоряет изучение.")
     end
 end
 local function hit(_,victim,objs)
-    if not mod.active or not victim or victim.ID~=mod.founder or tier(victim)<2 then return end
+    local p=victim and mod.people[victim.ID]
+    if not p then return end
+    local k=tier(victim)
+    if k<2 then return end
     local enemy=objs and objs[2]
     if not enemy or enemy.Camp~=g_emFightCamp.Enemy or not enemy.ID then return end
-    if not mod.duel or mod.duel.id~=enemy.ID then
-        mod.duel={id=enemy.ID, seen={}, seconds=0}
+    if k==3 then
+        p.defending=p.defending or 0
+        interrupted(victim,p)
     end
-    mod.duel.left=15
+    if not p.active then return end
+    if not p.duel or p.duel.id~=enemy.ID then
+        p.duel={id=enemy.ID, seen={}, seconds=0}
+    end
+    p.duel.left=15
     local i=skillOf(objs)
     if i then
-        observe(victim,i,false)
+        observe(victim,p,i,false)
     elseif not mod.sampledHit then
         -- Log field types once so a build without skill IDs can be diagnosed.
         local sample={}
@@ -236,48 +547,60 @@ local function handleHit(...)
     local ok,err=pcall(hit,...)
     if not ok and not mod.hitWarned then mod.hitWarned=true log("hit: "..tostring(err)) end
 end
-function mod:OnEnter()
-    if self.events then return end
-    local ok,err=pcall(function()
+local function subscribe(event,fn,id)
+    local ok,result=pcall(function()
         local events=GameMain:GetMod("_Event")
-        events:RegisterEvent(g_emEvent.FightBodyBeHit,handleHit,"NR_Sharingan")
-        self.events=events
+        events:RegisterEvent(g_emEvent[event],fn,id)
+        return events
     end)
-    if not ok then log("FightBodyBeHit: "..tostring(err)) end
+    if ok then return result end
+    log(event..": "..tostring(result))
+end
+function mod:OnEnter()
+    self.events=self.events or subscribe("FightBodyBeHit",handleHit,"NR_Sharingan")
+    self.deaths=self.deaths or subscribe("NpcDeath",handleDeath,"NR_Loss")
 end
 function mod:OnLeave()
     if self.events then
         pcall(function() self.events:UnRegisterEvent(g_emEvent.FightBodyBeHit,"NR_Sharingan") end)
         self.events=nil
     end
-    self.hitWarned,self.sampledHit=nil,nil
+    if self.deaths then
+        pcall(function() self.deaths:UnRegisterEvent(g_emEvent.NpcDeath,"NR_Loss") end)
+        self.deaths=nil
+    end
+    self.hitWarned,self.sampledHit,self.relationWarned=nil,nil,nil
     self:OnLoad(nil)
 end
 
-local function complete(n,i)
+local function complete(n,person,i)
     local s=spells[i]
     if n.LuaHelper:IsLearnedEsoteric(s.manual) then return true end
     if n.LuaHelper:GetGLevel()<s.level then return false end
     n.LuaHelper:LearnEsoteric(s.manual,true)
     if n.LuaHelper:IsLearnedEsoteric(s.manual) then
+        if tier(n)==3 and not person.copies[s.skill] then
+            person.copies[s.skill]=true
+            gain(n,person,10)
+        end
         tell(n,"[NAME] завершает изучение техники «"..s.name.."».")
         return true
     end
     return false
 end
 
-local function studyStep(n,k,dt,fighting)
-    local d=mod.duel
+local function studyStep(n,person,k,dt,fighting)
+    local d=person.duel
     if d then
         local enemy=ThingMgr:FindThingByID(d.id)
-        if not fighting or not mod.active or not enemy or not enemy.IsAlive or enemy.Camp~=g_emFightCamp.Enemy then
-            mod.duel,d=nil,nil
+        if not fighting or not person.active or not enemy or not enemy.IsAlive or enemy.Camp~=g_emFightCamp.Enemy then
+            person.duel,d=nil,nil
         else
             d.seconds=d.seconds+math.min(dt,d.left)
         end
     end
     for i,s in ipairs(spells) do
-        local p=mod.study[i]
+        local p=person.study[i]
         if p>0 and p<100 and k>=s.tier then
             local gain=0
             if d and d.seen[i] then
@@ -285,81 +608,105 @@ local function studyStep(n,k,dt,fighting)
             elseif not fighting then
                 gain=dt*100/((DAY_SECOND or 600)*(i+1))
             end
-            p=math.min(100,p+gain*(k==3 and 1.10 or 1.05))
-            mod.study[i]=p
+            p=math.min(100,p+gain*(k==4 and 1.15 or k==3 and 1.10 or 1.05))
+            person.study[i]=p
             if p==100 and n.LuaHelper:GetGLevel()<s.level then
                 tell(n,"Техника «"..s.name.."» понята. Для освоения нужна ступень "..s.level..".")
             end
         end
-        if p==100 and k>=s.tier and mod.retry[i]~=false then
-            mod.retry[i]=(mod.retry[i] or 0)-dt
-            if mod.retry[i]<=0 then
-                mod.retry[i]=30
-                local ok,done=pcall(complete,n,i)
-                if ok and done then mod.retry[i]=false
-                elseif not ok then log("learn: "..tostring(done)) mod.retry[i]=false end
+        if p==100 and k>=s.tier and person.retry[i]~=false then
+            person.retry[i]=(person.retry[i] or 0)-dt
+            if person.retry[i]<=0 then
+                person.retry[i]=30
+                local ok,done=pcall(complete,n,person,i)
+                if ok and done then person.retry[i]=false
+                elseif not ok then log("learn: "..tostring(done)) person.retry[i]=false end
             end
         end
     end
     if d then
         d.left=d.left-dt
-        if d.left<=0 then mod.duel=nil end
+        if d.left<=0 then person.duel=nil end
     end
 end
 
-local function advance(n,k)
+local function advance(n,p,k)
     n.PropertyMgr:AddFeature(eyes[k+1])
     if not n.LuaHelper:CheckFeature(eyes[k+1]) then error("Cannot unlock tier "..(k+1)) end
     n.PropertyMgr:RemoveFeature(eyes[k])
-    mod.mastery=0
-    syncGaze(n,k+1)
-    tell(n,"[NAME] замечает ещё одну деталь в движении противника. Томоэ — "..(k+1)..".")
+    p.mastery=0
+    syncGaze(n,p,k+1)
+    if k==2 then
+        p.highest=n.LuaHelper:GetGLevel()
+        p.lastDate=calendar()
+        updateBonds(n,p)
+        tell(n,"[NAME] пробуждает три томоэ. Shift + J включает созерцание, Shift + M открывает путь к Мангекё.")
+    else
+        tell(n,"[NAME] замечает ещё одну деталь в движении противника. Томоэ — "..(k+1)..".")
+    end
 end
-local function step(dt)
-    local n=founder()
+local function step(p,dt)
+    local n=ThingMgr:FindThingByID(p.id)
     if not valid(n) then
-        mod.duel=nil
-        if n and n.IsAlive and mod.active then syncGaze(n,0) end
+        p.duel,p.defending=nil,nil
+        if n and n.IsAlive and p.active then syncGaze(n,p,0) end
         return
     end
     local k=tier(n)
+    if p.grief>0 then
+        p.grief=math.max(0,p.grief-daysSince(p,dt))
+        if p.grief<0.000001 then
+            p.grief=0
+            tell(n,"[NAME] снова спокойно встречает утро. Эхо утраты рассеялось.")
+        end
+        syncGrief(n,p)
+    elseif p.clean then syncGrief(n,p) end
     if k==0 then
-        if mod.active or mod.clean then syncGaze(n,0) mod.clean=false end
+        if p.active or p.clean then syncGaze(n,p,0) p.clean=false end
         return
     end
-    if mod.clean then syncGaze(n,mod.active and k or 0) mod.clean=false end
-    local fighting=n.FightBody and n.FightBody.IsFighting
-    if mod.active then
-        local amount=cost(k)*dt
+    if p.clean then syncGaze(n,p,p.active and k or 0) p.clean=false end
+    local battle=fighting(n)
+    if k==3 then trackPath(n,p,dt) end
+    if p.active then
+        local amount=cost(k,p)*dt
         if n.LingV<amount then
-            syncGaze(n,0)
+            syncGaze(n,p,0)
             tell(n,"Недостаточно ци. Шаринган отключён.")
         else
             n:AddLing(-amount)
-            local period=fighting and battleTime[k] or days[k]*(DAY_SECOND or 600)
-            mod.mastery=math.min(100,mod.mastery+100*dt/period)
-            if mod.mastery>=100 and k<3 then advance(n,k) k=k+1 end
+            local period=battle and battleTime[k] or days[k]*(DAY_SECOND or 600)
+            p.mastery=math.min(100,p.mastery+100*dt/period)
+            if p.mastery>=100 and k<3 then advance(n,p,k) k=k+1 end
         end
     end
-    if k>=2 then studyStep(n,k,dt,fighting) end
+    if k>=2 then studyStep(n,p,k,dt,battle) end
 end
 function mod:OnStep(dt)
-    if not self.founder or self.fault or not dt or dt<=0 then return end
+    if not dt or dt<=0 or not next(self.people) then return end
     self.elapsed=self.elapsed+dt
     if self.elapsed<1 then return end
     local seconds=math.floor(self.elapsed)
     self.elapsed=self.elapsed-seconds
-    local ok,err=pcall(step,seconds)
-    if not ok then
-        self.fault=true
-        log("step: "..tostring(err))
-        pcall(function() syncGaze(founder(),0) end)
+    for id,p in pairs(self.people) do
+        if not p.fault then
+            local ok,err=pcall(step,p,seconds)
+            if not ok then
+                p.fault=true
+                log("step "..id..": "..tostring(err))
+                pcall(function() syncGaze(ThingMgr:FindThingByID(id),p,0) end)
+            end
+        end
     end
 end
 
+local shortcuts = {
+    NR_Toggle=mod.Toggle, NR_Status=mod.Status,
+    NR_Quiet=mod.Contemplate, NR_Challenge=mod.Challenge
+}
 local actions = {
     NR_Found = {"Выберите основателя клана Учиха", mod.Found},
-    NR_Awaken = {"Кто пробуждает Шаринган?", mod.Awaken},
+    NR_Awaken = {"Выбери носителя или кровного родственника основателя", mod.Awaken},
     NR_Train = {"Выберите второго ученика как цель иллюзии", mod.Train}
 }
 
@@ -367,13 +714,13 @@ function mod:OnHotKey(id, state)
     if state~="down" then return end
     if type(id)~="string" then return end
     local index=tonumber(id:match("^NR_Observe(%d+)$"))
-    if id=="NR_Toggle" or id=="NR_Status" or (index and spells[index]) then
+    if shortcuts[id] or (index and spells[index]) then
         local ok,err=pcall(function()
-            local n=founder()
-            if not valid(n) then return log("Сначала выберите основателя на карте через Shift + U.") end
-            if id=="NR_Toggle" then self:Toggle(n)
-            elseif id=="NR_Status" then self:Status(n)
-            else observe(n,index,true) end
+            local n=selected()
+            if not valid(n) then return log("Сначала выберите носителя на карте через Shift + I.") end
+            local p=self.people[n.ID]
+            if shortcuts[id] then shortcuts[id](self,n,p)
+            else observe(n,p,index,true) end
         end)
         if not ok then log("hotkey: "..tostring(err)) end
         return

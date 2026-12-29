@@ -1,0 +1,64 @@
+<Stories>
+  <List>
+    <Story Name="NR_Loss" Parent="BaseFillingStory">
+      <DisplayName>Пустое место за столом</DisplayName>
+      <Desc>В сумерках [NAME] снова ставит на стол лишнюю чашку. На дне дрожат три алых отблеска. Стоит моргнуть, и за столом вновь появятся те, кого уже не вернуть. Можно открыть глаза сейчас или продолжить путь созерцания.</Desc>
+      <Kind>None</Kind>
+      <Selections>
+        <li>
+          <Display>Открыть глаза и принять утрату</Display>
+          <Tip>Мангекё пробудится сейчас. Семь дней будут снижены настроение и состояние разума.</Tip>
+          <OKResult>GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj, "loss")</OKResult>
+        </li>
+        <li>
+          <Display>Пойти к озеру за просветлением</Display>
+          <Tip>Нужны золотое ядро, 180 дней с тремя томоэ и 1000 прозрения.</Tip>
+          <OKResult>GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj, "lake")</OKResult>
+        </li>
+        <li>
+          <Display>Оставить чашку до утра</Display>
+          <OKResult>GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj, "leave")</OKResult>
+        </li>
+      </Selections>
+    </Story>
+    <Story Name="NR_Lake" Parent="BaseFillingStory">
+      <DisplayName>Озеро без ветра</DisplayName>
+      <Desc>Вода неподвижна. В отражении [NAME] замечает круги, будто на дно падают камни. Каждый раз, когда взгляд ищет источник ряби, кругов становится больше. На причале высечены слова наставника «Оставь озеру целую луну».</Desc>
+      <Kind>None</Kind>
+      <Selections>
+        <li>
+          <Display>Пронзить взглядом каждую волну</Display>
+          <OKResult>GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj, "pierce")</OKResult>
+        </li>
+        <li>
+          <Display>Прикрыть глаза и слушать воду</Display>
+          <Tip>Проведи сутки без боя и активации глаз.</Tip>
+          <OKResult>GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj, "listen")</OKResult>
+        </li>
+        <li>
+          <Display>Вернуться к испытанию позже</Display>
+          <OKResult>GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj, "leave")</OKResult>
+        </li>
+      </Selections>
+    </Story>
+    <Story Name="NR_Reflection" Parent="BaseFillingStory">
+      <DisplayName>Вторая луна</DisplayName>
+      <Desc>На рассвете [NAME] видит в озере отражение ученика, который поскользнулся у края причала. Две руки тянутся за помощью. Одна вздымает брызги, другая остаётся сухой. За спиной скрипит доска.</Desc>
+      <Kind>None</Kind>
+      <Selections>
+        <li>
+          <Display>Обернуться и удержать ученика</Display>
+          <OKResult>GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj, "turn")</OKResult>
+        </li>
+        <li>
+          <Display>Схватить отражение в воде</Display>
+          <OKResult>GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj, "reach")</OKResult>
+        </li>
+        <li>
+          <Display>Сделать паузу</Display>
+          <OKResult>GameMain:GetMod("NarutoUniverse"):Answer(me.npcObj, "leave")</OKResult>
+        </li>
+      </Selections>
+    </Story>
+  </List>
+</Stories>
