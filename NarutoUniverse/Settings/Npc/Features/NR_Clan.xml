@@ -8,9 +8,60 @@
     </Feature>
     <Feature Name="NR_Eye_Sharingan_1" Type="Normal">
       <HideInUI>0</HideInUI>
-      <DisplayName>Шаринган с одним томоэ</DisplayName>
-      <Desc>Взгляд улавливает движения пальцев до завершения печати. Открывает учебное гендзюцу «Ложный такт» при наличии крови Учиха.</Desc>
-      <ModifierDef><Properties><li Name="VisionRadius" AddP="0.15"/></Properties></ModifierDef>
+      <DisplayName>Шаринган · 1 томоэ</DisplayName>
+      <Desc>Открывает учебное гендзюцу. Левый Shift + O переключает глаза, Shift + P показывает прогресс.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_Gaze_1" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Активный Шаринган · 1 томоэ</DisplayName>
+      <Desc>Усилены обзор, скорость, заклинания и щит. Глаза расходуют ци. Левый Shift + O отключает их.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.1"/>
+          <li Name="MoveSpeed" AddP="0.02"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.03"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.02"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Eye_Sharingan_2" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Шаринган · 2 томоэ</DisplayName>
+      <Desc>Можно наблюдать за ударами ци и огнём. Левый Shift + O переключает глаза, Shift + P показывает прогресс.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_Gaze_2" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Активный Шаринган · 2 томоэ</DisplayName>
+      <Desc>Усилены обзор, скорость, заклинания и щит. Глаза расходуют ци. Левый Shift + O отключает их.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.15"/>
+          <li Name="MoveSpeed" AddP="0.04"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.05"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.05"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Eye_Sharingan_3" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Шаринган · 3 томоэ</DisplayName>
+      <Desc>Можно изучать также технику молнии. Левый Shift + O переключает глаза, Shift + P показывает прогресс.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_Gaze_3" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Активный Шаринган · 3 томоэ</DisplayName>
+      <Desc>Усилены обзор, скорость, заклинания и щит. Глаза расходуют ци. Левый Shift + O отключает их.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.25"/>
+          <li Name="MoveSpeed" AddP="0.06"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.1"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.08"/>
+        </Properties>
+      </ModifierDef>
     </Feature>
   </List>
 </FeatureDefs>

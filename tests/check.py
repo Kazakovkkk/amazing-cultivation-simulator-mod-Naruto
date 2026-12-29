@@ -24,3 +24,17 @@ script = (base/'Scripts/NarutoUniverse.lua').read_text(encoding='utf-8')
 for key in ('NR_Ember','NR_Blood_Uchiha','NR_Eye_Sharingan_1','NR_FalseBeat'):
     assert key in script and key in defs
 print('JSON/XML checks passed:',len(defs),'definitions')
+
+# The mod manager looks for this exact filename at the mod root.
+import struct
+preview = (base/'Preview.png').read_bytes()
+assert preview.startswith(b'\x89PNG\r\n\x1a\n')
+assert struct.unpack('>II', preview[16:24]) == (512, 512)
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 2
+for i in range(1, 4):
+    for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
+        assert key in script and defs[key].tag == 'Feature'
+    assert not list(defs[f'NR_Eye_Sharingan_{i}'].iter('li'))
+    assert len(defs[f'NR_Gaze_{i}'].findall('ModifierDef/Properties/li')) == 4
+    assert f'skill="DamageSkill_{i}", manual="FightSkillEsoterica_{i}"' in script
+print('Preview, stages and manual IDs passed')
