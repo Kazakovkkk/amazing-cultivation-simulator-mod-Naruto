@@ -195,7 +195,68 @@ end
 function A:Geometry(kind,level,weapon,line)
     if kind~="guard" then
         local count=kind=="fire" and 7 or kind=="illusion" and 5 or 3
-        if kind=="sight" then
+        if kind=="ice" or kind=="earth" then
+            for i=1,8 do
+                local a=i*pi/4
+                local points=arc(1.05,0.08,a-0.31,0.62,2)
+                local h=kind=="ice" and 2.1+0.5*sin(3*a) or 1.55
+                local top=arc(1.05,h,a-0.31,0.62,2)
+                if kind=="ice" then
+                    line({points[1],{0.56*cos(a),h,0.56*sin(a)},points[3],points[1]},0.064)
+                else
+                    line({points[1],top[1],top[3],points[3],points[1]},0.10)
+                end
+            end
+        elseif kind=="bolt" or kind=="plasma" or kind=="storm" then
+            for i=1,(kind=="storm" and 6 or 3) do
+                local a=i*2*pi/3+i*0.21
+                local path={}
+                for j=0,8 do
+                    local t=a+0.45*sin(j*4+i)
+                    local r=0.25+j*0.11+0.19*cos(j*3)
+                    path[#path+1]={r*cos(t),3.7-j*0.45,r*sin(t)}
+                end
+                line(path,kind=="plasma" and 0.13 or 0.065)
+                line({path[4],{1.4*cos(a),1.6,1.4*sin(a)},path[7]},0.035)
+            end
+            if kind=="plasma" then line(arc(1,1,0,2*pi,32),0.11) end
+        elseif kind=="water" or kind=="lava" or kind=="burst" then
+            for i=1,4 do
+                local points=arc(i*0.48,0.1,0,2*pi,48)
+                for j,v in ipairs(points) do
+                    if kind=="lava" then v[2]=v[2]+0.62*math.abs(sin(j*pi/6+i))^6
+                    elseif kind=="water" then v[2]=v[2]+0.16*(5-i)*(1+sin(j*pi/8+i)) end
+                end
+                line(points,0.14-0.02*i)
+            end
+            if kind=="burst" then
+                for i=1,9 do
+                    local a=i*2*pi/9
+                    line({{0,0.3,0},{2*cos(a),1.6,2*sin(a)}},0.065)
+                end
+            end
+        elseif kind=="wind" or kind=="typhoon" or kind=="steam" or kind=="scorch" then
+            local funnel=kind=="typhoon" or kind=="scorch"
+            for i=1,(funnel and 5 or 3) do
+                local points={}
+                for j=0,36 do
+                    local a=i*2.35+j*(funnel and 0.35 or 0.17)
+                    local r=funnel and 0.3+0.034*j or 1.15
+                    if kind=="steam" then r=0.55+0.32*cos(j*0.33) end
+                    points[#points+1]={r*cos(a),j*(kind=="wind" and 0.04 or 0.075),r*sin(a)}
+                end
+                line(points,kind=="steam" and 0.12 or 0.066)
+            end
+            if kind=="scorch" then line(arc(1.65,0.15,0,2*pi,36),0.08) end
+        elseif kind=="magnet" then
+            for i=-1,1 do
+                local loop=arc(1.1,0,0,2*pi,40,0.55)
+                for _,v in ipairs(loop) do
+                    v[1],v[2],v[3]=v[1]*cos(i*pi/3),1.1+v[3],v[1]*sin(i*pi/3)
+                end
+                line(loop,0.075)
+            end
+        elseif kind=="sight" then
             for i=1,3 do line(arc(0.55+i*0.35,0.12,0,2*pi,48),0.03) end
             for i=1,8 do
                 local a=i*pi/4
@@ -215,7 +276,7 @@ function A:Geometry(kind,level,weapon,line)
                 end
                 line(points,0.062)
             end
-        elseif kind=="roots" or kind=="grove" then
+        elseif kind=="roots" or kind=="grove" or kind=="timber" then
             for i=1,7 do
                 local a=i*2*pi/7
                 local points={}
@@ -223,6 +284,9 @@ function A:Geometry(kind,level,weapon,line)
                     local r=kind=="grove" and 1.18-0.09*j or 1.4-0.13*j
                     local t=a+sin(j*2.7)*0.13
                     local y=kind=="grove" and 0.28*j or 0.02*j*j
+                    if kind=="timber" then
+                        r,t,y=0.48+0.036*(j-4)^2,a+j*0.2,j*0.36
+                    end
                     points[#points+1]={cos(t)*r,y,sin(t)*r}
                 end
                 line(points,0.085)
@@ -349,7 +413,14 @@ local glow={
 }
 glow.blades,glow.void,glow.seal=glow.fire,glow.mirror,glow.illusion
 glow.sight,glow.chains,glow.ward,glow.grove,glow.roots=glow.mirror,glow.rift,glow.illusion,glow.drain,glow.armor
+glow.earth,glow.timber,glow.magnet=glow.armor,glow.grove,glow.rift
+glow.wind,glow.typhoon,glow.bolt,glow.plasma=glow.mirror,glow.illusion,glow.mirror,glow.rift
+glow.water,glow.ice,glow.storm,glow.steam=glow.drain,glow.drain,glow.mirror,glow.drain
+glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
 local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awake="FF2838",
+    wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
+    plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
+    ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
     blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
     sight="B9B2FF",chains="F6B25A",ward="FFD280",grove="56D5AF",roots="96D76A"}
 function A:Flash(n,kind,index)
@@ -412,9 +483,11 @@ function A:Animate(dt)
             if f.kind=="drain" then s=1.5-1.25*f.age
             elseif f.kind=="seal" then s=math.min(1,0.3+f.age*2) end
             f.root.transform.position=n.ViewPos
-            local sprout=f.kind=="grove" or f.kind=="roots"
+            local sprout=f.kind=="grove" or f.kind=="roots" or f.kind=="timber" or f.kind=="earth" or f.kind=="ice"
             local spin=sprout and 15 or f.kind=="drain" and -240 or 240
             local radius=f.kind=="chains" and 1.8-f.age or sprout and 1 or s
+            if f.kind=="typhoon" or f.kind=="wind" then spin=510 end
+            if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             f.root.transform.localEulerAngles=U.Vector3(0,spin*f.age,0)
             f.root.transform.localScale=U.Vector3(radius,sprout and math.min(1,f.age*2) or s,radius)
         end

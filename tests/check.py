@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 10
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 11
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -40,7 +40,7 @@ for i in range(1, 4):
     assert f'skill="DamageSkill_{i}", manual="FightSkillEsoterica_{i}"' in script
 print('Preview, stages and manual IDs passed')
 
-assert '0.4.0' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
+assert '0.5.0' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
 for key in ('NR_Eye_Mangekyo', 'NR_Gaze_4', 'NR_Grief'):
     assert key in script and defs[key].tag == 'Feature'
 assert len(defs['NR_Gaze_4'].findall('ModifierDef/Properties/li')) == 4
@@ -107,3 +107,20 @@ for effect,duration in {"Byakugan":16,"Sanctuary":12,"Grove":12,"Palm":5,"Chains
     key='NR_'+effect
     assert key in buffs and int(defs[key].findtext('Duration'))==duration
 print('Three bloodlines and eleven timed clan effects passed')
+
+element_buffs = set(re.findall(r'(?:debuff|selfBuff)="(NR_\w+)"',scripts['NR_Elements']))
+expected = {"Arc":6,"EarthWall":12,"Tide":6,"Plasma":9,"Lava":6,
+            "Steam":8,"Typhoon":4,"Magnet":7,"Ice":7,"Timber":12}
+assert element_buffs == {"NR_"+name for name in expected}
+for key in element_buffs:
+    node=defs[key]
+    assert node.tag=='Modifier' and node.findtext('MaxStack')=='1'
+    assert int(node.findtext('Duration'))==expected[key[3:]]
+    flags=[i.text for i in node.findall('SpecialFlags/li')]
+    assert flags==(['FLAG_FORBID_FABAO'] if key in {'NR_Typhoon','NR_Magnet'} else [])
+fx=re.findall(r'fx="(\w+)"',scripts['NR_Elements'])
+assert len(set(fx)) == len(fx) == 15
+for kind in fx:
+    assert re.search(r'\b'+kind+r'="[0-9A-F]{6}"',scripts['NR_Art'])
+    assert 'glow.'+kind in scripts['NR_Art']
+print('Fifteen elemental techniques, visual bindings and ten timed modifiers passed')

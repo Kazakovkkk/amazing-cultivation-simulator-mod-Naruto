@@ -43,26 +43,28 @@ local function power(n,a)
     local budget=math.min(2500,math.sqrt(math.max(0,n.MaxLing or n.LingV))*2.5)
     return (35+budget+level*13)*(a.eternal and 1.2 or a.outsider and 0.75 or 1)
 end
-local function strike(v,amount,fire,wood)
+local function strike(v,amount,fire,wood,source)
     if not hostile(v) then return false end
     local element=g_emElementKind or CS.XiaWorld.g_emElementKind
     local kind=fire and element.Huo or wood and element.Mu or element.Jin
-    v:ReduceLingDamage(amount,kind,true,XT(wood and "Живые корни" or "Додзюцу"))
+    v:ReduceLingDamage(amount,kind,true,XT(source or (wood and "Живые корни" or "Додзюцу")))
     return true
 end
 local function buff(n,key)
     local result=n.LuaHelper:AddModifier(key)
     return result~=nil and result~=false
 end
-local function burn(v,n,damage)
-    main().burns[tostring(v.ID)]={victim=v.ID,from=n.ID,left=6,power=damage}
+local function burn(v,n,damage,source)
+    local burns,id=main().burns,tostring(v.ID)
+    if source and burns[id] and burns[id].power>damage then return end
+    burns[id]={victim=v.ID,from=n.ID,left=6,power=damage,source=source}
 end
 function D:StepBurns(dt)
     local burns=main().burns
     for id,b in pairs(burns) do
         local v=ThingMgr:FindThingByID(b.victim)
         if hostile(v) then
-            local ok=pcall(strike,v,b.power*math.min(b.left,dt),true)
+            local ok=pcall(strike,v,b.power*math.min(b.left,dt),true,false,b.source)
             if ok then art():Flash(v,"fire",2) else b.left=0 end
         else
             b.left=0
@@ -108,7 +110,7 @@ local function activate(n,p,id,v,scale)
         return true
     elseif id==4 then
         local b=main().burns[tostring(v.ID)]
-        return strike(v,hit*(b and b.from==n.ID and 2.2 or 1.1),true)
+        return strike(v,hit*(b and not b.source and b.from==n.ID and 2.2 or 1.1),true)
     elseif id==5 then
         return buff(n,"NR_Void")
     elseif id==6 then
@@ -335,4 +337,58 @@ function D:ClanCast(n,p,id,def)
     if eligible==0 then return nil,"Противники защищены от контроля." end
     if count==0 then return nil,"Приём не подействовал. Ци не списана." end
     return count
+end
+
+-- Each enemy has its own law. Secondary effects never convert a landed
+-- attack into a free retry when a target dies or refuses a modifier.
+local function afterHit(n,v,def,amount)
+    if hostile(v) then
+        if def.dot then burn(v,n,amount*def.dot,def.name) end
+        if not protected(v) then
+            if def.debuff then buff(v,def.debuff) end
+            if def.drain then
+                local loss=math.min(math.max(0,v.LingV or 0)*0.05,amount*0.4)
+                if loss>0 then v:AddLing(-loss) end
+            end
+        end
+    end
+    art():Flash(v,def.fx,3)
+end
+function D:ElementCast(n,p,slot,def)
+    if not def.range then
+        if not buff(n,def.selfBuff) then return nil,"Не удалось усилить щит. Ци не списана." end
+        pcall(art().Flash,art(),n,def.fx,3)
+        return 1
+    end
+    if not n.FightBody.IsFighting then return nil,"Дождись начала боя." end
+    local enemies=targets(n,p,def.range)
+    if not enemies[1] then return nil,"Нет сражающихся врагов в радиусе "..def.range.."." end
+    local E=GameMain:GetMod("NR_Elements")
+    local enum=g_emElementKind or (CS.XiaWorld and CS.XiaWorld.g_emElementKind)
+    local channel=enum and enum[def.channel]
+    if not channel then return nil,"В игре недоступен канал урона "..def.channel.."." end
+    local hit,count,detail=power(n,{}),0
+    for _,v in ipairs(enemies) do
+        if hostile(v) then
+            local law=E:Law(v)
+            local scale=E:Multiplier(p.elements,slot,law)
+            local amount=hit*scale
+            local ok,result=pcall(function() return v:ReduceLingDamage(amount*def.hit,channel,true,XT(def.name)) end)
+            if ok and result~=false then
+                count=count+1
+                if count==1 then
+                    detail=law and (" · "..E.natures[law].name.." ×"..string.format("%.3g",scale)) or " · нейтрально"
+                end
+                local done,err=pcall(afterHit,n,v,def,amount)
+                if not done then print("[NarutoUniverse] element effect "..tostring(err)) end
+                if count>=(def.limit or 1) then break end
+            elseif not ok and not self.elementWarned then
+                self.elementWarned=true
+                print("[NarutoUniverse] "..def.name.." ("..def.channel..") "..tostring(result))
+            end
+        end
+    end
+    if count==0 then return nil,"Приём не подействовал. Ци не списана." end
+    if def.selfBuff then pcall(buff,n,def.selfBuff) end
+    return count,detail
 end

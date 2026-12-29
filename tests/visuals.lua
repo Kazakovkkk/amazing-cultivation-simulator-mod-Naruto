@@ -10,6 +10,8 @@ dofile('NarutoUniverse/Scripts/NR_Family.lua')
 dofile('NarutoUniverse/Scripts/NR_House.lua')
 dofile('NarutoUniverse/Scripts/NR_Clans.lua')
 dofile('NarutoUniverse/Scripts/NR_ClanBook.lua')
+dofile('NarutoUniverse/Scripts/NR_Elements.lua')
+dofile('NarutoUniverse/Scripts/NR_ElementBook.lua')
 local E,A=mods.NR_Iris,mods.NR_Art
 local out={}
 local function add(line) out[#out+1]=line end
@@ -129,6 +131,20 @@ add("</svg>")
 if arg[3] then local f=assert(io.open(arg[3],"w")) f:write(table.concat(out,"\n")) f:close() end
 B:Card(n,p)
 assert(A.panel and A.panelKind=="clans")
+local book=mods.NR_ElementBook
+p.elements={first="wind",second="water",innate="wind",training=true,
+    rate={fire=87,wind=125,bolt=90,earth=96,water=112},
+    xp={fire=14,wind=92,bolt=0,earth=43,water=75},cd={water=12},known={wind_water=true}}
+out={}
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1100" viewBox="0 0 820 550" font-family="DejaVu Sans">')
+book:Layout(n,p,primitive)
+add("</svg>")
+if arg[4] then local f=assert(io.open(arg[4],"w")) f:write(table.concat(out,"\n")) f:close() end
+local old=A.panel
+book:Card(n,p)
+assert(old.dead and A.panel and A.panelKind=="elements")
+book:Key("NR_ElementCard")
+assert(not A.panel)
 A:Close()
 children=0
 A:Card(n,p)
@@ -139,6 +155,11 @@ a.armor,a.form=18,5
 for _,kind in ipairs({"fire","blades","void","seal","drain","illusion","mirror","rift","armor","awake","sight","chains","ward","grove","roots"}) do A:Flash(n,kind,3) end
 A:OnStep(0.1)
 assert(not A.disabled and #A.flashes==15 and lines>90 and A.guards[n.ID])
+A:OnStep(2)
+assert(#A.flashes==0)
+for _,def in pairs(mods.NR_Elements.skills) do A:Flash(n,def.fx,3) end
+A:OnStep(0.25)
+assert(#A.flashes==15 and not A.disabled)
 A:OnStep(2)
 assert(#A.flashes==0)
 a.armor=0
@@ -156,4 +177,6 @@ H:Tree()
 assert(not A.panel and box:find("Мэйлин") and box:find("Жэнь"))
 B:Card(n,p)
 assert(not A.panel and box:find("Хьюга") and box:find("Круг предвидения"))
+book:Card(n,p)
+assert(not A.panel and box:find("Лёд") and box:find("125%%") and box:find("Земля"))
 print("Layout, all five silhouettes, scene updates and cleanup passed")

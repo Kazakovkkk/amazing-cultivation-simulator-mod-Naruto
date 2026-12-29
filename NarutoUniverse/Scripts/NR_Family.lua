@@ -209,12 +209,14 @@ end
 -- Snapshot blood and innate affinities at the start. Never copy a graft, a
 -- donor's legacy ability, a pattern, a cooldown, or the parents' mastery.
 local function heritage(h)
-    local child={gifts={},blood=false,mixed=false,lines={}}
+    local child={gifts={},blood=false,mixed=false,lines={},natures={}}
     local sources=0
     for _,id in ipairs({h.mother,h.father}) do
         local member=F:Person(id)
         clans():Record(npc(id),member)
         child.lines=clans():Merge(child.lines,member.lines)
+        local gift=GameMain:GetMod("NR_Elements"):Gift(npc(id))
+        child.natures[gift]=true
         if member.blood then
             sources=sources+1
             if member.mixed then child.mixed=true end

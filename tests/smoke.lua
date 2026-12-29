@@ -54,7 +54,7 @@ for id=1,4 do
     }
 end
 dofile('NarutoUniverse/Scripts/NarutoUniverse.lua')
-for _,name in ipairs({"NR_Art","NR_Duel","NR_Clinic","NR_Iris","NR_Family","NR_House","NR_Clans","NR_ClanBook"}) do
+for _,name in ipairs({"NR_Art","NR_Duel","NR_Clinic","NR_Iris","NR_Family","NR_House","NR_Clans","NR_ClanBook","NR_Elements","NR_ElementBook"}) do
     dofile('NarutoUniverse/Scripts/'..name..'.lua')
 end
 mod:OnInit()
@@ -65,7 +65,7 @@ for _,entry in ipairs(keys) do
     assert(not registered[entry.ID] and not registered[entry.InitialKey1],entry.ID)
     registered[entry.ID],registered[entry.InitialKey1]=true,true
 end
-assert(#keys==29)
+assert(#keys==34)
 local function press(k,i)
     pick=i
     mod:OnHotKey(keys[k].ID,"down")

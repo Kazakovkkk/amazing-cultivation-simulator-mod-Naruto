@@ -121,6 +121,13 @@ function H:Details(h,index)
     local note=p.lesson and ("Наставление · "..F.lessons[p.lesson][2]) or p.age>=18 and "Обучение завершено" or "Наставление доступно от 6 до 17 лет"
     local title=member(p).."  ·  "..index.."/"..h.count
     local msg="Поколение "..p.gen.." · "..ageText(p).."\n"..F:Label(p).."\n"..heritage(p).."\n"..note.."\nРодители · "..couple(h)
+    if p.natures then
+        local E,list=GameMain:GetMod("NR_Elements"),{}
+        for _,k in ipairs(E.order) do
+            if p.natures[k] then list[#list+1]=E.natures[k].name end
+        end
+        if #list>0 then msg=msg.."\nСклонности родителей · "..table.concat(list," / ") end
+    end
     local items={}
     if not p.dead and p.age>=6 and p.age<18 and not p.lesson then
         items[#items+1]={"Наставление",function() self:Lesson(p) end}

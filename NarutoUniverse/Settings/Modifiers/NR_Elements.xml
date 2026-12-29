@@ -1,0 +1,118 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_Arc" Type="Normal">
+      <DisplayName>Пробой</DisplayName>
+      <Desc>Эффективность щита снижена на 15%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>6</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_ShieldConversionRate" AddP="-0.15"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_EarthWall" Type="Normal">
+      <DisplayName>Каменная стена</DisplayName>
+      <Desc>Щит усилен на 24%, скорость снижена на 8%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>12</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_ShieldConversionRate" AddP="0.24"/>
+        <li Name="MoveSpeed" AddP="-0.08"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Tide" Type="Normal">
+      <DisplayName>Прилив</DisplayName>
+      <Desc>Скорость снижена на 25%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>6</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="MoveSpeed" AddP="-0.25"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Plasma" Type="Normal">
+      <DisplayName>Плазма</DisplayName>
+      <Desc>Эффективность щита снижена на 25%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>9</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_ShieldConversionRate" AddP="-0.25"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Lava" Type="Normal">
+      <DisplayName>Лава</DisplayName>
+      <Desc>Скорость снижена на 35%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>6</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="MoveSpeed" AddP="-0.35"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Steam" Type="Normal">
+      <DisplayName>Пар</DisplayName>
+      <Desc>Сила заклинаний снижена на 20%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>8</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_SpellPowerAddP" BAddV="-0.2"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Typhoon" Type="Normal">
+      <DisplayName>Тайфун</DisplayName>
+      <Desc>Артефакты заблокированы.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>4</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <SpecialFlags>
+        <li>FLAG_FORBID_FABAO</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_Magnet" Type="Normal">
+      <DisplayName>Магнетизм</DisplayName>
+      <Desc>Щит ослаблен на 20%. Артефакты заблокированы.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>7</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_ShieldConversionRate" AddP="-0.2"/>
+      </Properties>
+      <SpecialFlags>
+        <li>FLAG_FORBID_FABAO</li>
+      </SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_Ice" Type="Normal">
+      <DisplayName>Ледяные оковы</DisplayName>
+      <Desc>Скорость снижена на 65%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>7</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="MoveSpeed" AddP="-0.65"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_Timber" Type="Normal">
+      <DisplayName>Древесный стиль</DisplayName>
+      <Desc>Эффективность щита увеличена на 28%.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>12</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_ShieldConversionRate" AddP="0.28"/>
+      </Properties>
+    </Modifier>
+  </List>
+</ModifierDefs>

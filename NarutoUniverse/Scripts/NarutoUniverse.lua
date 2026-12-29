@@ -6,6 +6,8 @@ local function duel() return GameMain:GetMod("NR_Duel") end
 local function family() return GameMain:GetMod("NR_Family") end
 local function clans() return GameMain:GetMod("NR_Clans") end
 local function clanUI() return GameMain:GetMod("NR_ClanBook") end
+local function elements() return GameMain:GetMod("NR_Elements") end
+local function elementUI() return GameMain:GetMod("NR_ElementBook") end
 local function houseUI() return GameMain:GetMod("NR_House") end
 local function snapshot(t)
     if type(t)~="table" then return t end
@@ -77,7 +79,8 @@ end
 local function restore(id, data)
     data = data or {}
     local p = {
-        iris=snapshot(data.iris), clan=snapshot(data.clan), id=id, active=data.active==true, mastery=bounded(data.mastery,100),
+        iris=snapshot(data.iris), clan=snapshot(data.clan), elements=snapshot(data.elements),
+        id=id, active=data.active==true, mastery=bounded(data.mastery,100),
         study={}, retry={}, clean=true, seen=copyMap(data.seen), bonds=copyMap(data.bonds),
         age=tonumber(data.age) or 0, lastDate=tonumber(data.lastDate),
         insight=bounded(data.insight,1000), trauma=bounded(data.trauma,100),
@@ -87,6 +90,8 @@ local function restore(id, data)
         nextDefense=tonumber(data.nextDefense) or 0, copies=copyMap(data.copies)
     }
     for i,s in ipairs(spells) do p.study[i] = bounded(data[s.skill],100) end
+    local s=p.elements
+    if s then s.xp,s.cd,s.known=s.xp or {},s.cd or {},s.known or {} end
     mod.people[id]=p
     return p
 end
@@ -101,6 +106,7 @@ function mod:OnLoad(data)
     if self.people then art():Cleanup() end
     self.clinic=nil
     self.clanRequest=nil
+    self.elementRequest=nil
     self.clanFounders=snapshot(data.clanFounders or {})
     self.family=snapshot(data.family or {members={},homes={},seconds=0,count=0,focus=1})
     self.family.refresh=true
@@ -119,7 +125,7 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.4.0 init")
+    log("0.5.0 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -127,7 +133,8 @@ function mod:OnSave()
     result.clanFounders=snapshot(self.clanFounders)
     for id,p in pairs(self.people) do
         local saved = {
-            iris=snapshot(p.iris), clan=snapshot(p.clan), id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
+            iris=snapshot(p.iris), clan=snapshot(p.clan), elements=snapshot(p.elements),
+            id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
             insight=p.insight, trauma=p.trauma, highest=p.highest, quiet=p.quiet,
             path=p.path, grief=p.grief, trial=p.trial, rest=p.rest, nextDefense=p.nextDefense,
             seen=copyMap(p.seen), bonds=copyMap(p.bonds), copies=copyMap(p.copies)
@@ -425,6 +432,10 @@ function mod:OnSetHotKey()
         {"Advanced","LeftControl+L","Старший приём"},{"Mix","LeftControl+B","Сочетание кланов"}}) do
         keys[#keys+1]={ID="NR_Clan"..entry[1],Name="Кланы — "..entry[3],Type="Mod",InitialKey1=entry[2],InitialKey2=""}
     end
+    for _,entry in ipairs({{"Choose","E","Выбор ученика и обучение"},{"Card","R","Круг стихий"},
+        {"First","G","Основная стихия"},{"Second","H","Вторая стихия"},{"Mix","J","Совместная техника"}}) do
+        keys[#keys+1]={ID="NR_Element"..entry[1],Name="Стихии — "..entry[3],Type="Mod",InitialKey1="LeftControl+"..entry[2],InitialKey2=""}
+    end
     return keys
 end
 function mod:Found(npc)
@@ -489,7 +500,9 @@ function mod:Toggle(n,p)
 end
 function mod:Status(n,p)
     local k=tier(n)
-    if k==0 and p.clan then return tell(n,clanUI():Report(n,p)) end
+    local nature=p.elements and (elementUI():Practice(p.elements).." · Ctrl + R")
+    if k==0 and p.clan then return tell(n,clanUI():Report(n,p)..(nature and ("\n"..nature) or "")) end
+    if k==0 and nature then return tell(n,nature) end
     if k==0 then return tell(n,"Глаза ещё не пробуждены. Левый Shift + I.") end
     if k==4 then iris():Ensure(n,p) end
     local label=k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
@@ -497,6 +510,7 @@ function mod:Status(n,p)
         label,p.active and "активен" or "выключен",p.mastery,p.active and cost(k,p) or 0)}
     local member=family():Person(n.ID)
     if p.clan then lines[#lines+1]=clanUI():Practice(p.clan).." · Shift + A" end
+    if nature then lines[#lines+1]=nature end
     if member and member.home then
         lines[#lines+1]="Поколение "..member.gen.." · "..family():Label(member).." · семья №"..member.home
     end
@@ -656,6 +670,7 @@ function mod:OnEnter()
     self.deaths=self.deaths or subscribe("NpcDeath",handleDeath,"NR_Loss")
 end
 function mod:OnLeave()
+    self.elementRequest=nil
     if self.events then
         pcall(function() self.events:UnRegisterEvent(g_emEvent.FightBodyBeHit,"NR_Sharingan") end)
         self.events=nil
@@ -750,6 +765,7 @@ local function step(p,dt)
     end
     local k=tier(n)
     if p.clan then clans():Step(n,p,dt) end
+    if p.elements then elements():Step(n,p,dt) end
     if k==4 then iris():Ensure(n,p) end
     if p.grief>0 then
         p.grief=math.max(0,p.grief-daysSince(p,dt))
@@ -833,6 +849,11 @@ end
 function mod:OnHotKey(id, state)
     if state~="down" then return end
     if type(id)~="string" then return end
+    if id:match("^NR_Element") then
+        local ok,err=pcall(elementUI().Key,elementUI(),id)
+        if not ok then log("element menu: "..tostring(err)) end
+        return
+    end
     if id:match("^NR_Clan") then
         local ok,err=pcall(clanUI().Key,clanUI(),id)
         if not ok then log("clan menu: "..tostring(err)) end

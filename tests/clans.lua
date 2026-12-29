@@ -295,4 +295,5 @@ reload()
 local state=m.people[101].clan
 assert(state.cd.pair==75 and state.xp.Hyuga==100 and state.xp.Senju==100)
 write("0.4.0 guide, selected-school commands and cross-school cooldown after load passed")
+dofile("tests/elements.lua")(ctx,env)
 end
