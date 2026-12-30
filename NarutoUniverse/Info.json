@@ -1,8 +1,8 @@
 {
   "Name": "NarutoUniverse",
-  "DisplayName": "Naruto Universe — Путь Животных 0.6.3",
-  "Desc": "Пять путей Риннегана и 20 приёмов. Ctrl + I — карта призыва, Ctrl + F9–F12 — духи, Ctrl + D — отзыв. Ctrl + T — меню. Ctrl + U и Shift + F1–F8 — Человек и Прета. Ctrl + Y и Ctrl + F1–F8 — Дэва и Асура. Shift + I — ученик, Ctrl + M — пробуждение, Ctrl + O — режим, Shift + O — открыть глаза. Shift + U — Учиха, W — другие кланы, F — семья. Ctrl + E — стихии. Для проверки используй копию сохранения.",
+  "DisplayName": "Naruto Universe — Путь Нараки 0.6.4",
+  "Desc": "Шесть путей Риннегана. Ctrl + N — Король Ада, лечение вне боя. Ctrl + I — карта призыва, Ctrl + F9–F12 — духи, Ctrl + D — отзыв. Ctrl + T — меню. Ctrl + U и Shift + F1–F8 — Человек и Прета. Ctrl + Y и Ctrl + F1–F8 — Дэва и Асура. Shift + I — ученик, Ctrl + M — пробуждение, Ctrl + O — режим, Shift + O — открыть глаза. Shift + U — Учиха, W — другие кланы, F — семья. Ctrl + E — стихии. Для проверки используй копию сохранения.",
   "GameVersion": 1.0,
-  "Version": 15,
+  "Version": 16,
   "Author": "NarutoUniverse"
 }

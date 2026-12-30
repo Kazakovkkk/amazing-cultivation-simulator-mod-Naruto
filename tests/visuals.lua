@@ -251,6 +251,17 @@ assert(rocket.position.x==7 and rocket.position.y>6 and A.flashes[7].root.transf
 assert(A.flashes[1].root.transform.localScale.x>3 and A.flashes[3].root.transform.position.x==from.x)
 A:OnStep(1)
 assert(#A.flashes==0)
+local before=lines
+A:Flash(n,"naraka",1)
+A:OnStep(0.5)
+assert(not A.disabled and lines>=before+15 and #A.flashes==1)
+local gate=A.flashes[1].root.transform
+assert(gate.localScale.y>0 and gate.localEulerAngles.y==0)
+A:OnStep(1.8)
+assert(#A.flashes==1)
+A:OnStep(0.6)
+assert(#A.flashes==0)
+print("Naraka gate geometry, animation and cleanup passed")
 a.armor=0
 A:OnStep(1)
 A:Cleanup()

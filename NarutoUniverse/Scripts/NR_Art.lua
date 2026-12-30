@@ -204,6 +204,24 @@ local function arc(radius,y,start,span,segments,depth)
     return points
 end
 function A:Geometry(kind,level,weapon,line,shot)
+    if kind=="naraka" then
+        -- A crowned gate with a double halo and suspended jaw over the patient.
+        for i=0,2 do line(arc(1.7-i*0.21,0.07+i*0.08,0,2*pi,48),0.055) end
+        for _,sign in ipairs({-1,1}) do
+            local function path(points,w)
+                for _,v in ipairs(points) do v[1]=v[1]*sign end
+                line(points,w)
+            end
+            path({{1.5,0.2,-0.6},{1.5,2.4,-0.6},{1.14,3,-0.4},{0,3.54,-0.42}},0.12)
+            path({{0,3.24,0},{0.5,2.89,0},{1.35,3.47,-0.16},{1.03,2.4,0},
+                {1.23,1.9,0},{0.84,1.29,0.32},{0,1.03,0.44}},0.11)
+            path({{0,2.6,0.18},{0.88,2.86,0},{0.66,2.3,0.24},{0,2.6,0.18}},0.075)
+            path({{0.12,2.19,0.38},{0.85,2.4,0.16},{0.59,2.06,0.32},{0.12,2.19,0.38}},0.08)
+            path({{0,1.71,0.56},{0.8,1.82,0.32},{0.49,1.33,0.46},{0.45,1.75,0.46}},0.08)
+            path({{0.94,0.54,0},{1.93,1.45,-0.39},{1.78,1.97,-0.54},{2.1,2.57,-0.73}},0.065)
+        end
+        return
+    end
     if shot and shot.spirit then return self:SpiritShape(kind,line) end
     if kind~="guard" then
         local count=kind=="fire" and 7 or kind=="illusion" and 5 or 3
@@ -560,7 +578,7 @@ glow.earth,glow.timber,glow.magnet=glow.armor,glow.grove,glow.rift
 glow.wind,glow.typhoon,glow.bolt,glow.plasma=glow.mirror,glow.illusion,glow.mirror,glow.rift
 glow.water,glow.ice,glow.storm,glow.steam=glow.drain,glow.drain,glow.mirror,glow.drain
 glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
-glow.rinne=glow.illusion
+glow.rinne,glow.naraka=glow.illusion,glow.armor
 glow.push,glow.pull,glow.orb,glow.great=glow.mirror,glow.rift,glow.illusion,glow.rift
 glow.arms,glow.salvo,glow.cannon,glow.body=glow.armor,glow.fire,glow.mirror,glow.ward
 glow.read,glow.learn,glow.rend,glow.extract=glow.illusion,glow.mirror,glow.rift,glow.seal
@@ -570,7 +588,7 @@ local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awak
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
     absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
-    rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
+    naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
     blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
@@ -633,7 +651,8 @@ function A:Animate(dt)
         local f=list[i]
         f.age=f.age+dt
         local n=ThingMgr:FindThingByID(f.id)
-        if not n or not n.IsAlive or f.age>=1.15 then
+        local lifetime=f.kind=="naraka" and 2.8 or 1.15
+        if not n or not n.IsAlive or f.age>=lifetime then
             destroy(f)
             table.remove(list,i)
         else
@@ -647,7 +666,12 @@ function A:Animate(dt)
             if f.kind=="typhoon" or f.kind=="wind" then spin=510 end
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
-            local phase=f.age/1.15
+            local phase=f.age/lifetime
+            if f.kind=="naraka" then
+                spin=0
+                radius=math.min(1,phase*6,(1-phase)*6)
+                s=radius*(1+0.07*sin(phase*pi*4))
+            end
             if f.kind=="push" or f.kind=="great" then
                 radius=0.4+(f.kind=="great" and 31.6 or 13.6)*(1-(1-phase)^2)
                 spin=18

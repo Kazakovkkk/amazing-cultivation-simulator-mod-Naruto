@@ -359,4 +359,5 @@ assert(s.cd.body==saved and s.asura==38)
 write("0.6.1 guide shortcut, all eight unlocks, safe body activation, menu cast and no cooldown reset passed")
 dofile("tests/souls.lua")(ctx,env,setup,place)
 dofile("tests/animals.lua")(ctx,env,setup,place)
+dofile("tests/naraka.lua")(ctx,env,setup,place)
 end

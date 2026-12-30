@@ -32,6 +32,8 @@ local function menu(n,p,title,msg,items)
         end
     end)
 end
+-- Treatment and path actions share the same one-shot callback and focus checks.
+UI.Menu=menu
 function UI:Confirm(n,p,target,price)
     local id=target.ID
     menu(n,p,"Извлечение души",iris():Name(target).." · №"..id..
@@ -112,7 +114,7 @@ function UI:Open(n,p)
     local r=p.rinne
     local s=paths():State(r)
     menu(n,p,"Боевые пути",header(n,r)..
-        "\n\nНужен активный Риннеган в бою. Ctrl + O меняет режим, Shift + O открывает глаза."..
+        "\n\nНарака лечит вне боя. Для других путей нужен бой. Ctrl + O меняет режим, Shift + O открывает глаза."..
         "\nКаждый успешный приём развивает свой путь и увеличивает нагрузку. При 100% глаза закроются на сутки."..
         "\nCtrl + Y · Дэва и Асура. Ctrl + U · Человек и Прета. Ctrl + I · Призыв.\n"..summary(s),{
         {"Путь Дэвы · "..s.deva.."%",function(v) self:Skills(v,p,"deva") end},
@@ -120,6 +122,7 @@ function UI:Open(n,p)
         {"Путь Человека · "..s.human.."%",function(v) self:Skills(v,p,"human") end},
         {"Путь Преты · "..s.preta.."%",function(v) self:Skills(v,p,"preta") end},
         {"Путь Животных · "..s.animal.."%",function(v) self:Skills(v,p,"animal") end},
+        {"Путь Нараки · "..s.naraka.."%",function(v) GameMain:GetMod("NR_Naraka"):Open(v,p) end},
         {"Закрыть"}})
 end
 local function short(s)
@@ -223,6 +226,7 @@ function UI:Key(id)
     if id=="NR_PathSouls" then return self:Card(n,p,true) end
     if id=="NR_PathAnimals" then return self:AnimalCard(n,p) end
     if id=="NR_PathRecall" then return GameMain:GetMod("NR_Animals"):Recall(n,p) end
+    if id=="NR_PathNaraka" then return GameMain:GetMod("NR_Naraka"):Open(n,p) end
     if id=="NR_PathMenu" then return self:Open(n,p) end
     local i=tonumber(id:match("^NR_Path(%d+)$"))
     if i and paths().order[i] then return paths():Cast(n,p,paths().order[i]) end

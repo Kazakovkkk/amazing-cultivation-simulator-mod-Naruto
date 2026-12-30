@@ -151,7 +151,7 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.3 init")
+    log("0.6.4 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -478,6 +478,7 @@ function mod:OnSetHotKey()
     keys[#keys+1]={ID="NR_PathSouls",Name="Риннеган — Человек и Прета",Type="Mod",InitialKey1="LeftControl+U",InitialKey2=""}
     keys[#keys+1]={ID="NR_PathAnimals",Name="Риннеган — карта призыва",Type="Mod",InitialKey1="LeftControl+I",InitialKey2=""}
     keys[#keys+1]={ID="NR_PathRecall",Name="Риннеган — отозвать духа",Type="Mod",InitialKey1="LeftControl+D",InitialKey2=""}
+    keys[#keys+1]={ID="NR_PathNaraka",Name="Риннеган — Путь Нараки",Type="Mod",InitialKey1="LeftControl+N",InitialKey2=""}
     return keys
 end
 function mod:Found(npc)
