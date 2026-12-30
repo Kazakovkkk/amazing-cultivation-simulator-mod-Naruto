@@ -62,6 +62,7 @@ function A:Layout(n,p,canvas)
     label(25,34,400,37,26,ivory,short(E:Name(n),22))
     local form=a.eternal and "Вечный Мангекё" or a.borrowed and "Пересадка" or "Мангекё"
     local purple=GameMain:GetMod("NR_Rinne"):Mode(p)
+    if a.ring then form=p.rinne.partner end
     if purple then form="Риннеган · "..p.rinne.stage end
     label(443,21,278,28,19,ivory,form)
     label(443,48,277,19,13,dim,(p.active and "Глаза активны" or "Глаза закрыты").."   ·   "..math.floor(p.mastery).."% мастерства")
@@ -70,7 +71,9 @@ function A:Layout(n,p,canvas)
         local e=a[side]
         block(x,86,338,207,"241F29")
         block(x+12,86,46,2,gold)
-        if purple and i<=p.rinne.stage then
+        local implant=a.ring==side
+        local partner=a.ring and not implant and not e and p.rinne.partner
+        if implant or (purple and not a.ring and e and not e.gone and (p.rinne.donated or i<=p.rinne.stage)) then
             for ring=0,4 do
                 local radius=52-10*ring
                 canvas("disk",x+69-radius,161-radius,2*radius,2*radius,"21192F")
@@ -83,23 +86,23 @@ function A:Layout(n,p,canvas)
         label(x+134,106,197,18,12,gold,i==1 and "ЛЕВЫЙ    /    SHIFT + K" or "ПРАВЫЙ    /    SHIFT + L")
         local def=e and E.skills[e.skill]
         local use=E:Sees(e)
-        label(x+134,132,203,26,18,ivory,def and def.name or "Обычный глаз")
-        label(x+134,162,200,22,13,dim,not e and "Без додзюцу" or e.gone and "Передан" or not use and "Слепота" or def.rank.." · "..math.ceil(def.price*(a.outsider and 2.5 or 1)).." ци")
-        label(x+134,184,197,39,13,ivory,use and def.text or "Техника недоступна")
+        label(x+134,132,203,26,18,ivory,implant and "Риннеган" or partner or def and def.name or "Обычный глаз")
+        label(x+134,162,200,22,13,dim,implant and "Ци ×3   /   нагрузка ×2" or partner and "Второй глаз" or not e and "Без додзюцу" or e.gone and "Передан" or not use and "Слепота" or def.rank.." · "..math.ceil(def.price*(a.outsider and 2.5 or 1)).." ци")
+        label(x+134,184,197,39,13,ivory,implant and "Shift + O · повязка" or partner and "Shift + B · сочетание" or use and def.text or "Техника недоступна")
         local sight=e and (e.gone and 0 or e.sight) or 100
         label(x+16,224,184,20,14,ivory,string.format("Зрение   %.1f%%",sight))
         label(x+228,224,103,20,13,dim,use and (e.cd>0 and math.ceil(e.cd).." с" or "Готово") or "—")
         block(x+16,249,306,4,"51404C")
         if sight>0 then block(x+16,249,3.06*sight,4,sight<=25 and red or gold) end
-        label(x+16,262,308,22,13,dim,e and ("Источник · "..short(e.name,22).."   /   "..e.pattern) or "Естественное зрение")
+        label(x+16,262,308,22,13,dim,implant and ("Донор · "..short(p.rinne.origin,20)) or e and ("Источник · "..short(e.name,22).."   /   "..e.pattern) or "Естественное зрение")
     end
     local tint=palette[a.color]
     local pair=E:Pair(a)
     label(26,308,330,21,13,gold,"СОЧЕТАНИЕ    /    SHIFT + B")
     local both=E:Sees(a.left) and E:Sees(a.right)
-    label(26,332,340,26,18,ivory,both and (E.unions[pair] or "Двойная печать") or "Нужны два глаза")
+    label(26,332,340,26,18,ivory,a.ring and p.rinne.partner or both and (E.unions[pair] or "Двойная печать") or "Нужны два глаза")
     local legacy=a.legacy
-    label(26,361,342,30,13,dim,legacy and ("Shift + V · "..E.skills[legacy.skill].name..(legacy.cd>0 and (" · "..math.ceil(legacy.cd).." с") or "")) or a.heir and ("Наследник · №"..a.heir) or "Применение расходует зрение")
+    label(26,361,342,30,13,dim,legacy and ("Shift + V · "..E.skills[legacy.skill].name..(legacy.cd>0 and (" · "..math.ceil(legacy.cd).." с") or "")) or a.heir and ("Наследник · №"..a.heir) or a.ring and "Риннеган · пути через Ctrl + T" or "Применение расходует зрение")
     label(376,308,330,21,13,tint,"СУСАНОО    /    SHIFT + S")
     local formNow=(a.armor or 0)>0 and a.form or E:Form(a)
     label(376,332,330,26,18,ivory,(both and not a.outsider) and (E.forms[formNow].." · "..E.weapons[a.weapon]) or "Недоступно")
@@ -114,7 +117,7 @@ function A:Layout(n,p,canvas)
         if list[#list-i] then label(26,431+23*i,678,22,14,i==0 and ivory or dim,short(list[#list-i],68)) end
     end
     block(1,514,734,51,"221C25")
-    label(25,530,484,22,14,ivory,"Shift + O   ·   "..(a.outsider and "Повязка" or "Глаза").."       Shift + P   ·   Прогресс")
+    label(25,530,484,22,14,ivory,"Shift + O   ·   "..((a.ring or a.outsider) and "Повязка" or "Глаза").."       Shift + P   ·   Прогресс")
     label(557,530,170,22,14,gold,"Shift + Y   ·   Закрыть")
 end
 

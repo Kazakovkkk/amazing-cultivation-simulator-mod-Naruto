@@ -24,5 +24,11 @@
       <MaxStack>1</MaxStack><Duration>6</Duration><Display>1</Display><Sync>1</Sync>
       <Properties><li Name="MoveSpeed" AddP="-0.90"/></Properties>
     </Modifier>
+    <Modifier Name="NR_RinneFaint" Type="Normal">
+      <DisplayName>Истощение Риннегана</DisplayName>
+      <Desc>После истощения чужого глаза носитель теряет сознание на 10 секунд.</Desc>
+      <MaxStack>1</MaxStack><Duration>10</Duration><Display>1</Display><Sync>1</Sync>
+      <Damages><li Part="Brain" Damage="LostSoul"/></Damages>
+    </Modifier>
   </List>
 </ModifierDefs>

@@ -43,7 +43,7 @@ local function eligible(n)
     return GameMain:GetMod("NR_Elements"):Eligible(n)
 end
 local function ready(n,p,v)
-    if not eligible(n) or not rinne():Owner(n,p) or p.rinne.stage<4 then return "Нужен собственный Риннеган стадии IV." end
+    if not eligible(n) or not rinne():Owner(n,p) or p.rinne.stage<4 then return "Нужен Риннеган стадии IV." end
     if not rinne():Active(p) then return "Выбери Риннеган через Ctrl + O и открой глаза через Shift + O." end
     if not eligible(v) then return "Выбери живого взрослого ученика своей секты." end
     if n.FightBody.IsFighting or v.FightBody.IsFighting then return "Оба ученика должны выйти из боя." end

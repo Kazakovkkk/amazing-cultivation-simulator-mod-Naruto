@@ -64,15 +64,16 @@ P.skills={
 function P:State(r)
     if not r.paths then r.paths={cd={},deva=0,asura=0} end
     local s=r.paths
+    s.factor=GameMain:GetMod("NR_Rinne"):Factor(r)
     s.human,s.preta,s.reserve=s.human or 0,s.preta or 0,s.reserve or 0
     s.animal,s.naraka=s.animal or 0,s.naraka or 0
     return s
 end
 function P:Cost(s,def)
-    return math.ceil(def.qi*(1-s[def.path]/1000)-0.000001)
+    return math.ceil(def.qi*(1-s[def.path]/1000)-0.000001)*(s.factor or 1)
 end
 function P:Load(r,def)
-    return def.load*(1-0.06*(r.stage-1))
+    return GameMain:GetMod("NR_Rinne"):Load(r,def.load)
 end
 function P:Blocked(n,p,id)
     local r,def=p.rinne,self.skills[id]

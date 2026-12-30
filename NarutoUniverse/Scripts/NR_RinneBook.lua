@@ -49,7 +49,8 @@ function UI:Status(r)
     return R.labels[r.route].." · "..R:Progress(r,r.route).." · "..status
 end
 local function mode(p)
-    local text=rinne():Mode(p) and "Риннеган" or "Вечный Мангекё"
+    if p.rinne.implant and p.rinne.lock>0 then return "Риннеган под повязкой" end
+    local text=rinne():Mode(p) and "Риннеган" or p.rinne.partner or "Вечный Мангекё"
     return text..(p.active and " · активен" or " · глаза закрыты")
 end
 local function pressure(r)
@@ -62,6 +63,10 @@ end
 function UI:Report(n,p)
     local r,R=p.rinne,rinne()
     local lines={iris():Name(n).." · "..mode(p),self:Status(r)}
+    if r.implant then
+        lines[#lines+1]="Донор · "..r.origin.." · ци ×3, нагрузка ×2. Shift + O · повязка."
+        lines[#lines+1]="Второй глаз · "..r.partner.." · Shift + B"
+    elseif r.donated then lines[#lines+1]="Один глаз передан. Сусаноо недоступно." end
     if r.stage==0 then
         for _,k in ipairs(R.routes) do
             lines[#lines+1]=R.labels[k].." · "..R:Progress(r,k).." · "..(R:Gate(n,p,k) or "условия выполнены")
@@ -163,7 +168,7 @@ function UI:Key(id)
     local n=find(m.focus)
     local p=n and m.people[n.ID]
     if not p or not eligible(n) or not rinne():Owner(n,p) then
-        return info("Выбери взрослого носителя собственного Вечного Мангекё через Shift + I.")
+        return info("Выбери взрослого носителя Риннегана или собственного Вечного Мангекё через Shift + I.")
     end
     rinne():State(p)
     if id=="NR_RinneCard" then return self:Card(n,p) end
@@ -218,8 +223,8 @@ function UI:Layout(n,p,paint)
     end
     disk(cx,cy,13,"181023")
     disk(cx-5,cy-5,3,"F6E8FF")
-    local source=r.route and R.labels[r.route] or "Выбор пути"
-    text(26,352,290,13,gold,"ПУТЬ ПРОБУЖДЕНИЯ")
+    local source=r.implant and ("От "..shorten(r.origin,14)) or r.route and R.labels[r.route] or "Выбор пути"
+    text(26,352,290,13,gold,r.implant and "ПЕРЕСАДКА  /  ЦИ ×3  /  НАГРУЗКА ×2" or "ПУТЬ ПРОБУЖДЕНИЯ")
     text(25,373,290,21,fg,source)
     if awake then
         local d,nextLevel=R.levels[r.stage],R.levels[r.stage+1]

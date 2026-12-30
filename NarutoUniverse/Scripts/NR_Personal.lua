@@ -99,7 +99,7 @@ function G:Ensure(n,p)
     return g
 end
 function G:Rank(entry) return math.min(4,math.floor(entry.xp/25)) end
-function G:Price(entry) return math.ceil(self.skills[entry.id].qi*(1000-entry.xp)/1000) end
+function G:Price(entry,r) return math.ceil(self.skills[entry.id].qi*(1000-entry.xp)/1000)*rinne():Factor(r) end
 function G:Load(p,entry)
     return GameMain:GetMod("NR_Paths"):Load(p.rinne,self.skills[entry.id])
 end
@@ -110,7 +110,7 @@ function G:Why(n,p,entry)
     if not rinne():Active(p) then return "Открой Риннеган" end
     if not n.FightBody.IsFighting then return "Только в бою" end
     if entry.cd>0 then return "Откат "..math.ceil(entry.cd).." с" end
-    if n.LingV<self:Price(entry) then return "Мало ци" end
+    if n.LingV<self:Price(entry,r) then return "Мало ци" end
     if r.load+self:Load(p,entry)>=100-1e-8 then return "Риск перегрузки" end
 end
 local function point(pos) return {x=pos.x,y=pos.y,z=pos.z} end
@@ -315,7 +315,7 @@ function G:Cast(n,p,slot)
     local why=self:Why(n,p,entry)
     if why then return say(n,why) end
     local d=self.skills[entry.id]
-    local price=self:Price(entry)
+    local price=self:Price(entry,p.rinne)
     local ok,err=begin(n,p,g,entry.id,self:Rank(entry),d)
     if not ok then return say(n,err or "Техника недоступна.") end
     main():Spend(n,price)
@@ -346,8 +346,9 @@ function G:Stop(p)
 end
 function G:Step(n,p,dt)
     local g=self:Ensure(n,p)
-    if not g or p.rinne.stage<3 then return end
+    if not g then return end
     for _,entry in ipairs({g.first,g.second}) do entry.cd=math.max(0,entry.cd-dt) end
+    if p.rinne.stage<3 then return end
     if not rinne():Active(p) or not n.FightBody.IsFighting then return self:Stop(p) end
     if g.returns then
         local queue=g.returns

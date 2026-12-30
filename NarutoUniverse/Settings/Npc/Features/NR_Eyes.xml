@@ -14,7 +14,7 @@
     </Feature>
     <Feature Name="NR_Transplant" Type="Normal">
       <HideInUI>0</HideInUI>
-      <DisplayName>Пересаженный Мангекё</DisplayName>
+      <DisplayName>Пересаженное додзюцу</DisplayName>
       <Desc>Память донора сохраняется в узоре. Shift + Y открывает летопись.</Desc>
       <ModifierDef />
     </Feature>

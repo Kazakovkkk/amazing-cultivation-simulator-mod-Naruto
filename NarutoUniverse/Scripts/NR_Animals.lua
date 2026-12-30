@@ -33,7 +33,7 @@ function S:Begin(n,p,s,id,def)
     s.spirit={id=id,time=def.duration,delay=def.interval,x=pos.x,y=pos.y,z=pos.z,
         yaw=0,power=duel():PathPower(n)*def.hit}
     pcall(art().Flash,art(),n,"rinne",1)
-    return 1," · поддержание "..def.upkeep.." ци/с"
+    return 1," · поддержание "..(def.upkeep*(s.factor or 1)).." ци/с"
 end
 
 local function approach(b,dest,speed,stop)
@@ -63,11 +63,12 @@ function S:Tick(n,p,s)
     local b=s.spirit
     local def=paths().skills[b.id]
     if not n.FightBody.IsFighting or not n.ViewPos or not def then return self:Dismiss(n,s) end
-    if n.LingV<def.upkeep then
+    local upkeep=def.upkeep*(s.factor or 1)
+    if n.LingV<upkeep then
         self:Dismiss(n,s)
         return iris():Say(n,"Дух исчез. Недостаточно ци для поддержания.")
     end
-    GameMain:GetMod("NarutoUniverse"):Spend(n,def.upkeep)
+    GameMain:GetMod("NarutoUniverse"):Spend(n,upkeep)
     b.time,b.delay=b.time-1,math.max(0,b.delay-1)
     local target=duel().Targets(n,p,def.range)[1]
     local guard=b.id=="crab"

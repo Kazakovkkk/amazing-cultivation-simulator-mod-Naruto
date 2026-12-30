@@ -1,8 +1,8 @@
 {
   "Name": "NarutoUniverse",
-  "DisplayName": "Naruto Universe — Личные техники Риннегана 0.6.6.1",
-  "Desc": "Shift + F9/F10 — личные техники, Shift + F11 — карта, Shift + F12 — меню. Ctrl + Z — шесть тел, Ctrl + Q — карта, Ctrl + X — общий приказ. Ctrl + N — Король Ада, лечение вне боя. Ctrl + I — карта призыва, Ctrl + F9–F12 — духи, Ctrl + D — отзыв. Ctrl + T — меню. Ctrl + U и Shift + F1–F8 — Человек и Прета. Ctrl + Y и Ctrl + F1–F8 — Дэва и Асура. Shift + I — ученик, Ctrl + M — пробуждение, Ctrl + O — режим, Shift + O — открыть глаза. Shift + U — Учиха, W — другие кланы, F — семья. Ctrl + E — стихии. Для проверки используй копию сохранения.",
+  "DisplayName": "Naruto Universe — Пересадка Риннегана 0.6.6.2",
+  "Desc": "Shift + D — врач, Shift + I — донор, Shift + T — передача глаза, Shift + Y — летопись, Shift + B — второй глаз. Shift + F9/F10 — личные техники, Shift + F11 — карта, Shift + F12 — меню. Ctrl + Z — шесть тел, Ctrl + Q — карта, Ctrl + X — общий приказ. Ctrl + N — Король Ада, лечение вне боя. Ctrl + I — карта призыва, Ctrl + F9–F12 — духи, Ctrl + D — отзыв. Ctrl + T — меню. Ctrl + U и Shift + F1–F8 — Человек и Прета. Ctrl + Y и Ctrl + F1–F8 — Дэва и Асура. Shift + I — ученик, Ctrl + M — пробуждение, Ctrl + O — режим, Shift + O — открыть глаза. Shift + U — Учиха, W — другие кланы, F — семья. Ctrl + E — стихии. Для проверки используй копию сохранения.",
   "GameVersion": 1.0,
-  "Version": 18,
+  "Version": 19,
   "Author": "NarutoUniverse"
 }

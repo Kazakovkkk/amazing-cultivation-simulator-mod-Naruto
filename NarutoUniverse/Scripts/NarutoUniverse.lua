@@ -66,10 +66,13 @@ local function syncGaze(n, p, wanted)
     local key=gaze[wanted]
     if a and wanted==4 then
         if rinne():Mode(p) and rinne():Owner(n,p) then key="NR_Rinne_"..p.rinne.stage
+        elseif a.ring and p.rinne.tomoe then key=gaze[p.rinne.tomoe]
+        elseif a.ring and not (p.rinne.other and E:Sees(a[p.rinne.other])) then key=nil
         elseif a.eternal then key="NR_Gaze_5"
         elseif a.outsider then key="NR_Gaze_Graft" end
     end
-    for _,id in ipairs(gaze) do E:Feature(n,id,id==key) end
+    local partner=key and a and a.ring and gaze[p.rinne.tomoe]
+    for _,id in ipairs(gaze) do E:Feature(n,id,id==key or id==partner) end
     E:Feature(n,"NR_Gaze_5",key=="NR_Gaze_5")
     E:Feature(n,"NR_Gaze_Graft",key=="NR_Gaze_Graft")
     if p.rinne and p.rinne.stage>0 then
@@ -133,6 +136,7 @@ function mod:OnLoad(data)
     data=data or {}
     if self.people then art():Cleanup() end
     self.clinic=nil
+    self.ringRequest=nil
     self.clanRequest=nil
     self.elementRequest=nil
     self.rinneRequest=nil
@@ -157,7 +161,7 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.6.1 init")
+    log("0.6.6.2 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -396,7 +400,7 @@ end
 function mod:Contemplate(n,p)
     if tier(n)==4 and p.path then
         local a=iris():Ensure(n,p)
-        if a.eternal or a.left.gone or a.right.gone or p.mastery>=100 then
+        if a.ring or a.eternal or a.left.gone or a.right.gone or p.mastery>=100 then
             return tell(n,"Созерцание доступно для освоения собственной пары обычных Мангекё.")
         end
         p.quiet=not p.quiet
@@ -541,12 +545,18 @@ end
 
 local function cost(k,p)
     if k==4 and rinne():Mode(p) then return rinne():Cost(p.rinne) end
+    if k==4 and p.rinne and p.rinne.tomoe then return costs[p.rinne.tomoe]*(1-0.2*p.mastery/100) end
     return (k==4 and iris():Expense(p) or costs[k])*(1-0.2*p.mastery/100)
 end
 function mod:Toggle(n,p)
     local k=tier(n)
     if k==0 then return tell(n,"Сначала пробудите Шаринган через Shift + I.") end
     if k==4 and not iris():Usable(iris():Ensure(n,p)) then return tell(n,"Зрение недоступно.") end
+    if not p.active and p.iris and p.iris.ring then
+        local r=p.rinne
+        if r.lock>0 then return tell(n,"Повязка · осталось "..math.ceil(r.lock).." с.") end
+        if not (r.tomoe or (r.other and iris():Sees(p.iris[r.other]))) then r.selected=true end
+    end
     if not p.active and n.LingV<cost(k,p) then return tell(n,"Недостаточно ци.") end
     syncGaze(n,p,p.active and 0 or k)
     p.lastQi=nil
@@ -556,6 +566,9 @@ function mod:Toggle(n,p)
         if k==4 then iris():Activation(n,p) else art():Flash(n,"awake",2) end
     end
     p.fault=nil
+    if p.iris and p.iris.ring then
+        return tell(n,rinne():Active(p) and "Повязка снята · Риннеган активен." or "Риннеган под повязкой.")
+    end
     tell(n,p.active and "[NAME] активирует глаза. Началась тренировка." or "[NAME] отключает глаза.")
 end
 function mod:Status(n,p)
@@ -565,7 +578,7 @@ function mod:Status(n,p)
     if k==0 and nature then return tell(n,nature) end
     if k==0 then return tell(n,"Глаза ещё не пробуждены. Левый Shift + I.") end
     if k==4 then iris():Ensure(n,p) end
-    local label=rinne():Mode(p) and "Риннеган" or k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
+    local label=rinne():Mode(p) and "Риннеган" or p.rinne and p.rinne.partner or k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
     local lines={string.format("[NAME] · %s · %s · мастерство %.1f%% · расход %.2f ци/с",
         label,p.active and "активен" or "выключен",p.mastery,p.active and cost(k,p) or 0)}
     local member=family():Person(n.ID)
@@ -659,9 +672,13 @@ local function skillOf(objs)
     end
 end
 
+local function copyTier(n,p)
+    local r=p.rinne
+    return (r and r.tomoe and not rinne():Mode(p)) and r.tomoe or tier(n)
+end
 local function observe(n,p,i,confirmed)
     local d,s=p.duel,spells[i]
-    if not d or not p.active or tier(n)<s.tier or not n.FightBody.IsFighting then
+    if not d or not p.active or copyTier(n,p)<s.tier or not n.FightBody.IsFighting then
         if confirmed then tell(n,"Нужны активные глаза нужной стадии и недавнее попадание врага в бою.") end
         return
     end
@@ -888,7 +905,7 @@ local function step(p,dt)
         if p.counter then duel():Counter(n,p) end
         iris():Update(n,p,dt)
     end
-    if k>=2 then studyStep(n,p,k,dt,battle) end
+    if k>=2 then studyStep(n,p,copyTier(n,p),dt,battle) end
     p.lastQi=rinne():Active(p) and n.LingV or nil
     p.pretaQi=p.rinne and p.rinne.paths and p.rinne.paths.guard and p.lastQi or nil
 end
@@ -950,6 +967,7 @@ function mod:OnHotKey(id, state)
     if state~="down" then return end
     if type(id)~="string" then return end
     self.pathRequest=nil
+    self.ringRequest=nil
     if id:match("^NR_Path") then
         local ui=GameMain:GetMod("NR_PathBook")
         local ok,err=pcall(ui.Key,ui,id)

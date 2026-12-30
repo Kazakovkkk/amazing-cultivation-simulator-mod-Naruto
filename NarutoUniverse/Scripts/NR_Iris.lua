@@ -105,7 +105,7 @@ function E:Awaken(n,p)
 end
 function E:Sees(eye) return eye and not eye.gone and eye.sight>0 end
 function E:Usable(a)
-    return a and (self:Sees(a.left) or self:Sees(a.right)) or false
+    return a and (a.ring~=nil or self:Sees(a.left) or self:Sees(a.right)) or false
 end
 function E:Form(a)
     if a.eternal and a.xp>=160 then return 5 end
@@ -126,11 +126,13 @@ function E:Refresh(n,p)
     local stage=v<=0 and 6 or v<=10 and 5 or v<=25 and 4 or v<=50 and 3
         or v<=75 and 2 or math.min(l,r)<v and math.min(l,r)<=50 and 1 or 0
     for i=1,6 do self:Feature(n,"NR_Vision_"..i,stage==i) end
-    self:Feature(n,"NR_Bandage",a.outsider and not p.active)
+    local covered=a.ring and not GameMain:GetMod("NR_Rinne"):Active(p)
+    self:Feature(n,"NR_Bandage",covered or (a.outsider and not p.active))
     self:Feature(n,"NR_Eternal",a.eternal)
     self:Feature(n,"NR_Transplant",a.borrowed)
     self:Feature(n,"NR_EyePain",(a.pain or 0)>0)
-    if not self:Usable(a) or not p.active then
+    local blindPartner=covered and p.rinne.other and not self:Sees(a[p.rinne.other])
+    if not self:Usable(a) or not p.active or blindPartner then
         p.active=false
         p.duel=nil
         self:Feature(n,"NR_Gaze_4",false)
@@ -182,6 +184,11 @@ function E:Status(n,p)
         if eye.gone then return "передан" end
         return string.format("%s · %.1f%% · %d с",E.skills[eye.skill].name,eye.sight,math.ceil(eye.cd))
     end
+    if a.ring then
+        local r=p.rinne
+        return (a.ring=="left" and "Л" or "П").." · Риннеган от "..r.origin.." · ци ×3, нагрузка ×2\n"..
+            (a.ring=="left" and "П" or "Л").." · "..r.partner.." · Shift + B"
+    end
     return "Л · "..label(a.left).."\nП · "..label(a.right).."\nКарточка и история · Shift + Y"
 end
 function E:Update(n,p,dt)
@@ -189,7 +196,7 @@ function E:Update(n,p,dt)
     if not a then return end
     -- Sealed eyes can still be mastered slowly, so blindness never blocks the peaceful path.
     if p.quiet and p.path then
-        if a.eternal or a.left.gone or a.right.gone or p.mastery>=100 then
+        if a.ring or a.eternal or a.left.gone or a.right.gone or p.mastery>=100 then
             p.quiet=false
         elseif not p.active and not n.FightBody.IsFighting then
             p.mastery=math.min(100,p.mastery+100*dt/(60*(DAY_SECOND or 600)))
@@ -223,5 +230,7 @@ function E:Shortcut(id,n,p)
     if not p.active then return self:Say(n,"Сначала открой глаза через Shift + O.") end
     if id=="NR_Armor" then return duel():Armor(n,p) end
     local key=({NR_Left="left",NR_Right="right",NR_Both="both",NR_Legacy="legacy"})[id]
+    if a.ring and key=="both" then return GameMain:GetMod("NR_Ring"):Combo(n,p) end
+    if a.ring and key==a.ring then return GameMain:GetMod("NR_PathBook"):Key("NR_PathMenu") end
     if key then duel():Cast(n,p,key) end
 end

@@ -9,10 +9,11 @@ local function status(b)
     if b.hp<=0 then return "Разрушено" end
     return (b.on and "В строю" or "Отключено").." · "..b.hp.."%"
 end
-local function summary(t)
+local function factor(p) return GameMain:GetMod("NR_Rinne"):Factor(p.rinne) end
+local function summary(t,p)
     local O=outer()
     local count,total=O:Count(t)
-    return mode(t).."   /   В строю "..count.." из "..total.."   /   "..O.cost[count].." ци/с"
+    return mode(t).."   /   В строю "..count.." из "..total.."   /   "..(O.cost[count]*factor(p)).." ци/с"
 end
 local function name(b) return b.name.." · №"..b.id.." · ступень "..b.level end
 local function short(text,limit)
@@ -35,7 +36,7 @@ function UI:Sources(n,p,k,first)
     for i=first,math.min(first+3,#sources) do
         local b=sources[i]
         items[#items+1]={name(b),function(v)
-            menu(v,p,"Создать связь · "..O.roles[k].name,name(b).."\nПрочность "..b.hp.."% · 400 ци · +6,08% нагрузки."..
+            menu(v,p,"Создать связь · "..O.roles[k].name,name(b).."\nПрочность "..b.hp.."% · "..(400*factor(p)).." ци · +"..(p.rinne.implant and "12,16" or "6,08").."% нагрузки."..
                 "\nЭто проекция. Останки в мире сохранятся. Один источник доступен только одному носителю.",{
                 {"Отмена"},{"Привязать",function(a) reply(O:Bind(a,p,k,b)) end}})
         end}
@@ -45,7 +46,7 @@ function UI:Sources(n,p,k,first)
     menu(n,p,"Выбор тела · "..O.roles[k].name,"Ступень погибшего определяет силу тела. Привязка доступна вне боя.",items)
 end
 function UI:Repair(n,p,k,b)
-    menu(n,p,"Путь Нараки",name(b).."\nПрочность "..b.hp.."% → 100% · 300 ци · откат Нараки 15 с."..
+    menu(n,p,"Путь Нараки",name(b).."\nПрочность "..b.hp.."% → 100% · "..(300*factor(p)).." ци · откат Нараки 15 с."..
         "\nТело должно быть отключено. Лечение доступно вне боя.",{
         {"Отмена"},{"Восстановить",function(v) reply(outer():Repair(v,p,k,b)) end}})
 end
@@ -76,12 +77,12 @@ function UI:Role(n,p,k)
     if not b.on then
         if b.hp<100 then items[#items+1]={"Починить",function(v) self:Repair(v,p,k,b) end} end
         items[#items+1]={"Разорвать связь",function(v)
-            menu(v,p,"Освободить путь",name(b).."\nТело вернётся в список с текущей прочностью. Для новой привязки нужно 400 ци.",{
+            menu(v,p,"Освободить путь",name(b).."\nТело вернётся в список с текущей прочностью. Для новой привязки нужно "..(400*factor(p)).." ци.",{
                 {"Отмена"},{"Освободить",function(a) reply(O:Release(a,p,k,b)) end}})
         end}
     end
     items[#items+1]={"Назад",function(v) self:Roles(v,p) end}
-    menu(n,p,role.name,name(b).."\n"..status(b).."\n"..role.desc.." · интервал "..role.period.." с\n"..summary(t),items)
+    menu(n,p,role.name,name(b).."\n"..status(b).."\n"..role.desc.." · интервал "..role.period.." с\n"..summary(t,p),items)
 end
 function UI:Roles(n,p)
     local O=outer()
@@ -92,14 +93,14 @@ function UI:Roles(n,p)
         items[#items+1]={O.roles[k].name.." · "..status(t.slots[k]),function(v) self:Role(v,p,k) end}
     end
     items[#items+1]={"Назад",function(v) self:Open(v,p) end}
-    menu(n,p,"Шесть тел",summary(t).."\nВыбери свободный путь для привязки или занятый для управления.",items)
+    menu(n,p,"Шесть тел",summary(t,p).."\nВыбери свободный путь для привязки или занятый для управления.",items)
 end
 function UI:Open(n,p)
     if p.rinne.stage<5 then return info("Для управления телами нужна V стадия Риннегана.") end
     local t=outer():State(p)
     local count=outer():Count(t)
-    menu(n,p,"Внешний путь · шесть тел",summary(t).."\n\nСвязь стоит 400 ци вне боя. Управление расходует ци даже в покое."..
-        "\n1–6 тел · 10 / 25 / 45 / 70 / 100 / 140 ци в секунду сверх стоимости глаз."..
+    menu(n,p,"Внешний путь · шесть тел",summary(t,p).."\n\nСвязь стоит "..(400*factor(p)).." ци вне боя. Управление расходует ци даже в покое."..
+        "\n1–6 тел · "..(p.rinne.implant and "30 / 75 / 135 / 210 / 300 / 420" or "10 / 25 / 45 / 70 / 100 / 140").." ци в секунду сверх стоимости глаз."..
         "\nCtrl + Q · карта. Ctrl + X · общий приказ.",{
         {"Назначить тела",function(v) self:Roles(v,p) end},
         {count>0 and "Отключить все" or "Включить исправные",function(v) self:Toggle(v,p) end},
@@ -119,7 +120,7 @@ function UI:Layout(n,p,paint)
     rect(0,0,5,80,"BE9CFF")
     label(22,12,370,13,gold,"ВНЕШНИЙ ПУТЬ   /   СТАДИЯ "..p.rinne.stage)
     label(21,33,320,26,fg,"Шесть тел")
-    label(365,15,470,16,fg,summary(t))
+    label(365,15,470,16,fg,summary(t,p))
     label(365,43,470,14,dim,"Запас "..math.floor(n.LingV).." ци   ·   нагрузка "..math.floor(p.rinne.load).."%")
     for i,k in ipairs(O.order) do
         local b,d=t.slots[k],O.roles[k]
@@ -147,7 +148,7 @@ end
 function UI:Card(n,p)
     if not GameMain:GetMod("NR_Art"):Panel("links",854,548,function(paint) self:Layout(n,p,paint) end) then
         local O,t=outer(),outer():State(p)
-        local lines={summary(t)}
+        local lines={summary(t,p)}
         for _,k in ipairs(O.order) do
             local b=t.slots[k]
             lines[#lines+1]=O.roles[k].name.." · "..(b and name(b).." · " or "")..status(b)

@@ -23,7 +23,7 @@ function R:State(p)
     end
     return p.rinne
 end
-function R:Owner(n,p)
+function R:Native(n,p)
     local a=p and p.iris
     return a and a.eternal and not a.borrowed and p.path
         and iris():Sees(a.left) and iris():Sees(a.right)
@@ -31,9 +31,24 @@ function R:Owner(n,p)
         and n.LuaHelper:CheckFeature("NR_Eye_Mangekyo")
         and n.LuaHelper:CheckFeature("NR_Blood_Uchiha")
 end
+function R:Owner(n,p)
+    local r=p and p.rinne
+    local a=p and p.iris
+    if r and r.implant then
+        return r.stage>0 and a and a.ring and a.borrowed and not a[a.ring] and r.personal and r.personal.owner==r.implant
+    end
+    if r and r.donated then
+        local eye=a and a[r.donated=="left" and "right" or "left"]
+        return a and a.eternal and not a.borrowed and iris():Sees(eye) and eye.owner==n.ID
+            and n.LuaHelper:CheckFeature("NR_Eye_Mangekyo") and n.LuaHelper:CheckFeature("NR_Blood_Uchiha")
+    end
+    return self:Native(n,p)
+end
+function R:Factor(r) return r and r.implant and 3 or 1 end
+function R:Load(r,value) return value*(1-0.06*(r.stage-1))*(r.implant and 2 or 1) end
 function R:Gate(n,p,path)
     if not self.days[path] then return "Выбери путь." end
-    if not self:Owner(n,p) then return "Нужен собственный Вечный Мангекё." end
+    if not self:Native(n,p) then return "Нужен собственный Вечный Мангекё." end
     local r=p.rinne
     if r and r.stage>0 then return "Риннеган уже пробуждён." end
     if r and r.recovery>0 then return "Восстановление · "..math.ceil(r.recovery/day()).." дн." end
@@ -126,19 +141,23 @@ function R:Mode(p)
 end
 function R:Active(p) return p.active and self:Mode(p) end
 function R:Cost(r)
-    return self.levels[r.stage].qi*(r.load>=40 and 1.15 or 1)
+    return self:Factor(r)*self.levels[r.stage].qi*(r.load>=40 and 1.15 or 1)
 end
 function R:Switch(n,p)
     local r=p.rinne
     if not r or r.stage<1 or not self:Owner(n,p) then return nil,"Сначала пробуди Риннеган через Ctrl + M." end
     if r.lock>0 then return nil,"Риннеган закрыт ещё "..math.ceil(r.lock).." с." end
+    if r.implant and not (r.tomoe or (r.other and iris():Sees(p.iris[r.other]))) then
+        r.selected=true
+        return nil,"Риннеган · Shift + O управляет повязкой. Второго режима нет."
+    end
     if p.active and not r.selected and n.LingV<self:Cost(r) then return nil,"Недостаточно ци для Риннегана." end
     r.selected=not r.selected
     if p.active then
         main():SetGaze(n,p,true)
         if p.active then GameMain:GetMod("NR_Art"):Flash(n,r.selected and "rinne" or "awake",1) end
     end
-    return true,(r.selected and "Риннеган" or "Вечный Мангекё")..(p.active and " · активен." or " · глаза закрыты.")
+    return true,(r.selected and "Риннеган" or r.partner or "Вечный Мангекё")..(p.active and " · активен." or " · глаза закрыты.")
 end
 function R:Sync(n,p)
     local r=p.rinne
@@ -170,14 +189,14 @@ function R:Strain(n,p,gain,load)
     if not self:Active(p) then return end
     local r=p.rinne
     local old=r.load
-    r.load=math.min(100,r.load+load*(1-0.06*(r.stage-1)))
+    r.load=math.min(100,r.load+self:Load(r,load))
     local nearest=math.floor(r.load+0.5)
     if math.abs(nearest-r.load)<1e-8 then r.load=nearest end
     mastery(n,p,r,gain)
     if r.load>=100-1e-8 then
         r.load,r.lock,r.selected=100,day(),false
         main():SetGaze(n,p,false)
-        say(n,"Перегрузка. Риннеган закрыт на сутки. Вечный Мангекё доступен.")
+        say(n,r.implant and "Перегрузка. Повязка наложена на сутки." or "Перегрузка. Риннеган закрыт на сутки. Вечный Мангекё доступен.")
     elseif old<80 and r.load>=80 then
         self:Sync(n,p)
         say(n,"Перенапряжение · сила заклинаний и состояние разума снижены.")
@@ -193,6 +212,7 @@ function R:Upkeep(n,p,dt)
         local price=self:Cost(r)
         if n.LingV<price then
             main():SetGaze(n,p,false)
+            if r.implant then return GameMain:GetMod("NR_Ring"):Exhaust(n,p) end
             return say(n,"Недостаточно ци. Риннеган отключён.")
         end
         main():Spend(n,price)
@@ -231,7 +251,8 @@ function R:Step(n,p,dt)
     end
     if r.lock>0 then
         r.lock=math.max(0,r.lock-dt)
-        if r.lock==0 then say(n,"Риннеган восстановлен. Ctrl + O · сменить режим.") end
+        if r.lock==0 and r.implant then r.selected=true say(n,"Риннеган восстановлен. Shift + O · снять повязку.")
+        elseif r.lock==0 then say(n,"Риннеган восстановлен. Ctrl + O · сменить режим.") end
     end
     if self:Active(p) and r.load>=60 and p.lastQi and n.LingV>p.lastQi then
         -- Only net gains observed between ticks count. Never reduce stored qi.

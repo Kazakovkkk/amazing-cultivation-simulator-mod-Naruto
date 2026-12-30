@@ -18,6 +18,7 @@ dofile('NarutoUniverse/Scripts/NR_Gravity.lua')
 dofile('NarutoUniverse/Scripts/NR_Paths.lua')
 dofile('NarutoUniverse/Scripts/NR_Souls.lua')
 dofile('NarutoUniverse/Scripts/NR_PathBook.lua')
+dofile('NarutoUniverse/Scripts/NR_Ring.lua')
 dofile('NarutoUniverse/Scripts/NR_Personal.lua')
 dofile('NarutoUniverse/Scripts/NR_PersonalBook.lua')
 dofile('NarutoUniverse/Scripts/NR_PersonalFX.lua')
@@ -78,6 +79,19 @@ for level=1,5 do
 end
 add('</svg>')
 if arg[1] then local f=assert(io.open(arg[1],"w")) f:write(table.concat(out,"\n")) f:close() end
+
+do
+    local mixed={iris={left=a.left,ring="right",color=3,weapon=1,xp=0,armorCD=0,borrowed=true,
+        history="Правый Риннеган от Хару · личная техника откроется на III стадии"},
+        mastery=32,active=true,rinne={stage=1,selected=true,lock=0,implant=8,origin="Хару",partner="Мангекё"}}
+    out={}
+    add('<svg xmlns="http://www.w3.org/2000/svg" width="1472" height="1132" viewBox="0 0 736 566" font-family="DejaVu Sans">')
+    A:Layout(n,mixed,primitive)
+    add('</svg>')
+    local card=table.concat(out,"\n")
+    assert(card:find("Хару") and card:find("Риннеган") and card:find("Мангекё") and card:find("×3"))
+    if arg[11] then local f=assert(io.open(arg[11],"w")) f:write(card) f:close() end
+end
 
 -- Check lifecycle through small substitutes for the rendering objects.
 local destroyed,created,lines,children=0,0,0,0

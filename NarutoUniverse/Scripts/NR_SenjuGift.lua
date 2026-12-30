@@ -39,7 +39,7 @@ function G:Stored()
 end
 function G:Check(n,p,job)
     local m,r=main(),p.rinne
-    if not free(n) or p.active or not rinne():Owner(n,p) then return nil,"Нужен собственный Вечный Мангекё. Закрой глаза вне боя." end
+    if not free(n) or p.active or not rinne():Native(n,p) then return nil,"Нужен собственный Вечный Мангекё. Закрой глаза вне боя." end
     if r.stage>0 or r.trial or r.graft or r.recovery>0 then return nil,"Сейчас операция недоступна." end
     if m.clinic then return nil,"Сначала заверши решение о передаче глаз." end
     local doctor=find(m.doctor)

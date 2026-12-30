@@ -125,12 +125,13 @@ function O:Bind(n,p,k,b)
     local t=self:State(p)
     if not self.roles[k] or t.slots[k] or main().remains[tostring(b.id)]~=b or linked(b.id)
         or returned(b.id) or b.id==n.ID then return nil,"Источник или путь уже недоступен." end
-    if n.LingV<400 or p.rinne.load+rinneLoad(p,8)>=100 then return nil,"Проверь нагрузку и запас ци." end
+    local price=400*rinne():Factor(p.rinne)
+    if n.LingV<price or p.rinne.load+rinneLoad(p,8)>=100 then return nil,"Проверь нагрузку и запас ци." end
     main().remains[tostring(b.id)]=nil
     t.slots[k]=b
     b.on=false
     b.delay=math.max(b.delay or 0,self.roles[k].period)
-    main():Spend(n,400)
+    main():Spend(n,price)
     rinne():Strain(n,p,0,8)
     effect(n,"rinne")
     return true,b.name.." · "..self.roles[k].name.." · связь создана, управление выключено."
@@ -171,7 +172,7 @@ function O:Toggle(n,p,k)
     local why=gate(n,p,false)
     if why then return nil,why end
     if ready==0 then return nil,"Нет исправных тел. Открой Ctrl + Z." end
-    local price=self.cost[k and count+1 or ready]
+    local price=self.cost[k and count+1 or ready]*rinne():Factor(p.rinne)
     if n.LingV<price+rinne():Cost(p.rinne) then return nil,"Не хватает ци на секунду управления." end
     for role,body in pairs(t.slots) do
         if (not k or role==k) and body.hp>0 and returned(body.id) then
@@ -196,8 +197,9 @@ function O:Repair(n,p,k,b)
         return nil,"Нужно отключённое повреждённое тело."
     end
     if (s.cd.naraka or 0)>0 then return nil,"Нарака · откат "..math.ceil(s.cd.naraka).." с" end
-    if n.LingV<300 or p.rinne.load+rinneLoad(p,12)>=100 then return nil,"Проверь нагрузку и запас ци." end
-    main():Spend(n,300)
+    local price=300*rinne():Factor(p.rinne)
+    if n.LingV<price or p.rinne.load+rinneLoad(p,12)>=100 then return nil,"Проверь нагрузку и запас ци." end
+    main():Spend(n,price)
     s.cd.naraka=15
     s.naraka=math.min(100,s.naraka+4)
     b.hp=100
@@ -286,7 +288,7 @@ function O:Tick(n,p,s)
     count=self:Count(t)
     if t.dirty or count==0 then self:Sync(n,t) t.dirty=nil end
     if count==0 then return end
-    local price=self.cost[count]
+    local price=self.cost[count]*rinne():Factor(p.rinne)
     if n.LingV<price then
         self:Stop(n,t)
         return iris():Say(n,"Слишком мало ци. Управление телами приостановлено.")

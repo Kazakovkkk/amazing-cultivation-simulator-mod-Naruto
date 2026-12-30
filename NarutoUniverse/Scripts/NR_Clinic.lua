@@ -86,9 +86,13 @@ local function donorReady(n,p)
 end
 function C:Offer(target)
     local m=main()
+    m.ringRequest=nil
     local donor=find(m.focus)
     local p=record(m.focus)
     if p and donor then iris():Ensure(donor,p) end
+    if donor and target and p and p.rinne and p.rinne.stage>0 then
+        return GameMain:GetMod("NR_Ring"):Offer(donor,p,target)
+    end
     if not donorReady(donor,p) or not free(target) or donor.ID==target.ID then
         return say(target,"Выбери через Shift + I донора с собственным Мангекё. Выключи глаза. Выбери другого ученика вне боя.")
     end
@@ -134,6 +138,13 @@ local function determine(job,n)
     if to then iris():Ensure(n,to) end
     local a=to and to.iris
     if not free(n) or (to and to.active) then return nil,"Получателю нужно выйти из боя и закрыть глаза." end
+    if a and a.ring then
+        local r=to.rinne
+        if not job.ancestor and not job.dead and job.side~="both" and job.side~=a.ring
+            and not a[job.side] and not r.tomoe and r.partner=="Обычный глаз"
+            and available(transferSource(job),job.side) then return "graft" end
+        return nil,"Риннеган уже пересажен. Мангекё можно добавить только на свободную обычную сторону."
+    end
     if a and (a.eternal or a.heir or (a.attempt or 0)>0) then
         return nil,"Вечный глаз, действующее завещание или восстановление исключают операцию."
     end
@@ -165,6 +176,7 @@ local function doctorReady(job)
     local doctor=find(m.doctor)
     return m.salve>=1 and free(doctor) and doctor.ID~=job.from and doctor.ID~=job.to and skill(doctor)>=6
 end
+function C:Ready(job) return doctorReady(job) end
 local sides={left="левый",right="правый",both="оба"}
 local function prepare(job)
     local n=find(job.to)
@@ -237,6 +249,9 @@ local function operate(n,job)
         a.right.pattern=(a.right.pattern+(src.right or inherited).pattern+6)%24+1
         E:History(a,"Вечная форма · "..sourceName)
     else
+        if a.ring then
+            p.rinne.partner,p.rinne.other="Мангекё",job.side
+        end
         a.borrowed=true
         a.outsider=not blood(n)
         E:History(a,sides[job.side].." · от "..sourceName)

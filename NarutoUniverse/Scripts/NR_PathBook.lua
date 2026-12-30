@@ -56,7 +56,7 @@ local function costs(r,d)
     local P=paths()
     local reach=d.range and ("   /   радиус "..d.range) or "   /   на себя"
     if d.upkeep then
-        return P:Cost(P:State(r),d).." ци + "..d.upkeep.." ци/с · "..d.duration.." с · откат "..d.cd.." с"
+        return P:Cost(P:State(r),d).." ци + "..(d.upkeep*P:State(r).factor).." ци/с · "..d.duration.." с · откат "..d.cd.." с"
     end
     return P:Cost(P:State(r),d).." ци   /   "..d.cd.." с   /   +"..string.format("%.1f",P:Load(r,d)).."%"..reach
 end

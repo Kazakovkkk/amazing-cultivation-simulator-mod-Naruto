@@ -18,7 +18,7 @@ local function detail(id,r)
 end
 local function price(p,e)
     local G=gifts()
-    return G:Price(e).." ци   /   "..G.skills[e.id].cd.." с   /   +"..string.format("%.1f",G:Load(p,e)).."% нагрузки"
+    return G:Price(e,p.rinne).." ци   /   "..G.skills[e.id].cd.." с   /   +"..string.format("%.1f",G:Load(p,e)).."% нагрузки"
 end
 local function state(n,p)
     local g=gifts():Ensure(n,p)
