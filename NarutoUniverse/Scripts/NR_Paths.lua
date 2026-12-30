@@ -1,0 +1,220 @@
+-- Persist only cooldowns, mastery, countdowns and plain coordinates.
+local P=GameMain:NewMod("NR_Paths")
+local function duel() return GameMain:GetMod("NR_Duel") end
+local function rinne() return GameMain:GetMod("NR_Rinne") end
+local function iris() return GameMain:GetMod("NR_Iris") end
+local function art() return GameMain:GetMod("NR_Art") end
+local function gravity() return GameMain:GetMod("NR_Gravity") end
+P.order={"push","pull","orb","great","arms","salvo","cannon","body"}
+P.names={deva="Дэва",asura="Асура"}
+-- hit is per pulse. level is the Rinnegan stage, need is mastery in this path.
+P.skills={
+    push={path="deva",name="Шинра Тенсей",level=1,need=0,qi=240,cd=22,load=10,xp=6,
+        range=14,limit=4,hit=1.15,shift=4,text="Оттолкнуть до 4 врагов на 4 клетки"},
+    pull={path="deva",name="Баншо Тенин",level=1,need=0,qi=180,cd=18,load=8,xp=6,
+        range=28,limit=1,hit=0.9,shift=6,text="Притянуть противника на 6 клеток"},
+    orb={path="deva",name="Чибаку Тенсей",level=2,need=25,qi=460,cd=78,load=24,xp=10,
+        range=26,limit=4,hit=0.32,radius=8,pulses=7,text="Сфера · 7 ударов по области за 7 с"},
+    great={path="deva",name="Великий Шинра Тенсей",level=4,need=65,qi=950,cd=180,load=45,xp=14,
+        range=32,limit=8,hit=2.8,shift=8,text="Большая волна · 8 врагов, 8 клеток"},
+    arms={path="asura",name="Механические руки",level=2,need=0,qi=200,cd=36,load=10,xp=6,
+        range=10,limit=1,hit=0.48,pulses=5,text="Ближний удар каждые 3 с · 5 раз"},
+    salvo={path="asura",name="Ракетный залп",level=2,need=0,qi=260,cd=32,load=12,xp=7,
+        range=26,limit=3,hit=0.48,pulses=3,text="Три залпа · до 3 целей в каждом"},
+    cannon={path="asura",name="Энергетическая пушка",level=3,need=30,qi=400,cd=60,load=20,xp=10,
+        range=36,limit=3,hit=2.45,text="Луч по линии · до 3 противников"},
+    body={path="asura",name="Механическое тело",level=2,need=15,qi=320,cd=72,load=16,xp=8,
+        duration=15,text="Щит +25%, скорость +10% на 15 с"}
+}
+function P:State(r)
+    if not r.paths then r.paths={cd={},deva=0,asura=0} end
+    return r.paths
+end
+function P:Cost(s,def)
+    return math.ceil(def.qi*(1-s[def.path]/1000)-0.000001)
+end
+function P:Load(r,def)
+    return def.load*(1-0.06*(r.stage-1))
+end
+function P:Blocked(n,p,id)
+    local r,def=p.rinne,self.skills[id]
+    if not def or not r or r.stage<1 then return "Нужен Риннеган" end
+    local s=self:State(r)
+    if r.stage<def.level then return "Стадия "..def.level end
+    if s[def.path]<def.need then return "Освоить "..def.need.."%" end
+    local remaining=math.max(s.cd[id] or 0,s.cd[def.path] or 0)
+    if remaining>0 then return "Откат "..math.ceil(remaining).." с" end
+    if r.lock>0 then return "Перегрузка" end
+    if not rinne():Mode(p) then return "Ctrl + O" end
+    if not p.active then return "Shift + O" end
+    if n.LingV<self:Cost(s,def) then return "Мало ци" end
+    if not n.FightBody.IsFighting then return "Только в бою" end
+    if id=="body" and r.load+self:Load(r,def)>=100-1e-8 then return "Перегрузка" end
+end
+local function point(pos) return {x=pos.x,y=pos.y,z=pos.z} end
+local function flash(n,id,start,finish)
+    local A=art()
+    pcall(A.Flash,A,n,id,1,start,finish)
+end
+local function control(v,key)
+    if not duel().Hostile(v) or duel().Protected(v) then return false end
+    local ok,result=pcall(function() return v.LuaHelper:AddModifier(key) end)
+    return ok and result~=nil and result~=false
+end
+local function field(n,zone,def)
+    local D=duel()
+    local count=0
+    local targets=D.Targets({ViewPos=zone.center},{},def.radius)
+    for _,v in ipairs(targets) do
+        if D:PathHit(v,zone.power,def.name) then
+            count=count+1
+            if D.Hostile(v) and not D.Protected(v) then
+                gravity():Move(v,zone.key,1,true,1)
+                control(v,"NR_GravityWell")
+            end
+            if count>=def.limit then break end
+        end
+    end
+    flash(n,"orb",zone.center)
+    return count
+end
+local function wave(n,id,def,targets,power)
+    local D=duel()
+    local count,moved,slowed=0,0,0
+    local pull=id=="pull"
+    local origin=point(n.ViewPos)
+    for _,v in ipairs(targets) do
+        if (not pull or not D.Protected(v)) and D:PathHit(v,power,def.name) then
+            count=count+1
+            if D.Hostile(v) and not D.Protected(v) then
+                if gravity():Move(v,n.Key,def.shift,pull,2) then
+                    moved=moved+1
+                elseif control(v,"NR_GravityDrag") then slowed=slowed+1 end
+            end
+            if count>=def.limit then break end
+        end
+    end
+    if count==0 then return nil,pull and "Нет доступной для притяжения цели." or "Удар не прошёл." end
+    flash(n,id,origin)
+    local detail=moved>0 and (" · перемещено "..moved) or ""
+    if slowed>0 then detail=detail.." · замедление "..slowed end
+    return count,detail
+end
+local function cannon(n,def,targets,power)
+    local D,a=duel(),point(n.ViewPos)
+    local b=point(targets[1].ViewPos)
+    local dx,dy,dz=b.x-a.x,b.y-a.y,b.z-a.z
+    local length=math.sqrt(dx*dx+dy*dy+dz*dz)
+    if length<0.001 then return nil,"Слишком близко для выстрела." end
+    dx,dy,dz=dx/length,dy/length,dz/length
+    local count=0
+    for _,v in ipairs(targets) do
+        local pos=v.ViewPos
+        local x,y,z=pos.x-a.x,pos.y-a.y,pos.z-a.z
+        local dot=x*dx+y*dy+z*dz
+        local offset2=x*x+y*y+z*z-dot*dot
+        if dot>0 and offset2<=1.5^2 and D:PathHit(v,power*(count==0 and 1 or 0.5),def.name) then
+            count=count+1
+            if count>=def.limit then break end
+        end
+    end
+    if count>0 then
+        flash(n,"cannon",a,{x=a.x+dx*def.range,y=a.y+dy*def.range,z=a.z+dz*def.range})
+    end
+    return count
+end
+local function burst(n,p,id,def,power,targets)
+    local D,count=duel(),0
+    for _,v in ipairs(targets or D.Targets(n,p,def.range)) do
+        local pos=point(v.ViewPos)
+        if D:PathHit(v,power,def.name) then
+            count=count+1
+            if id=="salvo" then flash(n,id,point(n.ViewPos),pos) else flash(n,id) end
+            if count>=def.limit then break end
+        end
+    end
+    return count
+end
+local function begin(n,p,s,id,def)
+    if id=="body" then
+        iris():Feature(n,"NR_MechBody",true)
+        if not n.LuaHelper:CheckFeature("NR_MechBody") then return nil,"Усиление недоступно." end
+        s.body=def.duration
+        flash(n,id)
+        return 1
+    end
+    local targets=duel().Targets(n,p,def.range)
+    if not targets[1] then return nil,"Нет сражающихся врагов в радиусе "..def.range.."." end
+    local power=duel():PathPower(n)*def.hit
+    if def.shift then return wave(n,id,def,targets,power) end
+    if id=="cannon" then return cannon(n,def,targets,power) end
+    local state={left=def.pulses-1,power=power,delay=id=="arms" and 3 or 1}
+    local count
+    if id=="orb" then
+        state.center=point(targets[1].ViewPos)
+        state.key=targets[1].Key
+        count=field(n,state,def)
+    else
+        count=burst(n,p,id,def,power,targets)
+    end
+    if count>0 then s[id]=state end
+    return count
+end
+function P:Cast(n,p,id)
+    local R=rinne()
+    if not R:Owner(n,p) or not GameMain:GetMod("NR_Elements"):Eligible(n) then return end
+    local why=self:Blocked(n,p,id)
+    if why then return iris():Say(n,why) end
+    local r,def=p.rinne,self.skills[id]
+    local s=self:State(r)
+    local price=self:Cost(s,def)
+    local count,detail=begin(n,p,s,id,def)
+    if not count or count<1 then return iris():Say(n,detail or "Приём не подействовал. Ци не списана.") end
+    n:AddLing(-price)
+    s.cd[id]=def.cd
+    s.cd[def.path]=id=="great" and 20 or def.path=="deva" and 5 or 3
+    s[def.path]=math.min(100,s[def.path]+def.xp)
+    iris():Say(n,def.name.." · целей "..count.." · −"..price.." ци"..(detail or ""))
+    R:Strain(n,p,def.xp,def.load)
+    return true
+end
+function P:Stop(n,s)
+    s.arms,s.body,s.orb,s.salvo=nil,nil,nil,nil
+    if n then iris():Feature(n,"NR_MechBody",false) end
+end
+function P:Sync(n,p)
+    local s=p.rinne and p.rinne.paths
+    if not s then return end
+    if not rinne():Active(p) or not n.FightBody.IsFighting then return self:Stop(n,s) end
+    iris():Feature(n,"NR_MechBody",(s.body or 0)>0)
+end
+function P:Step(n,p,dt)
+    local s=p.rinne.paths
+    if not s then return end
+    for id,t in pairs(s.cd) do s.cd[id]=math.max(0,t-dt) end
+    if not (s.body or s.orb or s.salvo or s.arms) then return end
+    if not rinne():Active(p) or not n.FightBody.IsFighting then return self:Stop(n,s) end
+    if s.body then
+        local span=math.min(s.body,dt)
+        local recovered=math.min(5*span,math.max(0,(n.MaxLing or n.LingV)-n.LingV))
+        if recovered>0 then n:AddLing(recovered) end
+        s.body=s.body-span
+        if s.body<=0 then
+            s.body=nil
+            iris():Feature(n,"NR_MechBody",false)
+        elseif math.floor((s.body+span)/3)~=math.floor(s.body/3) then flash(n,"body") end
+    end
+    for _,id in ipairs({"orb","salvo","arms"}) do
+        local action=s[id]
+        if action then
+            action.delay=action.delay-dt
+            while action.delay<=0 and action.left>0 do
+                action.left=action.left-1
+                action.delay=action.delay+(id=="arms" and 3 or 1)
+                if id=="orb" then field(n,action,self.skills[id])
+                else burst(n,p,id,self.skills[id],action.power) end
+            end
+            if action.left==0 then s[id]=nil end
+        end
+    end
+end

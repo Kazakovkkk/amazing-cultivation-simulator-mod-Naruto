@@ -14,6 +14,9 @@ dofile('NarutoUniverse/Scripts/NR_Elements.lua')
 dofile('NarutoUniverse/Scripts/NR_ElementBook.lua')
 dofile('NarutoUniverse/Scripts/NR_Rinne.lua')
 dofile('NarutoUniverse/Scripts/NR_RinneBook.lua')
+dofile('NarutoUniverse/Scripts/NR_Gravity.lua')
+dofile('NarutoUniverse/Scripts/NR_Paths.lua')
+dofile('NarutoUniverse/Scripts/NR_PathBook.lua')
 local E,A=mods.NR_Iris,mods.NR_Art
 local out={}
 local function add(line) out[#out+1]=line end
@@ -155,6 +158,19 @@ add('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1044" viewBox=
 rb:Layout(n,p,primitive)
 add("</svg>")
 if arg[5] then local f=assert(io.open(arg[5],"w")) f:write(table.concat(out,"\n")) f:close() end
+local pb,paths=mods.NR_PathBook,mods.NR_Paths
+local practice=paths:State(r)
+practice.deva,practice.asura,practice.cd.push=76,42,11
+n.FightBody={IsFighting=true}
+out={}
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1756" height="1248" viewBox="0 0 878 624" font-family="DejaVu Sans">')
+pb:Layout(n,p,primitive)
+add("</svg>")
+if arg[6] then local f=assert(io.open(arg[6],"w")) f:write(table.concat(out,"\n")) f:close() end
+pb:Card(n,p)
+assert(A.panel and A.panelKind=="paths")
+pb:Key("NR_PathCard")
+assert(not A.panel)
 for stage=1,5 do
     r.stage=stage
     rb:Card(n,p)
@@ -188,6 +204,15 @@ A:Flash(n,"rinne",1)
 assert(#A.flashes==16 and not A.disabled)
 A:OnStep(2)
 assert(#A.flashes==0)
+local from,to={x=1,y=4,z=3},{x=13,y=4,z=3}
+for _,kind in ipairs(paths.order) do A:Flash(n,kind,1,from,to) end
+A:OnStep(0.4)
+assert(#A.flashes==8 and not A.disabled)
+local rocket=A.flashes[6].root.transform
+assert(rocket.position.x==7 and rocket.position.y>6 and A.flashes[7].root.transform.localScale.z==1)
+assert(A.flashes[1].root.transform.localScale.x>3 and A.flashes[3].root.transform.position.x==from.x)
+A:OnStep(1)
+assert(#A.flashes==0)
 a.armor=0
 A:OnStep(1)
 A:Cleanup()
@@ -207,5 +232,9 @@ book:Card(n,p)
 assert(not A.panel and box:find("Лёд") and box:find("125%%") and box:find("Земля"))
 rb:Card(n,p)
 assert(not A.panel and box:find("Мирный путь") and box:find("250"))
+r.stage,r.selected=3,true
+pb:Card(n,p)
+assert(not A.panel and box:find("Чибаку Тенсей") and box:find("Механическое тело"))
+print("Paths panel, fallback, eight spell effects, missile trajectory and cleanup passed")
 print("Rinnegan panel, both eye modes, fallback and ring FX passed")
 print("Layout, all five silhouettes, scene updates and cleanup passed")

@@ -147,6 +147,9 @@ function UI:Open(n,p)
             items[#items+1]={prefix..R.labels[path],function(v) self:Route(v,p,path) end}
         end
     end
+    if r.stage>0 then
+        items[#items+1]={"Боевые пути · Ctrl + T",function() GameMain:GetMod("NR_PathBook"):Key("NR_PathMenu") end}
+    end
     items[#items+1]={"Карта пробуждения",function(v) self:Card(v,p) end}
     items[#items+1]={"Закрыть"}
     menu(n,p,"Путь Риннегана",self:Report(n,p),items)

@@ -107,6 +107,7 @@ local function restore(id, data)
     local s=p.elements
     if s then s.xp,s.cd,s.known=s.xp or {},s.cd or {},s.known or {} end
     if p.rinne then p.rinne.days=p.rinne.days or {} end
+    if p.rinne and p.rinne.paths then p.rinne.paths.cd=p.rinne.paths.cd or {} end
     mod.people[id]=p
     return p
 end
@@ -123,6 +124,7 @@ function mod:OnLoad(data)
     self.clanRequest=nil
     self.elementRequest=nil
     self.rinneRequest=nil
+    self.pathRequest=nil
     self.senjuGifts=snapshot(data.senjuGifts or {})
     self.clanFounders=snapshot(data.clanFounders or {})
     self.family=snapshot(data.family or {members={},homes={},seconds=0,count=0,focus=1})
@@ -142,7 +144,7 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.0 init")
+    log("0.6.1 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -459,6 +461,12 @@ function mod:OnSetHotKey()
     end
     for _,entry in ipairs({{"Menu","M","Пути и испытание"},{"Switch","O","Сменить режим глаз"},{"Card","P","Карта пробуждения"}}) do
         keys[#keys+1]={ID="NR_Rinne"..entry[1],Name="Риннеган — "..entry[3],Type="Mod",InitialKey1="LeftControl+"..entry[2],InitialKey2=""}
+    end
+    local paths=GameMain:GetMod("NR_Paths")
+    keys[#keys+1]={ID="NR_PathMenu",Name="Риннеган — боевые пути",Type="Mod",InitialKey1="LeftControl+T",InitialKey2=""}
+    keys[#keys+1]={ID="NR_PathCard",Name="Риннеган — карта техник",Type="Mod",InitialKey1="LeftControl+Y",InitialKey2=""}
+    for i,k in ipairs(paths.order) do
+        keys[#keys+1]={ID="NR_Path"..i,Name="Риннеган — "..paths.skills[k].name,Type="Mod",InitialKey1="LeftControl+F"..i,InitialKey2=""}
     end
     return keys
 end
@@ -793,6 +801,7 @@ local function step(p,dt)
     if not valid(n) then
         p.duel,p.defending=nil,nil
         p.lastQi=nil
+        if not n and p.rinne and p.rinne.paths then GameMain:GetMod("NR_Paths"):Stop(nil,p.rinne.paths) end
         if n and p.active then syncGaze(n,p,0) end
         art():EndArmor(p.id)
         return
@@ -832,6 +841,7 @@ local function step(p,dt)
         end
     end
     if k==4 and p.iris then
+        if p.rinne and p.rinne.paths then GameMain:GetMod("NR_Paths"):Step(n,p,dt) end
         if p.counter then duel():Counter(n,p) end
         iris():Update(n,p,dt)
     end
@@ -887,6 +897,13 @@ end
 function mod:OnHotKey(id, state)
     if state~="down" then return end
     if type(id)~="string" then return end
+    self.pathRequest=nil
+    if id:match("^NR_Path") then
+        local ui=GameMain:GetMod("NR_PathBook")
+        local ok,err=pcall(ui.Key,ui,id)
+        if not ok then log("path menu: "..tostring(err)) end
+        return
+    end
     if id:match("^NR_Rinne") then
         local ui=GameMain:GetMod("NR_RinneBook")
         local ok,err=pcall(ui.Key,ui,id)

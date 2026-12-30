@@ -47,8 +47,19 @@ local function strike(v,amount,fire,wood,source)
     if not hostile(v) then return false end
     local element=g_emElementKind or CS.XiaWorld.g_emElementKind
     local kind=fire and element.Huo or wood and element.Mu or element.Jin
-    v:ReduceLingDamage(amount,kind,true,XT(source or (wood and "Живые корни" or "Додзюцу")))
-    return true
+    local result=v:ReduceLingDamage(amount,kind,true,XT(source or (wood and "Живые корни" or "Додзюцу")))
+    return true,result
+end
+-- The two Paths share the same target priority, immunities and damage cap.
+D.Targets,D.Hostile,D.Protected=targets,hostile,protected
+function D:PathPower(n) return power(n,{}) end
+function D:PathHit(v,amount,name)
+    local ok,landed,result=pcall(strike,v,amount,false,false,name)
+    if not ok and not self.pathWarned then
+        self.pathWarned=true
+        print("[NarutoUniverse] path hit "..tostring(landed))
+    end
+    return ok and landed and result~=false
 end
 local function buff(n,key)
     local result=n.LuaHelper:AddModifier(key)

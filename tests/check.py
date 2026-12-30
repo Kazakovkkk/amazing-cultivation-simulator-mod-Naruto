@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 12
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 13
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -40,7 +40,7 @@ for i in range(1, 4):
     assert f'skill="DamageSkill_{i}", manual="FightSkillEsoterica_{i}"' in script
 print('Preview, stages and manual IDs passed')
 
-assert '0.6.0' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
+assert '0.6.1' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
 for key in ('NR_Eye_Mangekyo', 'NR_Gaze_4', 'NR_Grief'):
     assert key in script and defs[key].tag == 'Feature'
 assert len(defs['NR_Gaze_4'].findall('ModifierDef/Properties/li')) == 4
@@ -139,3 +139,15 @@ for suffix in ['Strain','Reject','Wound']:
     key='NR_Rinne'+suffix
     assert key in scripts['NR_Rinne'] and defs[key].findall('ModifierDef/Properties/li')
 print('Rinnegan unlock, three temporary penalties and five passive tiers agree with the menu')
+
+paths=scripts['NR_Paths']
+assert len(re.findall(r'path="deva",name=',paths))==len(re.findall(r'path="asura",name=',paths))==4
+for effect,seconds,slow in [('NR_GravityDrag',4,-0.45),('NR_GravityWell',2,-0.90)]:
+    node=defs[effect]
+    assert effect in paths and node.tag=='Modifier' and node.findtext('MaxStack')=='1'
+    assert int(node.findtext('Duration'))==seconds
+    assert float(node.find("Properties/li[@Name='MoveSpeed']").get('AddP'))==slow
+assert 'NR_MechBody' in paths and defs['NR_MechBody'].tag=='Feature'
+assert {item.get('Name'):float(item.get('AddP')) for item in defs['NR_MechBody'].findall('ModifierDef/Properties/li')}=={
+    'MoveSpeed':0.1,'NpcFight_ShieldConversionRate':0.25}
+print('Eight techniques, two gravity modifiers and the Asura body feature passed')

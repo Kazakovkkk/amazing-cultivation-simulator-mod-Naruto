@@ -1,0 +1,15 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_MechBody" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Механическое тело</DisplayName>
+      <Desc>Путь Асуры усиливает щит на 25%, скорость на 10% и восстанавливает до 5 ци/с. Длительность до 15 секунд в бою с активным Риннеганом.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.25"/>
+          <li Name="MoveSpeed" AddP="0.10"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+  </List>
+</FeatureDefs>

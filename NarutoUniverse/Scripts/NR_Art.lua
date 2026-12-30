@@ -203,10 +203,80 @@ local function arc(radius,y,start,span,segments,depth)
     end
     return points
 end
-function A:Geometry(kind,level,weapon,line)
+function A:Geometry(kind,level,weapon,line,shot)
     if kind~="guard" then
         local count=kind=="fire" and 7 or kind=="illusion" and 5 or 3
-        if kind=="rinne" then
+        if kind=="push" or kind=="great" or kind=="pull" then
+            local incoming=kind=="pull"
+            for i=0,(kind=="great" and 4 or 2) do
+                line(arc(1-0.09*i,0.12+0.32*i,0,2*pi,64),0.065+i*0.02)
+            end
+            for i=1,12 do
+                local a=i*pi/6
+                local function vertex(r,t,h) return {r*cos(t),h,r*sin(t)} end
+                local tip=incoming and 0.53 or 1.1
+                line({vertex(0.82,a-0.09,0.25),vertex(tip,a,0.62),vertex(0.82,a+0.09,0.25)},0.068)
+            end
+        elseif kind=="orb" then
+            line(arc(8,0.12,0,2*pi,64),0.06)
+            for j=1,5 do
+                local loop=arc(1.48,0,0,2*pi,44)
+                for _,v in ipairs(loop) do
+                    local c,s=cos(j*pi/5),sin(j*pi/5)
+                    v[1],v[2],v[3]=v[1]*c,3+v[3],v[1]*s
+                end
+                line(loop,0.10)
+            end
+            for i=1,6 do
+                local path={}
+                for j=0,30 do
+                    local a=i*pi/3+j*0.07
+                    local radius=6-0.16*j
+                    path[#path+1]={radius*cos(a),0.14+j*0.09,radius*sin(a)}
+                end
+                line(path,0.048)
+            end
+        elseif kind=="arms" then
+            for _,side in ipairs({-1,1}) do
+                for j=0,2 do
+                    local h,z=0.8+j*0.58,j*0.55-0.65
+                    local elbow={side*1.25,h+0.36,z}
+                    local hand={side*(2.2-j*0.18),h,z-0.72}
+                    line({{0,1.3,0},elbow,hand},0.16)
+                    for i=-1,1 do
+                        line({hand,{hand[1]+side*0.32,h+i*0.19,z-0.98},
+                            {hand[1]+side*0.22,h+i*0.13,z-1.28}},0.085)
+                    end
+                end
+            end
+        elseif kind=="body" then
+            for j=0,4 do line(arc(1.1-0.12*math.abs(j-2),0.18+j*0.56,0,2*pi,8),0.078) end
+            for j=1,8 do
+                local a=j*pi/4
+                line({{0.86*cos(a),0.18,0.86*sin(a)},{1.1*cos(a),1.3,1.1*sin(a)},
+                    {0.86*cos(a),2.42,0.86*sin(a)}},0.055)
+            end
+        elseif kind=="salvo" then
+            for i=1,3 do
+                local t=i*2*pi/3
+                line({{0,0,0},{0.36*cos(t),0.4,0.36*sin(t)},{0,0.85,0}},0.105)
+            end
+            line(arc(0.35,0.4,0,2*pi,8),0.08)
+        elseif kind=="cannon" then
+            local a,b=shot.start,shot.finish
+            local dx,dy,dz=b.x-a.x,b.y-a.y,b.z-a.z
+            local length=math.max(0.001,math.sqrt(dx*dx+dz*dz))
+            line({{0,1,0},{dx,dy+1,dz}},0.24)
+            for j=0,2 do
+                local path={}
+                for i=0,64 do
+                    local t,angle=i/64,i*pi/8+j*2*pi/3
+                    local offset=0.43*cos(angle)/length
+                    path[#path+1]={dx*t+offset*dz,1+dy*t+0.43*sin(angle),dz*t-offset*dx}
+                end
+                line(path,0.048)
+            end
+        elseif kind=="rinne" then
             for i=1,5 do line(arc(i*0.31,0.12+0.07*i,0,2*pi,48),0.045) end
             for i=1,6 do
                 local a=i*pi/3
@@ -405,7 +475,8 @@ local function create(f,n,hex,form,weapon)
     local shader=U.Shader.Find("Sprites/Default")
     if not shader then error("No shader") end
     f.root=U.GameObject("NR_"..f.kind)
-    f.root.transform.position=n.ViewPos
+    local pos=f.start
+    f.root.transform.position=pos and U.Vector3(pos.x,pos.y,pos.z) or n.ViewPos
     f.material=U.Material(shader)
     local c=color(hex,0.78)
     A:Geometry(f.kind,form,weapon,function(points,thickness)
@@ -420,7 +491,7 @@ local function create(f,n,hex,form,weapon)
         line.endWidth=thickness*0.8
         line.positionCount=#points
         for i,v in ipairs(points) do line:SetPosition(i-1,U.Vector3(v[1],v[2],v[3])) end
-    end)
+    end,f)
 end
 local glow={
     fire="Effect/A/Prefabs/Beams/Impact/FireBeamImpact",
@@ -437,20 +508,27 @@ glow.wind,glow.typhoon,glow.bolt,glow.plasma=glow.mirror,glow.illusion,glow.mirr
 glow.water,glow.ice,glow.storm,glow.steam=glow.drain,glow.drain,glow.mirror,glow.drain
 glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
 glow.rinne=glow.illusion
+glow.push,glow.pull,glow.orb,glow.great=glow.mirror,glow.rift,glow.illusion,glow.rift
+glow.arms,glow.salvo,glow.cannon,glow.body=glow.armor,glow.fire,glow.mirror,glow.ward
 local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awake="FF2838",
+    push="C6ADFF",pull="838BFF",orb="B57AFF",great="EFE4FF",
+    arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
     blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
     sight="B9B2FF",chains="F6B25A",ward="FFD280",grove="56D5AF",roots="96D76A"}
-function A:Flash(n,kind,index)
+function A:Flash(n,kind,index,start,finish)
     local visible,pos=pcall(function() return n.ViewPos end)
     if not visible or not pos then return end
-    pcall(function() WorldLua:PlayEffect(glow[kind],n.ViewPos,1) end)
+    pcall(function()
+        local at=kind=="salvo" and finish or start
+        WorldLua:PlayEffect(glow[kind],at and CS.UnityEngine.Vector3(at.x,at.y,at.z) or pos,1)
+    end)
     if self.disabled or not CS.UnityEngine then return end
     self.flashes=self.flashes or {}
     if #self.flashes>=16 then return end
-    local f={kind=kind,age=0,id=n.ID}
+    local f={kind=kind,age=0,id=n.ID,start=start,finish=finish}
     local ok,err=pcall(create,f,n,tints[kind] or palette[index])
     if not ok then
         destroy(f)
@@ -502,13 +580,28 @@ function A:Animate(dt)
             local s=0.25+1.15*sin(pi*f.age/1.15)
             if f.kind=="drain" then s=1.5-1.25*f.age
             elseif f.kind=="seal" then s=math.min(1,0.3+f.age*2) end
-            f.root.transform.position=n.ViewPos
+            if not f.start then f.root.transform.position=n.ViewPos end
             local sprout=f.kind=="grove" or f.kind=="roots" or f.kind=="timber" or f.kind=="earth" or f.kind=="ice"
             local spin=sprout and 15 or f.kind=="drain" and -240 or 240
             local radius=f.kind=="chains" and 1.8-f.age or sprout and 1 or s
             if f.kind=="typhoon" or f.kind=="wind" then spin=510 end
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
+            local phase=f.age/1.15
+            if f.kind=="push" or f.kind=="great" then
+                radius=0.4+(f.kind=="great" and 31.6 or 13.6)*(1-(1-phase)^2)
+                spin=18
+            elseif f.kind=="pull" then radius=0.5+7*(1-phase)^2 spin=-65
+            elseif f.kind=="orb" then radius=1 s=0.85+0.16*sin(pi*phase) spin=-175
+            elseif f.kind=="arms" then spin=18 radius=0.72+0.5*sin(phase*pi) s=1
+            elseif f.kind=="body" then spin=65 radius=0.9+0.15*sin(phase*pi) s=1
+            elseif f.kind=="cannon" then radius=1 s=1 spin=0
+            elseif f.kind=="salvo" then
+                local a,b=f.start,f.finish
+                local t=math.min(1,f.age/0.8)
+                f.root.transform.position=U.Vector3(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t+0.6+10*t*(1-t),a.z+(b.z-a.z)*t)
+                radius=0.65+math.max(0,f.age-0.8)*3
+            end
             f.root.transform.localEulerAngles=U.Vector3(0,spin*f.age,0)
             f.root.transform.localScale=U.Vector3(radius,sprout and math.min(1,f.age*2) or s,radius)
         end

@@ -1,8 +1,8 @@
 {
   "Name": "NarutoUniverse",
-  "DisplayName": "Naruto Universe — Пробуждение Риннегана 0.6.0",
-  "Desc": "Три пути пробуждения Риннегана и пять стадий. Shift + I — выбор носителя, Ctrl + M — пути, Ctrl + P — карта, Ctrl + O — смена режима, Shift + O — открыть глаза. Shift + U — Учиха, W — другие кланы, F — семья. Ctrl + E — стихии. Для проверки используй копию сохранения.",
+  "DisplayName": "Naruto Universe — Пути Дэвы и Асуры 0.6.1",
+  "Desc": "Восемь приёмов Риннегана. Ctrl + T — боевые пути, Ctrl + Y — карта техник, Ctrl + F1–F8 — применение. Shift + I — ученик, Ctrl + M — пробуждение, Ctrl + O — режим, Shift + O — открыть глаза. Shift + U — Учиха, W — другие кланы, F — семья. Ctrl + E — стихии. Для проверки используй копию сохранения.",
   "GameVersion": 1.0,
-  "Version": 12,
+  "Version": 13,
   "Author": "NarutoUniverse"
 }

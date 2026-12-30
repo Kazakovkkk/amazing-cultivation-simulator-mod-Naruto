@@ -376,4 +376,5 @@ key("RinneSwitch")
 key("Toggle")
 activeOnly(1)
 write("0.6.0 guide commands, ten-second practice, overload save and return from lock passed")
+dofile("tests/paths.lua")(ctx,env)
 end

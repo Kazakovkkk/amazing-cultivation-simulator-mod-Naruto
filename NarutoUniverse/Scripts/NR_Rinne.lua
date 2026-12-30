@@ -149,6 +149,7 @@ function R:Sync(n,p)
     E:Feature(n,"NR_RinneStrain",active and r.load>=80)
     E:Feature(n,"NR_RinneReject",r.recovery>0 and r.outcome=="reject")
     E:Feature(n,"NR_RinneWound",r.recovery>0 and r.outcome=="wound")
+    if r.paths then GameMain:GetMod("NR_Paths"):Sync(n,p) end
 end
 local function mastery(n,p,r,gain)
     r.xp=math.min(R.levels[#R.levels].xp,r.xp+gain)

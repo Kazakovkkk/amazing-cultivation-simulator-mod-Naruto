@@ -1,0 +1,22 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_GravityDrag" Type="Normal">
+      <DisplayName>Гравитационное давление</DisplayName>
+      <Desc>Препятствие погасило импульс. Скорость снижена на 45% на 4 секунды.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>4</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties><li Name="MoveSpeed" AddP="-0.45"/></Properties>
+    </Modifier>
+    <Modifier Name="NR_GravityWell" Type="Normal">
+      <DisplayName>Притяжение сферы</DisplayName>
+      <Desc>Чибаку Тенсей замедляет движение на 90%. Каждый импульс возобновляет действие.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>2</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties><li Name="MoveSpeed" AddP="-0.90"/></Properties>
+    </Modifier>
+  </List>
+</ModifierDefs>
