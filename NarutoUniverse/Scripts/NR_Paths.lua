@@ -6,10 +6,13 @@ local function iris() return GameMain:GetMod("NR_Iris") end
 local function art() return GameMain:GetMod("NR_Art") end
 local function gravity() return GameMain:GetMod("NR_Gravity") end
 local function souls() return GameMain:GetMod("NR_Souls") end
+local function animals() return GameMain:GetMod("NR_Animals") end
 P.order={"push","pull","orb","great","arms","salvo","cannon","body",
-    "read","learn","rend","extract","absorb","drainQi","restoreQi","barrier"}
-P.names={deva="Дэва",asura="Асура",human="Человек",preta="Прета"}
+    "read","learn","rend","extract","absorb","drainQi","restoreQi","barrier",
+    "hound","falcon","crab","rhino"}
+P.names={deva="Дэва",asura="Асура",human="Человек",preta="Прета",animal="Путь Животных"}
 function P:Hotkey(i,display)
+    if i>16 then return (display and "Ctrl + F" or "LeftControl+F")..(i-8) end
     local mod=i<=8 and "Ctrl" or "Shift"
     local key="F"..((i-1)%8+1)
     if display then return mod.." + "..key end
@@ -48,13 +51,22 @@ P.skills={
     restoreQi={path="preta",name="Возврат ци",level=3,need=6,qi=0,cd=28,load=8,xp=5,
         limit=600,text="Вернуть до 600 ци из своего резерва"},
     barrier={path="preta",name="Барьер поглощения",level=4,need=35,qi=260,cd=90,load=20,xp=10,
-        duration=20,rate=0.35,limit=1200,text="20 с · сразу вернуть до 35% потерь от чар"}
+        duration=20,rate=0.35,limit=1200,text="20 с · сразу вернуть до 35% потерь от чар"},
+    hound={path="animal",name="Гончая",level=4,need=0,qi=180,cd=32,load=9,xp=6,
+        duration=18,upkeep=6,interval=3,range=24,speed=6,hit=0.28,tint="F4B479",text="Замедляет цель на 30% на 3 с"},
+    falcon={path="animal",name="Сокол",level=4,need=12,qi=260,cd=44,load=13,xp=7,
+        duration=16,upkeep=9,interval=4,range=30,speed=10,hit=0.26,tint="85DBFF",text="Бьёт до 3 врагов в радиусе 5"},
+    crab={path="animal",name="Краб",level=4,need=0,qi=220,cd=40,load=11,xp=6,
+        duration=20,upkeep=8,interval=4,range=10,speed=4,hit=0.18,tint="6DE1BF",text="Усиливает щит хозяина на 20%"},
+    rhino={path="animal",name="Носорог",level=4,need=30,qi=380,cd=60,load=18,xp=9,
+        duration=15,upkeep=12,interval=5,range=24,speed=8,hit=0.65,tint="C4A4FF",text="Отбрасывает цель до 3 клеток"}
 }
 function P:State(r)
     if not r.paths then r.paths={cd={},deva=0,asura=0} end
     local s=r.paths
     s.human,s.preta,s.reserve=s.human or 0,s.preta or 0,s.reserve or 0
-    return r.paths
+    s.animal=s.animal or 0
+    return s
 end
 function P:Cost(s,def)
     return math.ceil(def.qi*(1-s[def.path]/1000)-0.000001)
@@ -68,6 +80,7 @@ function P:Blocked(n,p,id)
     local s=self:State(r)
     if r.stage<def.level then return "Стадия "..def.level end
     if s[def.path]<def.need then return "Освоить "..def.need.."%" end
+    if def.path=="animal" and s.spirit then return "Уже призван дух" end
     local remaining=math.max(s.cd[id] or 0,s.cd[def.path] or 0)
     if remaining>0 then return "Откат "..math.ceil(remaining).." с" end
     if r.lock>0 then return "Перегрузка" end
@@ -167,6 +180,7 @@ local function burst(n,p,id,def,power,targets)
     return count
 end
 local function begin(n,p,s,id,def,confirmed)
+    if def.path=="animal" then return animals():Begin(n,p,s,id,def) end
     if def.path=="human" or def.path=="preta" then
         return souls():Begin(n,p,s,id,def,confirmed)
     end
@@ -214,11 +228,13 @@ function P:Cast(n,p,id,confirmed)
     s.cd[def.path]=id=="great" and 20 or def.path=="deva" and 5 or def.path=="human" and 4 or 3
     s[def.path]=math.min(100,s[def.path]+def.xp)
     local fee=price>0 and (" · −"..price.." ци") or ""
-    iris():Say(n,def.name.." · целей "..count..fee..(detail or ""))
+    local result=def.path=="animal" and (" · "..def.duration.." с") or (" · целей "..count)
+    iris():Say(n,def.name..result..fee..(detail or ""))
     R:Strain(n,p,def.xp,def.load)
     return true
 end
 function P:Stop(n,s)
+    animals():Dismiss(n,s)
     s.arms,s.body,s.orb,s.salvo=nil,nil,nil,nil
     s.guard,s.memory=nil,nil
     if n then iris():Feature(n,"NR_MechBody",false) end
@@ -227,13 +243,14 @@ function P:Sync(n,p)
     local s=p.rinne and p.rinne.paths
     if not s then return end
     if not rinne():Active(p) or not n.FightBody.IsFighting then return self:Stop(n,s) end
+    iris():Feature(n,"NR_CrabShell",s.spirit and s.spirit.id=="crab" or false)
     iris():Feature(n,"NR_MechBody",(s.body or 0)>0)
 end
 function P:Step(n,p,dt)
     local s=p.rinne.paths
     if not s then return end
     for id,t in pairs(s.cd) do s.cd[id]=math.max(0,t-dt) end
-    if not (s.body or s.orb or s.salvo or s.arms or s.guard or s.memory) then return end
+    if not (s.spirit or s.body or s.orb or s.salvo or s.arms or s.guard or s.memory) then return end
     if not rinne():Active(p) or not n.FightBody.IsFighting then return self:Stop(n,s) end
     if s.guard or s.memory then souls():Step(s,dt) end
     if s.body then

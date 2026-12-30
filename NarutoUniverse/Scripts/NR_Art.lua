@@ -204,6 +204,7 @@ local function arc(radius,y,start,span,segments,depth)
     return points
 end
 function A:Geometry(kind,level,weapon,line,shot)
+    if shot and shot.spirit then return self:SpiritShape(kind,line) end
     if kind~="guard" then
         local count=kind=="fire" and 7 or kind=="illusion" and 5 or 3
         if kind=="push" or kind=="great" or kind=="pull" then
@@ -530,9 +531,10 @@ local function create(f,n,hex,form,weapon)
     f.root.transform.position=pos and U.Vector3(pos.x,pos.y,pos.z) or n.ViewPos
     f.material=U.Material(shader)
     local c=color(hex,0.78)
-    A:Geometry(f.kind,form,weapon,function(points,thickness)
+    A:Geometry(f.kind,form,weapon,function(points,thickness,joint)
         local child=U.GameObject("NR_Line")
         child.transform:SetParent(f.root.transform,false)
+        if joint then f.joints[#f.joints+1]={transform=child.transform,side=joint} end
         local line=child:AddComponent(typeof(U.LineRenderer))
         line.useWorldSpace=false
         line.sharedMaterial=f.material
@@ -597,12 +599,15 @@ function A:EndArmor(id)
 end
 function A:Cleanup()
     self:Close()
+    for _,f in pairs(self.spirits or {}) do destroy(f) end
+    self.spirits={}
     for _,f in pairs(self.guards or {}) do destroy(f) end
     for _,f in ipairs(self.flashes or {}) do destroy(f) end
     self.guards,self.flashes={},{}
 end
 function A:Animate(dt)
     local U=CS.UnityEngine
+    self:AnimateSpirits(dt)
     self.guards=self.guards or {}
     for id,p in pairs(main().people) do
         local a=p.iris
@@ -680,3 +685,95 @@ function A:OnStep(dt)
     end
 end
 function A:OnLeave() self:Cleanup() end
+
+-- Outlines are built once per spirit. Wings, claws and legs pivot in local
+-- space. No Unity references enter the character record.
+function A:SpiritShape(kind,line)
+    local bird,crab,heavy=kind=="falcon",kind=="crab",kind=="rhino"
+    if crab then
+        line(arc(0.82,0.65,0,2*pi,14,0.57),0.11)
+        line(arc(0.56,0.96,0,2*pi,12,0.39),0.08)
+        line(arc(1.62,0.06,0,2*pi,40),0.045)
+        for _,s in ipairs({-1,1}) do
+            for i=-1,1 do
+                line({{s*0.52,0.64,i*0.3},{s*1.13,0.8,i*0.56},{s*1.45,0.07,i*0.9}},0.09)
+            end
+            line({{s*0.42,0.65,0.2},{s*1.12,0.87,0.76},{s*1.23,1.15,1.34},
+                {s*0.92,1,1.04},{s*0.56,1.21,1.45},{s*0.7,0.85,0.79},{s*1.12,0.87,0.76}},0.11,s)
+            line({{s*0.18,0.95,0.3},{s*0.24,1.19,0.52}},0.11)
+        end
+    elseif bird then
+        for _,s in ipairs({-1,1}) do
+            line({{0,0,0.61},{s*0.82,0.27,0.92},{s*2.15,0,-0.05},
+                {s*1.12,0.08,-0.62},{s*0.12,0,-0.49}},0.08,s)
+            for i=1,4 do
+                line({{s*0.35,0.09,0.37},{s*(0.6+i*0.29),0.03,-1+i*0.19}},0.06,s)
+            end
+            line({{0,0,-1.34},{s*0.53,0,-1.58},{s*0.13,0,-0.62},{s*0.27,0,0.5},
+                {0,0.34,0.9},{0,0.12,1.34},{0,-0.12,1.23},{s*0.23,-0.11,0.55},{0,-0.18,-0.68}},0.08)
+        end
+    else
+        local width=heavy and 0.68 or 0.38
+        for _,s in ipairs({-1,1}) do
+            local x=s*width
+            line({{0,1.3,-1.08},{x,1.42,-0.75},{x,1.56,0.64},{x*0.74,1.17,1.27},
+                {0,0.9,1.84},{x*0.63,0.72,1.25},{x,0.66,0.45},{x,0.72,-0.85},{0,1.3,-1.08}},0.1)
+            line({{x,1.5,0.56},{x*1.24,heavy and 1.82 or 2.19,0.69},{0,1.62,1.22},{0,0.9,1.84}},0.075)
+            for _,z in ipairs({-1,1}) do
+                line({{x,1.14,z*0.69},{x,0.52,z*0.85},{x,0.09,z*0.72},
+                    {x,0.08,z*0.72+0.29},{x,0.52,z*0.85}},heavy and 0.17 or 0.09,s*z)
+            end
+        end
+        if heavy then
+            line({{0,1.32,1.37},{0,1.91,2.1},{0,0.98,1.73}},0.16)
+            for _,z in ipairs({-0.58,0.44}) do
+                line({{-width,0.7,z},{-width,1.5,z},{0,1.79,z},{width,1.5,z},{width,0.7,z}},0.115)
+            end
+        else
+            line({{0,1.19,-0.91},{0,1.64,-1.6},{0,2.03,-1.95},{0,1.27,-1.69},{0,0.86,-0.84}},0.085)
+        end
+    end
+end
+function A:EndSpirit(id)
+    if self.spirits then destroy(self.spirits[id]) self.spirits[id]=nil end
+end
+function A:AnimateSpirits(dt)
+    local U=CS.UnityEngine
+    self.spirits=self.spirits or {}
+    for id,f in pairs(self.spirits) do
+        local p=main().people[id]
+        local s=p and p.rinne and p.rinne.paths
+        if not s or s.spirit~=f.spirit or not p.active then self:EndSpirit(id) end
+    end
+    for id,p in pairs(main().people) do
+        local s=p.rinne and p.rinne.paths
+        local b=s and s.spirit
+        if b and p.active then
+            local n=ThingMgr:FindThingByID(id)
+            if n and n.IsAlive and n.ViewPos then
+                local f=self.spirits[id]
+                if not f then
+                    f={kind=b.id,spirit=b,joints={},age=0,x=b.x,y=b.y,z=b.z}
+                    self.spirits[id]=f
+                    create(f,n,GameMain:GetMod("NR_Paths").skills[b.id].tint)
+                end
+                f.age=f.age+dt
+                local smooth=1-math.exp(-7*dt)
+                for _,k in ipairs({"x","y","z"}) do f[k]=f[k]+(b[k]-f[k])*smooth end
+                local bird,crab=b.id=="falcon",b.id=="crab"
+                local wave=sin(f.age*(bird and 9 or crab and 4 or 7))
+                local t=f.root.transform
+                local height=bird and 2.1+0.18*wave or 0.14+0.08*wave
+                t.position=U.Vector3(f.x,f.y+height,f.z)
+                t.localEulerAngles=U.Vector3(0,b.yaw,0)
+                local scale=math.min(1,f.age*4)*(b.id=="rhino" and 1.16 or 0.92)
+                t.localScale=U.Vector3(scale,scale,scale)
+                for _,j in ipairs(f.joints) do
+                    local angle=j.side*wave
+                    j.transform.localEulerAngles=U.Vector3((bird or crab) and 0 or angle*11,
+                        crab and angle*12 or 0,bird and angle*32 or 0)
+                end
+            else self:EndSpirit(id) end
+        end
+    end
+end

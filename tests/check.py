@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 14
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 15
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -41,10 +41,10 @@ for i in range(1, 4):
 print('Preview, stages and manual IDs passed')
 
 version = json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName'].split()[-1]
-assert version == '0.6.2' and f'log("{version} init")' in script
+assert version == '0.6.3' and f'log("{version} init")' in script
 guides = Path('docs/proverka')
 index = (guides/'README.md').read_text(encoding='utf-8')
-history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', version]
+history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', version]
 checklists = {path.name for path in guides.glob('proverka_v_*.md')}
 assert {f'proverka_v_{v}.md' for v in history} <= checklists
 assert set(re.findall(r'\((proverka_v_[\d.]+\.md)\)',index)) == checklists
@@ -176,3 +176,12 @@ assert 'NR_SoulWound' in scripts['NR_Souls']
 assert wound.findtext('Duration')=='8' and wound.findtext('MaxStack')=='1'
 assert float(wound.find("Properties/li[@Name='NpcFight_SpellPowerAddP']").get('BAddV'))==-0.15
 print('Human and Preta skill bindings and temporary soul wound checked')
+
+assert len(re.findall(r'path="animal",name=', paths)) == 4
+shell = defs['NR_CrabShell']
+assert shell.tag == 'Feature' and 'NR_CrabShell' in scripts['NR_Animals']
+assert float(shell.find("ModifierDef/Properties/li[@Name='NpcFight_ShieldConversionRate']").get('AddP')) == 0.2
+bite = defs['NR_HoundBite']
+assert bite.findtext('Duration') == '3' and bite.findtext('MaxStack') == '1'
+assert float(bite.find("Properties/li[@Name='MoveSpeed']").get('AddP')) == -0.3
+print('Four summons, crab shield and timed bite passed')

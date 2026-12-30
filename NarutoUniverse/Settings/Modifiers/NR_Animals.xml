@@ -1,0 +1,13 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_HoundBite" Type="Normal">
+      <DisplayName>Хватка гончей</DisplayName>
+      <Desc>Скорость движения снижена на 30% на 3 секунды.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>3</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties><li Name="MoveSpeed" AddP="-0.30"/></Properties>
+    </Modifier>
+  </List>
+</ModifierDefs>

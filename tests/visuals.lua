@@ -184,6 +184,31 @@ pb:Card(n,p,true)
 assert(A.panel and A.panelKind=="souls")
 pb:Key("NR_PathSouls")
 assert(not A.panel)
+r.stage,practice.animal,practice.cd.hound=4,24,8
+out={}
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1684" height="1032" viewBox="0 0 842 516" font-family="DejaVu Sans">')
+pb:AnimalLayout(n,p,primitive)
+add("</svg>")
+if arg[8] then local f=assert(io.open(arg[8],"w")) f:write(table.concat(out,"\n")) f:close() end
+pb:AnimalCard(n,p)
+assert(A.panel and A.panelKind=="animals")
+pb:Key("NR_PathAnimals")
+assert(not A.panel)
+for _,id in ipairs({"hound","falcon","crab","rhino"}) do
+    practice.spirit={id=id,x=4,y=1,z=2,yaw=30}
+    A:OnStep(0.1)
+    local f=A.spirits[n.ID]
+    assert(not A.disabled and f.kind==id and #f.joints>=2)
+    practice.spirit.x=9
+    local prev=f.joints[1].transform.localEulerAngles
+    A:OnStep(0.2)
+    local cur=f.joints[1].transform.localEulerAngles
+    assert(f.root.transform.position.x>4 and f.root.transform.position.x<9)
+    assert(cur.x~=prev.x or cur.y~=prev.y or cur.z~=prev.z)
+end
+practice.spirit=nil
+A:OnStep(0.1)
+assert(not next(A.spirits))
 for stage=1,5 do
     r.stage=stage
     rb:Card(n,p)
@@ -250,6 +275,9 @@ pb:Card(n,p)
 assert(not A.panel and box:find("Чибаку Тенсей") and box:find("Механическое тело"))
 pb:Card(n,p,true)
 assert(not A.panel and box:find("Чтение памяти") and box:find("Барьер поглощения") and box:find("450/1200"))
+pb:AnimalCard(n,p)
+assert(not A.panel and box:find("Гончая") and box:find("Носорог") and box:find("отозвать"))
+print("Summon card, fallback text, four articulated spirits, interpolation and cleanup passed")
 print("Both path panels, fallback, sixteen effects, missile trajectory and cleanup passed")
 print("Rinnegan panel, both eye modes, fallback and ring FX passed")
 print("Layout, all five silhouettes, scene updates and cleanup passed")

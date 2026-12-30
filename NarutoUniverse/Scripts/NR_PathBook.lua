@@ -42,6 +42,7 @@ end
 local function status(n,p,k)
     local P,r=paths(),p.rinne
     local s=P:State(r)
+    if s.spirit and s.spirit.id==k then return "Ещё "..s.spirit.time.." с" end
     if k=="body" and s.body then return "Ещё "..s.body.." с" end
     if s.guard and s.guard.id==k then return "Ещё "..s.guard.time.." с" end
     if type(s[k])=="table" and s[k].left then return "Осталось "..s[k].left end
@@ -52,6 +53,9 @@ end
 local function costs(r,d)
     local P=paths()
     local reach=d.range and ("   /   радиус "..d.range) or "   /   на себя"
+    if d.upkeep then
+        return P:Cost(P:State(r),d).." ци + "..d.upkeep.." ци/с · "..d.duration.." с · откат "..d.cd.." с"
+    end
     return P:Cost(P:State(r),d).." ци   /   "..d.cd.." с   /   +"..string.format("%.1f",P:Load(r,d)).."%"..reach
 end
 local function header(n,r)
@@ -63,6 +67,7 @@ local function summary(s)
     return left.."   ·   Резерв "..math.floor(s.reserve).."/"..GameMain:GetMod("NR_Souls").capacity..charge
 end
 local function pair(second)
+    if second=="animal" then return {"animal"} end
     if second then return {"human","preta"} end
     return {"deva","asura"}
 end
@@ -70,7 +75,10 @@ function UI:Report(n,p,which,second)
     local P,r=paths(),p.rinne
     local s=P:State(r)
     local lines={header(n,r)}
-    if second then lines[#lines+1]=summary(s) end
+    if which=="animal" then
+        second="animal"
+        lines[#lines+1]="Ctrl + D · отозвать духа"
+    elseif second then lines[#lines+1]=summary(s) end
     for _,path in ipairs(pair(second)) do
         if not which or which==path then
             lines[#lines+1]=P.names[path].." · освоено "..s[path].."%"
@@ -94,6 +102,9 @@ function UI:Skills(n,p,path)
             items[#items+1]={P:Hotkey(i,true).." · "..def.name,function(v) P:Cast(v,p,id) end}
         end
     end
+    if path=="animal" and p.rinne.paths.spirit then
+        items[#items+1]={"Отозвать духа",function(v) GameMain:GetMod("NR_Animals"):Recall(v,p) end}
+    end
     items[#items+1]={"Назад",function(v) self:Open(v,p) end}
     menu(n,p,P.names[path].." · приёмы",self:Report(n,p,path,path=="human" or path=="preta"),items)
 end
@@ -103,11 +114,12 @@ function UI:Open(n,p)
     menu(n,p,"Боевые пути",header(n,r)..
         "\n\nНужен активный Риннеган в бою. Ctrl + O меняет режим, Shift + O открывает глаза."..
         "\nКаждый успешный приём развивает свой путь и увеличивает нагрузку. При 100% глаза закроются на сутки."..
-        "\nCtrl + Y · Дэва и Асура. Ctrl + U · Человек и Прета.\n"..summary(s),{
+        "\nCtrl + Y · Дэва и Асура. Ctrl + U · Человек и Прета. Ctrl + I · Призыв.\n"..summary(s),{
         {"Путь Дэвы · "..s.deva.."%",function(v) self:Skills(v,p,"deva") end},
         {"Путь Асуры · "..s.asura.."%",function(v) self:Skills(v,p,"asura") end},
         {"Путь Человека · "..s.human.."%",function(v) self:Skills(v,p,"human") end},
         {"Путь Преты · "..s.preta.."%",function(v) self:Skills(v,p,"preta") end},
+        {"Путь Животных · "..s.animal.."%",function(v) self:Skills(v,p,"animal") end},
         {"Закрыть"}})
 end
 local function short(s)
@@ -204,11 +216,70 @@ function UI:Key(id)
     if A.panel then A:Close() end
     m.pathRequest,m.rinneRequest=nil,nil
     if (id=="NR_PathCard" and card=="paths") or (id=="NR_PathSouls" and card=="souls") then return end
+    if id=="NR_PathAnimals" and card=="animals" then return end
     local n,p=actor()
     if not p then return info("Выбери через Shift + I ученика с пробуждённым Риннеганом.") end
     if id=="NR_PathCard" then return self:Card(n,p) end
     if id=="NR_PathSouls" then return self:Card(n,p,true) end
+    if id=="NR_PathAnimals" then return self:AnimalCard(n,p) end
+    if id=="NR_PathRecall" then return GameMain:GetMod("NR_Animals"):Recall(n,p) end
     if id=="NR_PathMenu" then return self:Open(n,p) end
     local i=tonumber(id:match("^NR_Path(%d+)$"))
     if i and paths().order[i] then return paths():Cast(n,p,paths().order[i]) end
+end
+
+-- Small monochrome seals use the same primitives in FairyGUI and the preview.
+local seals={
+    hound={"#.........#","##.......##","###..#..###","###########",".#########.",".#..###..#.","..##.#.##..","...#####...","...#...#...","....###....",".....#....."},
+    falcon={"#.........#","##.......##","###.....###","####.#.####",".#########.","..#######..",".##.###.##.","....###....","...##.##...","..##...##.."},
+    crab={"#.#.....#.#","###.....###","##.#...#.##",".#########.","..#######..","##.#####.##","..#######..","##.#####.##","#.#.....#.#","..#.....#.."},
+    rhino={".....#.....","#....#....#","##..###..##","###########",".####.####.",".#..#.#..#.","..##...##..","..#######..","..#.###.#..","...#####..."}
+}
+function UI:AnimalLayout(n,p,paint)
+    local P,r=paths(),p.rinne
+    local s=P:State(r)
+    local fg,dim,gold="F8F3FF","C5BCD8","F3C786"
+    local function rect(x,y,w,h,c) paint("rect",x,y,w,h,c) end
+    local function label(x,y,w,size,c,t) paint("text",x,y,w,size+9,c,t,size) end
+    rect(0,0,842,516,"15121F")
+    rect(0,0,5,75,"C8A6FF")
+    label(24,13,390,13,gold,"РИННЕГАН    /    СТАДИЯ "..r.stage.."    /    ПРИЗЫВ")
+    label(22,33,332,26,fg,"Путь Животных")
+    label(395,16,215,16,fg,short(iris():Name(n)))
+    label(395,42,270,14,dim,math.floor(n.LingV).." ци   ·   нагрузка "..math.floor(r.load).."%")
+    label(660,18,159,15,"D6BCFF","Освоено "..s.animal.."%")
+    rect(660,50,157,4,"514860")
+    if s.animal>0 then rect(660,50,157*s.animal/100,4,"BF9AFF") end
+    for i=17,20 do
+        local k=P.order[i]
+        local d=P.skills[k]
+        local x,y=22+(i-17)%2*406,85+math.floor((i-17)/2)*172
+        local active=s.spirit and s.spirit.id==k
+        local c=d.tint
+        rect(x,y,392,158,active and "312B43" or "231F31")
+        rect(x,y,3,158,c)
+        for row,line in ipairs(seals[k]) do
+            for start,run in line:gmatch("()(#+)") do
+                rect(x+15+(start-1)*3,y+15+(row-1)*3,#run*3,3,c)
+            end
+        end
+        label(x+61,y+16,172,21,c,d.name)
+        label(x+286,y+19,100,15,fg,P:Hotkey(i,true))
+        label(x+16,y+56,368,16,fg,d.text)
+        label(x+16,y+83,370,14,dim,costs(r,d))
+        rect(x+16,y+111,359,1,"453D56")
+        label(x+16,y+121,176,14,dim,"Удар каждые "..d.interval.." с")
+        local st=status(n,p,k)
+        label(x+214,y+121,170,14,active and c or st=="Готово" and "7ADFCF" or gold,st)
+    end
+    label(23,431,795,14,dim,"Один дух на ученика. После боя или при закрытии глаз дух исчезает.")
+    rect(0,467,842,49,"292237")
+    label(23,480,230,15,fg,"Ctrl + T   ·   Меню")
+    label(295,480,280,15,fg,"Ctrl + D   ·   Отозвать духа")
+    label(662,480,175,15,gold,"Ctrl + I   ·   Закрыть")
+end
+function UI:AnimalCard(n,p)
+    if not art():Panel("animals",842,516,function(paint) self:AnimalLayout(n,p,paint) end) then
+        info(self:Report(n,p,"animal"))
+    end
 end

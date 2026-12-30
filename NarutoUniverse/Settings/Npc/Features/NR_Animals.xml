@@ -1,0 +1,12 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_CrabShell" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Панцирь краба</DisplayName>
+      <Desc>Призванный краб повышает эффективность щита на 20% до исчезновения духа.</Desc>
+      <ModifierDef>
+        <Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.20"/></Properties>
+      </ModifierDef>
+    </Feature>
+  </List>
+</FeatureDefs>

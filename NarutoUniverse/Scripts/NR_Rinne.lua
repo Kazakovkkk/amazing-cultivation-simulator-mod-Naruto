@@ -196,6 +196,9 @@ function R:Upkeep(n,p,dt)
         n:AddLing(-price)
         self:Strain(n,p,battle and 1 or 0.2,battle and 0.30 or 0.08)
         if not self:Active(p) then return end
+        if r.paths and r.paths.spirit then
+            GameMain:GetMod("NR_Animals"):Tick(n,p,r.paths)
+        end
     end
 end
 function R:Step(n,p,dt)

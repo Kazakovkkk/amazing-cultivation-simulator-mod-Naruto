@@ -151,7 +151,7 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.2 init")
+    log("0.6.3 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -476,6 +476,8 @@ function mod:OnSetHotKey()
         keys[#keys+1]={ID="NR_Path"..i,Name="Риннеган — "..paths.skills[k].name,Type="Mod",InitialKey1=paths:Hotkey(i),InitialKey2=""}
     end
     keys[#keys+1]={ID="NR_PathSouls",Name="Риннеган — Человек и Прета",Type="Mod",InitialKey1="LeftControl+U",InitialKey2=""}
+    keys[#keys+1]={ID="NR_PathAnimals",Name="Риннеган — карта призыва",Type="Mod",InitialKey1="LeftControl+I",InitialKey2=""}
+    keys[#keys+1]={ID="NR_PathRecall",Name="Риннеган — отозвать духа",Type="Mod",InitialKey1="LeftControl+D",InitialKey2=""}
     return keys
 end
 function mod:Found(npc)
@@ -812,7 +814,11 @@ local function step(p,dt)
     if not valid(n) then
         p.duel,p.defending=nil,nil
         p.lastQi=nil
-        if not n and p.rinne and p.rinne.paths then GameMain:GetMod("NR_Paths"):Stop(nil,p.rinne.paths) end
+        if not n and p.rinne and p.rinne.paths then
+            GameMain:GetMod("NR_Paths"):Stop(nil,p.rinne.paths)
+            art():EndSpirit(p.id)
+            p.clean=true -- reconcile temporary features when the owner returns
+        end
         if n and p.active then syncGaze(n,p,0) end
         art():EndArmor(p.id)
         return
