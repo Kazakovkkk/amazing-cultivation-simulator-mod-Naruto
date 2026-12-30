@@ -1,0 +1,102 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_Rinnegan" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Риннеган</DisplayName>
+      <Desc>Открыт новый режим глаз. Ctrl + O меняет режим, Ctrl + M открывает меню, Ctrl + P показывает нагрузку.</Desc>
+      <ModifierDef/>
+    </Feature>
+    <Feature Name="NR_Rinne_1" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Риннеган · Пробуждение</DisplayName>
+      <Desc>Сила заклинаний +10%, щит +8%, обзор +25%.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.25"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.08"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.1"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Rinne_2" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Риннеган · Стабилизация</DisplayName>
+      <Desc>Сила заклинаний +15%, щит +12%, обзор +35%.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.35"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.12"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.15"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Rinne_3" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Риннеган · Познание</DisplayName>
+      <Desc>Сила заклинаний +20%, щит +16%, обзор +45%.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.45"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.16"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.2"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Rinne_4" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Риннеган · Шесть путей</DisplayName>
+      <Desc>Сила заклинаний +25%, щит +20%, обзор +55%.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.55"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.2"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.25"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_Rinne_5" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Риннеган · Внешний путь</DisplayName>
+      <Desc>Сила заклинаний +30%, щит +25%, обзор +65%.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="VisionRadius" AddP="0.65"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.25"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="0.3"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_RinneStrain" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Духовное перенапряжение</DisplayName>
+      <Desc>При высокой нагрузке сила заклинаний снижена на 15%, состояние разума на 10.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="-0.15"/>
+          <li Name="MindStateBaseValue" AddV="-10"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_RinneReject" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Отторжение клеток Сенджу</DisplayName>
+      <Desc>Щит ослаблен на 10% во время восстановления.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="-0.1"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_RinneWound" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Повреждение меридианов</DisplayName>
+      <Desc>Во время восстановления эффективность щита и сила заклинаний снижены на 20%.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="NpcFight_ShieldConversionRate" AddP="-0.2"/>
+          <li Name="NpcFight_SpellPowerAddP" BAddV="-0.2"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+  </List>
+</FeatureDefs>

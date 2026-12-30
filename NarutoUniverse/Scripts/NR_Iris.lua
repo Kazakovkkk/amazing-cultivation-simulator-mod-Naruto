@@ -144,6 +144,7 @@ function E:Refresh(n,p)
     if not p.active then a.mirror=0 end
     for i=1,5 do self:Feature(n,"NR_Susanoo_"..i,(a.armor or 0)>0 and a.form==i) end
     if (a.armor or 0)<=0 then art():EndArmor(n.ID) end
+    if p.rinne then GameMain:GetMod("NR_Rinne"):Sync(n,p) end
 end
 function E:Wear(n,p,key,amount)
     local a=p.iris
@@ -164,7 +165,7 @@ function E:Activation(n,p)
     self:Wear(n,p,"left",0.1)
     self:Wear(n,p,"right",0.1)
     self:Refresh(n,p)
-    if p.active then art():Flash(n,"awake",a.color) end
+    if p.active then art():Flash(n,GameMain:GetMod("NR_Rinne"):Active(p) and "rinne" or "awake",a.color) end
 end
 function E:Expense(p)
     local a=p.iris

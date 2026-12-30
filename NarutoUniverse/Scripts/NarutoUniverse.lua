@@ -8,6 +8,7 @@ local function clans() return GameMain:GetMod("NR_Clans") end
 local function clanUI() return GameMain:GetMod("NR_ClanBook") end
 local function elements() return GameMain:GetMod("NR_Elements") end
 local function elementUI() return GameMain:GetMod("NR_ElementBook") end
+local function rinne() return GameMain:GetMod("NR_Rinne") end
 local function houseUI() return GameMain:GetMod("NR_House") end
 local function snapshot(t)
     if type(t)~="table" then return t end
@@ -56,15 +57,28 @@ local function syncGaze(n, p, wanted)
     if a and not E:Usable(a) then wanted=0 end
     local key=gaze[wanted]
     if a and wanted==4 then
-        if a.eternal then key="NR_Gaze_5"
+        if rinne():Mode(p) and rinne():Owner(n,p) then key="NR_Rinne_"..p.rinne.stage
+        elseif a.eternal then key="NR_Gaze_5"
         elseif a.outsider then key="NR_Gaze_Graft" end
     end
     for _,id in ipairs(gaze) do E:Feature(n,id,id==key) end
     E:Feature(n,"NR_Gaze_5",key=="NR_Gaze_5")
     E:Feature(n,"NR_Gaze_Graft",key=="NR_Gaze_Graft")
+    if p.rinne and p.rinne.stage>0 then
+        if not rinne():Owner(n,p) then p.rinne.selected=false end
+        for i=1,#rinne().levels do
+            local id="NR_Rinne_"..i
+            E:Feature(n,id,key==id)
+        end
+    end
     p.active = key~=nil and n.LuaHelper:CheckFeature(key)
     if a then E:Refresh(n,p) end
     if not p.active then p.duel = nil end
+end
+
+function mod:SetGaze(n,p,enabled)
+    syncGaze(n,p,enabled and tier(n) or 0)
+    p.lastQi=nil
 end
 
 -- Keep all persisted state per carrier. Dueling, live objects and open menus are transient.
@@ -79,7 +93,7 @@ end
 local function restore(id, data)
     data = data or {}
     local p = {
-        iris=snapshot(data.iris), clan=snapshot(data.clan), elements=snapshot(data.elements),
+        iris=snapshot(data.iris), clan=snapshot(data.clan), elements=snapshot(data.elements), rinne=snapshot(data.rinne),
         id=id, active=data.active==true, mastery=bounded(data.mastery,100),
         study={}, retry={}, clean=true, seen=copyMap(data.seen), bonds=copyMap(data.bonds),
         age=tonumber(data.age) or 0, lastDate=tonumber(data.lastDate),
@@ -92,6 +106,7 @@ local function restore(id, data)
     for i,s in ipairs(spells) do p.study[i] = bounded(data[s.skill],100) end
     local s=p.elements
     if s then s.xp,s.cd,s.known=s.xp or {},s.cd or {},s.known or {} end
+    if p.rinne then p.rinne.days=p.rinne.days or {} end
     mod.people[id]=p
     return p
 end
@@ -107,6 +122,8 @@ function mod:OnLoad(data)
     self.clinic=nil
     self.clanRequest=nil
     self.elementRequest=nil
+    self.rinneRequest=nil
+    self.senjuGifts=snapshot(data.senjuGifts or {})
     self.clanFounders=snapshot(data.clanFounders or {})
     self.family=snapshot(data.family or {members={},homes={},seconds=0,count=0,focus=1})
     self.family.refresh=true
@@ -125,15 +142,16 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.5.0 init")
+    log("0.6.0 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
     result.family=snapshot(self.family)
     result.clanFounders=snapshot(self.clanFounders)
+    result.senjuGifts=snapshot(self.senjuGifts)
     for id,p in pairs(self.people) do
         local saved = {
-            iris=snapshot(p.iris), clan=snapshot(p.clan), elements=snapshot(p.elements),
+            iris=snapshot(p.iris), clan=snapshot(p.clan), elements=snapshot(p.elements), rinne=snapshot(p.rinne),
             id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
             insight=p.insight, trauma=p.trauma, highest=p.highest, quiet=p.quiet,
             path=p.path, grief=p.grief, trial=p.trial, rest=p.rest, nextDefense=p.nextDefense,
@@ -204,6 +222,9 @@ local function onDeath(_,dead)
     if not dead or not dead.ID then return end
     family():Death(dead)
     clinic():Death(dead)
+    local gifts=GameMain:GetMod("NR_SenjuGift")
+    local saved,err=pcall(gifts.Death,gifts,dead)
+    if not saved then log("Senju gift: "..tostring(err)) end
     local key=tostring(dead.ID)
     for id,p in pairs(mod.people) do
         if id~=dead.ID and not p.path and not p.seen[key] then
@@ -436,6 +457,9 @@ function mod:OnSetHotKey()
         {"First","G","Основная стихия"},{"Second","H","Вторая стихия"},{"Mix","J","Совместная техника"}}) do
         keys[#keys+1]={ID="NR_Element"..entry[1],Name="Стихии — "..entry[3],Type="Mod",InitialKey1="LeftControl+"..entry[2],InitialKey2=""}
     end
+    for _,entry in ipairs({{"Menu","M","Пути и испытание"},{"Switch","O","Сменить режим глаз"},{"Card","P","Карта пробуждения"}}) do
+        keys[#keys+1]={ID="NR_Rinne"..entry[1],Name="Риннеган — "..entry[3],Type="Mod",InitialKey1="LeftControl+"..entry[2],InitialKey2=""}
+    end
     return keys
 end
 function mod:Found(npc)
@@ -483,6 +507,7 @@ function mod:Awaken(n)
 end
 
 local function cost(k,p)
+    if k==4 and rinne():Mode(p) then return rinne():Cost(p.rinne) end
     return (k==4 and iris():Expense(p) or costs[k])*(1-0.2*p.mastery/100)
 end
 function mod:Toggle(n,p)
@@ -491,7 +516,9 @@ function mod:Toggle(n,p)
     if k==4 and not iris():Usable(iris():Ensure(n,p)) then return tell(n,"Зрение недоступно.") end
     if not p.active and n.LingV<cost(k,p) then return tell(n,"Недостаточно ци.") end
     syncGaze(n,p,p.active and 0 or k)
+    p.lastQi=nil
     if p.active then
+        rinne():Interrupt(n,p)
         interrupted(n,p)
         if k==4 then iris():Activation(n,p) else art():Flash(n,"awake",2) end
     end
@@ -505,12 +532,14 @@ function mod:Status(n,p)
     if k==0 and nature then return tell(n,nature) end
     if k==0 then return tell(n,"Глаза ещё не пробуждены. Левый Shift + I.") end
     if k==4 then iris():Ensure(n,p) end
-    local label=k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
+    local label=rinne():Mode(p) and "Риннеган" or k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
     local lines={string.format("[NAME] · %s · %s · мастерство %.1f%% · расход %.2f ци/с",
         label,p.active and "активен" or "выключен",p.mastery,p.active and cost(k,p) or 0)}
     local member=family():Person(n.ID)
     if p.clan then lines[#lines+1]=clanUI():Practice(p.clan).." · Shift + A" end
     if nature then lines[#lines+1]=nature end
+    if p.rinne then lines[#lines+1]=GameMain:GetMod("NR_RinneBook"):Status(p.rinne).." · Ctrl + P"
+    elseif p.iris and p.iris.eternal then lines[#lines+1]="Пути Риннегана · Ctrl + M" end
     if member and member.home then
         lines[#lines+1]="Поколение "..member.gen.." · "..family():Label(member).." · семья №"..member.home
     end
@@ -530,7 +559,9 @@ function mod:Status(n,p)
             lines[#lines+1]="Распознано близких связей · "..count
         end
     elseif k==4 then
-        lines[#lines+1]=p.iris and p.iris.eternal and "Вечный Мангекё" or p.iris and p.iris.borrowed and "Пересадка" or p.path=="loss" and "Путь утраты" or "Путь просветления"
+        if not rinne():Mode(p) then
+            lines[#lines+1]=p.iris and p.iris.eternal and "Вечный Мангекё" or p.iris and p.iris.borrowed and "Пересадка" or p.path=="loss" and "Путь утраты" or "Путь просветления"
+        end
         lines[#lines+1]=iris():Status(n,p)
         if p.quiet then lines[#lines+1]="Созерцание включено" end
         if p.grief>0 then lines[#lines+1]="Эхо утраты · осталось дней "..math.ceil(p.grief) end
@@ -718,7 +749,9 @@ local function studyStep(n,person,k,dt,fighting)
             elseif not fighting then
                 gain=dt*100/((DAY_SECOND or 600)*(i+1))
             end
-            p=math.min(100,p+gain*(k==4 and 1.15 or k==3 and 1.10 or 1.05))
+            local speed=k==4 and 1.15 or k==3 and 1.10 or 1.05
+            if rinne():Active(person) then speed=1+rinne().levels[person.rinne.stage].copy/100 end
+            p=math.min(100,p+gain*speed)
             person.study[i]=p
             if p==100 and n.LuaHelper:GetGLevel()<s.level then
                 tell(n,"Техника «"..s.name.."» понята. Для освоения нужна ступень "..s.level..".")
@@ -759,6 +792,7 @@ local function step(p,dt)
     local n=ThingMgr:FindThingByID(p.id)
     if not valid(n) then
         p.duel,p.defending=nil,nil
+        p.lastQi=nil
         if n and p.active then syncGaze(n,p,0) end
         art():EndArmor(p.id)
         return
@@ -782,7 +816,10 @@ local function step(p,dt)
     if p.clean then syncGaze(n,p,p.active and k or 0) p.clean=false end
     local battle=fighting(n)
     if k==3 then trackPath(n,p,dt) end
-    if p.active then
+    if k==4 and p.rinne then rinne():Step(n,p,dt) end
+    if k==4 and rinne():Active(p) then
+        rinne():Upkeep(n,p,dt)
+    elseif p.active then
         local amount=cost(k,p)*dt
         if n.LingV<amount then
             syncGaze(n,p,0)
@@ -799,6 +836,7 @@ local function step(p,dt)
         iris():Update(n,p,dt)
     end
     if k>=2 then studyStep(n,p,k,dt,battle) end
+    p.lastQi=rinne():Active(p) and n.LingV or nil
 end
 function mod:OnStep(dt)
     if not dt or dt<=0 or (not next(self.people) and self.family.count==0) then return end
@@ -849,6 +887,12 @@ end
 function mod:OnHotKey(id, state)
     if state~="down" then return end
     if type(id)~="string" then return end
+    if id:match("^NR_Rinne") then
+        local ui=GameMain:GetMod("NR_RinneBook")
+        local ok,err=pcall(ui.Key,ui,id)
+        if not ok then log("rinne menu: "..tostring(err)) end
+        return
+    end
     if id:match("^NR_Element") then
         local ok,err=pcall(elementUI().Key,elementUI(),id)
         if not ok then log("element menu: "..tostring(err)) end

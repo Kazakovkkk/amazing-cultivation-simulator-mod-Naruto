@@ -191,6 +191,7 @@ function D:Cast(n,p,key)
     end
     E:Refresh(n,p)
     art():Flash(v,both and (pair==2 and "fire" or "rift") or fx[id],a.color)
+    GameMain:GetMod("NR_Rinne"):Strain(n,p,both and 18 or 8,both and 18 or 8)
     say(n,name.." · "..E:Name(v).." · −"..price.." ци")
 end
 
@@ -220,6 +221,7 @@ function D:Armor(n,p)
     if a.armor>0 then
         art():Flash(n,"armor",a.color)
         say(n,"Сусаноо · "..E.forms[k].." · "..duration[k].." с")
+        GameMain:GetMod("NR_Rinne"):Strain(n,p,12,12)
     else say(n,"Зрение иссякло при призыве.") end
 end
 function D:ArmorTick(n,p,dt)

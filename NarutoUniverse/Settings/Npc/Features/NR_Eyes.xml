@@ -3,7 +3,7 @@
     <Feature Name="NR_Eternal" Type="Normal">
       <HideInUI>0</HideInUI>
       <DisplayName>Вечный Мангекё</DisplayName>
-      <Desc>Глаза хранят узор донора. Зрение стабильно. Shift + V открывает унаследованную технику.</Desc>
+      <Desc>Глаза хранят узор донора. Зрение стабильно. Shift + V открывает унаследованную технику. Ctrl + M открывает пути Риннегана.</Desc>
       <ModifierDef />
     </Feature>
     <Feature Name="NR_Bandage" Type="Normal">

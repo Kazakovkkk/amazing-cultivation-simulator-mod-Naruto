@@ -347,4 +347,5 @@ s.xp.water=94
 commands[1]()
 assert(s.xp.water==94 and s.cd.mix==64)
 write("0.5.0 guide, slot selection, optional training shortcut, 493 qi and persisted 64s cooldown passed")
+dofile("tests/rinne.lua")(ctx,env)
 end

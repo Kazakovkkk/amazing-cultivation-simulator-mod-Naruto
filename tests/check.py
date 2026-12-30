@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 11
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 12
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -40,7 +40,7 @@ for i in range(1, 4):
     assert f'skill="DamageSkill_{i}", manual="FightSkillEsoterica_{i}"' in script
 print('Preview, stages and manual IDs passed')
 
-assert '0.5.0' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
+assert '0.6.0' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
 for key in ('NR_Eye_Mangekyo', 'NR_Gaze_4', 'NR_Grief'):
     assert key in script and defs[key].tag == 'Feature'
 assert len(defs['NR_Gaze_4'].findall('ModifierDef/Properties/li')) == 4
@@ -124,3 +124,18 @@ for kind in fx:
     assert re.search(r'\b'+kind+r'="[0-9A-F]{6}"',scripts['NR_Art'])
     assert 'glow.'+kind in scripts['NR_Art']
 print('Fifteen elemental techniques, visual bindings and ten timed modifiers passed')
+
+assert defs['NR_Rinnegan'].tag=='Feature'
+stages=re.findall(r'xp=(\d+),qi=(\d+),copy=(\d+),spell=(\d+),shield=(\d+),vision=(\d+)',scripts['NR_Rinne'])
+assert len(stages)==5
+for i,stage in enumerate(stages,1):
+    xp,qi,copy,spell,shield,vision=map(int,stage)
+    assert xp==[0,150,400,800,1400][i-1] and qi==[12,15,18,22,25][i-1]
+    assert copy==[15,25,35,45,60][i-1]
+    props=defs[f'NR_Rinne_{i}'].findall('ModifierDef/Properties/li')
+    assert {node.get('Name'):round(100*float(node.get('BAddV') or node.get('AddP'))) for node in props}=={
+        'VisionRadius':vision,'NpcFight_SpellPowerAddP':spell,'NpcFight_ShieldConversionRate':shield}
+for suffix in ['Strain','Reject','Wound']:
+    key='NR_Rinne'+suffix
+    assert key in scripts['NR_Rinne'] and defs[key].findall('ModifierDef/Properties/li')
+print('Rinnegan unlock, three temporary penalties and five passive tiers agree with the menu')

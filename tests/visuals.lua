@@ -12,6 +12,8 @@ dofile('NarutoUniverse/Scripts/NR_Clans.lua')
 dofile('NarutoUniverse/Scripts/NR_ClanBook.lua')
 dofile('NarutoUniverse/Scripts/NR_Elements.lua')
 dofile('NarutoUniverse/Scripts/NR_ElementBook.lua')
+dofile('NarutoUniverse/Scripts/NR_Rinne.lua')
+dofile('NarutoUniverse/Scripts/NR_RinneBook.lua')
 local E,A=mods.NR_Iris,mods.NR_Art
 local out={}
 local function add(line) out[#out+1]=line end
@@ -145,6 +147,28 @@ book:Card(n,p)
 assert(old.dead and A.panel and A.panelKind=="elements")
 book:Key("NR_ElementCard")
 assert(not A.panel)
+local rb,R=mods.NR_RinneBook,mods.NR_Rinne
+local r=R:State(p)
+r.route,r.stage,r.xp,r.load,r.selected="peace",3,560,47,true
+out={}
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1044" viewBox="0 0 800 522" font-family="DejaVu Sans">')
+rb:Layout(n,p,primitive)
+add("</svg>")
+if arg[5] then local f=assert(io.open(arg[5],"w")) f:write(table.concat(out,"\n")) f:close() end
+for stage=1,5 do
+    r.stage=stage
+    rb:Card(n,p)
+    assert(A.panel and A.panelKind=="rinne")
+    rb:Key("NR_RinneCard")
+    assert(not A.panel)
+    A:Card(n,p)
+    assert(A.panel and A.panelKind=="eyes")
+    A:Close()
+end
+r.stage,r.selected=0,false
+r.days.peace=145
+rb:Card(n,p)
+assert(A.panel and A.panelKind=="rinne")
 A:Close()
 children=0
 A:Card(n,p)
@@ -160,6 +184,8 @@ assert(#A.flashes==0)
 for _,def in pairs(mods.NR_Elements.skills) do A:Flash(n,def.fx,3) end
 A:OnStep(0.25)
 assert(#A.flashes==15 and not A.disabled)
+A:Flash(n,"rinne",1)
+assert(#A.flashes==16 and not A.disabled)
 A:OnStep(2)
 assert(#A.flashes==0)
 a.armor=0
@@ -179,4 +205,7 @@ B:Card(n,p)
 assert(not A.panel and box:find("Хьюга") and box:find("Круг предвидения"))
 book:Card(n,p)
 assert(not A.panel and box:find("Лёд") and box:find("125%%") and box:find("Земля"))
+rb:Card(n,p)
+assert(not A.panel and box:find("Мирный путь") and box:find("250"))
+print("Rinnegan panel, both eye modes, fallback and ring FX passed")
 print("Layout, all five silhouettes, scene updates and cleanup passed")

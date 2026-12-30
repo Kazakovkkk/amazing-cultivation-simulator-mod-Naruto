@@ -61,6 +61,8 @@ function A:Layout(n,p,canvas)
     label(26,15,440,20,13,gold,"УЧИХА    /    ЛЕТОПИСЬ ГЛАЗ")
     label(25,34,400,37,26,ivory,short(E:Name(n),22))
     local form=a.eternal and "Вечный Мангекё" or a.borrowed and "Пересадка" or "Мангекё"
+    local purple=GameMain:GetMod("NR_Rinne"):Mode(p)
+    if purple then form="Риннеган · "..p.rinne.stage end
     label(443,21,278,28,19,ivory,form)
     label(443,48,277,19,13,dim,(p.active and "Глаза активны" or "Глаза закрыты").."   ·   "..math.floor(p.mastery).."% мастерства")
     for i,side in ipairs({"left","right"}) do
@@ -68,7 +70,16 @@ function A:Layout(n,p,canvas)
         local e=a[side]
         block(x,86,338,207,"241F29")
         block(x+12,86,46,2,gold)
-        drawEye(canvas,x+69,161,e,a.eternal)
+        if purple and i<=p.rinne.stage then
+            for ring=0,4 do
+                local radius=52-10*ring
+                canvas("disk",x+69-radius,161-radius,2*radius,2*radius,"21192F")
+                if ring<4 then
+                    radius=radius-2
+                    canvas("disk",x+69-radius,161-radius,2*radius,2*radius,"BC99EF")
+                end
+            end
+        else drawEye(canvas,x+69,161,e,a.eternal) end
         label(x+134,106,197,18,12,gold,i==1 and "ЛЕВЫЙ    /    SHIFT + K" or "ПРАВЫЙ    /    SHIFT + L")
         local def=e and E.skills[e.skill]
         local use=E:Sees(e)
@@ -195,7 +206,15 @@ end
 function A:Geometry(kind,level,weapon,line)
     if kind~="guard" then
         local count=kind=="fire" and 7 or kind=="illusion" and 5 or 3
-        if kind=="ice" or kind=="earth" then
+        if kind=="rinne" then
+            for i=1,5 do line(arc(i*0.31,0.12+0.07*i,0,2*pi,48),0.045) end
+            for i=1,6 do
+                local a=i*pi/3
+                local path=arc(0.82,0,a,1.3,18)
+                for j,v in ipairs(path) do v[2]=0.32+j*0.13 end
+                line(path,0.047)
+            end
+        elseif kind=="ice" or kind=="earth" then
             for i=1,8 do
                 local a=i*pi/4
                 local points=arc(1.05,0.08,a-0.31,0.62,2)
@@ -417,8 +436,9 @@ glow.earth,glow.timber,glow.magnet=glow.armor,glow.grove,glow.rift
 glow.wind,glow.typhoon,glow.bolt,glow.plasma=glow.mirror,glow.illusion,glow.mirror,glow.rift
 glow.water,glow.ice,glow.storm,glow.steam=glow.drain,glow.drain,glow.mirror,glow.drain
 glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
+glow.rinne=glow.illusion
 local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awake="FF2838",
-    wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
+    rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
     blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
@@ -487,6 +507,7 @@ function A:Animate(dt)
             local spin=sprout and 15 or f.kind=="drain" and -240 or 240
             local radius=f.kind=="chains" and 1.8-f.age or sprout and 1 or s
             if f.kind=="typhoon" or f.kind=="wind" then spin=510 end
+            if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             f.root.transform.localEulerAngles=U.Vector3(0,spin*f.age,0)
             f.root.transform.localScale=U.Vector3(radius,sprout and math.min(1,f.age*2) or s,radius)
