@@ -18,6 +18,9 @@ dofile('NarutoUniverse/Scripts/NR_Gravity.lua')
 dofile('NarutoUniverse/Scripts/NR_Paths.lua')
 dofile('NarutoUniverse/Scripts/NR_Souls.lua')
 dofile('NarutoUniverse/Scripts/NR_PathBook.lua')
+dofile('NarutoUniverse/Scripts/NR_Duel.lua')
+dofile('NarutoUniverse/Scripts/NR_Raid.lua')
+dofile('NarutoUniverse/Scripts/NR_RaidBook.lua')
 dofile('NarutoUniverse/Scripts/NR_Ring.lua')
 dofile('NarutoUniverse/Scripts/NR_Personal.lua')
 dofile('NarutoUniverse/Scripts/NR_PersonalBook.lua')
@@ -303,6 +306,35 @@ assert(A.flashes[1].root.transform.localScale.x>3 and A.flashes[3].root.transfor
 A:OnStep(1)
 assert(#A.flashes==0)
 local before=lines
+do
+    local book,H=mods.NR_RaidBook,mods.NR_Raid
+    local state=H:Restore()
+    mods.NarutoUniverse.raid=state
+    out={}
+    add('<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="1052" viewBox="0 0 836 526" font-family="DejaVu Sans">')
+    book:Layout(state,primitive)
+    add('</svg>')
+    local card=table.concat(out,"\n")
+    for _,k in ipairs(H.order) do assert(card:find(H.types[k].name,1,true)) end
+    assert(card:find("11,1%%") and card:find("0,1%%"))
+    if arg[12] then local f=assert(io.open(arg[12],"w")) f:write(card) f:close() end
+    book:Card()
+    assert(A.panel and A.panelKind=="raid")
+    A:Close()
+    local original=ThingMgr.FindThingByID
+    local foe={ID=201,IsAlive=true,Camp=2,ViewPos=n.ViewPos,FightBody={IsFighting=true}}
+    g_emFightCamp={Player=1,Enemy=2}
+    function ThingMgr:FindThingByID(id) if id==201 then return foe else return original(self,id) end end
+    state.seen["201"]={id=201,kind="eternal",shell=10,guarding=true}
+    A:OnStep(.1)
+    assert(not A.disabled and A.guards[201] and lines>before)
+    foe.Camp=1
+    A:OnStep(.1)
+    assert(not A.guards[201])
+    state.seen={}
+    ThingMgr.FindThingByID=original
+end
+before=lines
 local G,bookG=mods.NR_Personal,mods.NR_PersonalBook
 r.stage,r.selected=3,true
 r.personal={owner=n.ID,first={id="limbo",xp=75,cd=0},second={id="winter",xp=45,cd=18},revealed=true}
@@ -375,6 +407,9 @@ links:Card(n,p)
 assert(box:find("Линь") and box:find("Нарака") and box:find("Разрушено"))
 bookG:Card(n,p)
 assert(box:find("Лимбо") and box:find("Вечная зима"))
+mods.NR_RaidBook:Card()
+assert(box:find("11,1%%") and box:find("Сусаноо"))
+print("Raid reference, enemy armor, side change and fallback passed")
 print("Six distinct projections, live movement, link removal, status card and text fallback passed")
 print("Summon card, fallback text, four articulated spirits, interpolation and cleanup passed")
 print("Both path panels, fallback, sixteen effects, missile trajectory and cleanup passed")

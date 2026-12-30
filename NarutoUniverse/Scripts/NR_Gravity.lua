@@ -46,6 +46,13 @@ local function shift(v,origin,steps,pull,stop)
     v:SetPostion(last,true)
     return v.Key==last
 end
+function G:RepelDisciple(v,caster)
+    local D=GameMain:GetMod("NR_Duel")
+    if not D.Hostile(caster) or not v or not v.IsAlive or v.Camp~=g_emFightCamp.Player
+        or not v.IsDisciple or not v.FightBody.IsFighting or D.Protected(v) then return false end
+    local ok,moved=pcall(shift,v,caster.Key,2,false,0)
+    return ok and moved or false
+end
 function G:Move(v,origin,steps,pull,stop)
     local D=GameMain:GetMod("NR_Duel")
     if not D.Hostile(v) or D.Protected(v) then return false end

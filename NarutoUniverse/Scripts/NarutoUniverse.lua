@@ -134,6 +134,10 @@ function mod:Recipient(n)
 end
 function mod:OnLoad(data)
     data=data or {}
+    local raids=GameMain:GetMod("NR_Raid")
+    raids:StopAll(self.raid)
+    self.raid=raids:Restore(snapshot(data.raid))
+    self.raidRequest=nil
     if self.people then art():Cleanup() end
     self.clinic=nil
     self.ringRequest=nil
@@ -161,10 +165,11 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.6.2 init")
+    log("0.6.6.3 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
+    result.raid=snapshot(self.raid)
     result.family=snapshot(self.family)
     result.clanFounders=snapshot(self.clanFounders)
     result.remains,result.remainsIndex=snapshot(self.remains),self.remainsIndex
@@ -240,6 +245,9 @@ local function updateBonds(n,p)
 end
 local function onDeath(_,dead)
     if not dead or not dead.ID then return end
+    local raids=GameMain:GetMod("NR_Raid")
+    local good,why=pcall(raids.Death,raids,dead)
+    if not good then raids:Warn(why) end
     GameMain:GetMod("NR_Outer"):Death(dead,true)
     family():Death(dead)
     clinic():Death(dead)
@@ -497,6 +505,7 @@ function mod:OnSetHotKey()
     for i,entry in ipairs({{"First","Первая техника"},{"Second","Вторая техника"},{"Card","Карта личных техник"},{"Menu","Личные техники"}}) do
         keys[#keys+1]={ID="NR_PathPersonal"..entry[1],Name="Риннеган — "..entry[2],Type="Mod",InitialKey1="LeftShift+F"..(8+i),InitialKey2=""}
     end
+    keys[#keys+1]={ID="NR_RaidMenu",Name="Вражеские додзюцу — бой и шансы",Type="Mod",InitialKey1="LeftControl+W",InitialKey2=""}
     return keys
 end
 function mod:Found(npc)
@@ -910,7 +919,7 @@ local function step(p,dt)
     p.pretaQi=p.rinne and p.rinne.paths and p.rinne.paths.guard and p.lastQi or nil
 end
 function mod:OnStep(dt)
-    if not dt or dt<=0 or (not next(self.people) and self.family.count==0) then return end
+    if not dt or dt<=0 then return end
     for id,p in pairs(self.people) do
         local g=p.rinne and p.rinne.personal
         if g and g.shadows then
@@ -923,6 +932,9 @@ function mod:OnStep(dt)
     if self.elapsed<1 then return end
     local seconds=math.floor(self.elapsed)
     self.elapsed=self.elapsed-seconds
+    local raids=GameMain:GetMod("NR_Raid")
+    local good,why=pcall(raids.Step,raids,self.raid,seconds)
+    if not good then raids:Warn(why) end
     if self.family.count>0 then family():Step(seconds,calendar()) end
     if next(self.burns) then
         local ok,err=pcall(duel().StepBurns,duel(),seconds)
@@ -968,6 +980,13 @@ function mod:OnHotKey(id, state)
     if type(id)~="string" then return end
     self.pathRequest=nil
     self.ringRequest=nil
+    self.raidRequest=nil
+    if id=="NR_RaidMenu" then
+        local book=GameMain:GetMod("NR_RaidBook")
+        local ok,err=pcall(book.Open,book)
+        if not ok then log("raid menu: "..tostring(err)) end
+        return
+    end
     if id:match("^NR_Path") then
         local ui=GameMain:GetMod("NR_PathBook")
         local ok,err=pcall(ui.Key,ui,id)

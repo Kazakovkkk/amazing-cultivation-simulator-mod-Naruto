@@ -1,0 +1,19 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_RaidIllusion" Type="Normal">
+      <DisplayName>Вражеское гендзюцу</DisplayName>
+      <Desc>Шаринган противника снизил скорость на 35% и силу заклинаний на 15%.</Desc>
+      <MaxStack>1</MaxStack><Duration>4</Duration><Display>1</Display><Sync>1</Sync>
+      <Properties>
+        <li Name="MoveSpeed" AddP="-0.35"/>
+        <li Name="NpcFight_SpellPowerAddP" BAddV="-0.15"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_RaidPalm" Type="Normal">
+      <DisplayName>Нарушение потока ци</DisplayName>
+      <Desc>Мягкий кулак врага снижает эффективность щита на 15%.</Desc>
+      <MaxStack>1</MaxStack><Duration>5</Duration><Display>1</Display><Sync>1</Sync>
+      <Properties><li Name="NpcFight_ShieldConversionRate" AddP="-0.15"/></Properties>
+    </Modifier>
+  </List>
+</ModifierDefs>

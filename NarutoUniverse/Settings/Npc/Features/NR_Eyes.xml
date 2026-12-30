@@ -171,5 +171,11 @@
         </Properties>
       </ModifierDef>
     </Feature>
+    <Feature Name="NR_RaidArmor" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Вражеское Сусаноо</DisplayName>
+      <Desc>Совершенная форма Вечного Мангекё. Щит +36% на 10 секунд за 12 ци/с.</Desc>
+      <ModifierDef><Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.36"/></Properties></ModifierDef>
+    </Feature>
   </List>
 </FeatureDefs>

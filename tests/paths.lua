@@ -363,4 +363,5 @@ dofile("tests/naraka.lua")(ctx,env,setup,place)
 dofile("tests/outer.lua")(ctx,env,setup,place)
 dofile("tests/personal.lua")(ctx,env,setup,place)
 dofile("tests/ring.lua")(ctx,env,setup)
+dofile("tests/raid.lua")(ctx,env,setup,place)
 end

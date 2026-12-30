@@ -636,24 +636,35 @@ function A:Animate(dt)
     self:AnimateSpirits(dt)
     self:AnimateLinks(dt)
     self.guards=self.guards or {}
+    local function guard(id,n,tint,form,weapon)
+        if not n or not n.IsAlive or not n.ViewPos then return self:EndArmor(id) end
+        local f=self.guards[id]
+        if not f then
+            f={kind="guard",age=0}
+            self.guards[id]=f
+            create(f,n,palette[tint],form,weapon)
+        end
+        f.age=f.age+dt
+        f.root.transform.position=n.ViewPos
+        local s=(0.8+form*0.14)*(1+0.026*sin(f.age*3))*math.min(1,0.3+f.age*2)
+        f.root.transform.localScale=U.Vector3(s,s,s)
+        f.root.transform.localEulerAngles=U.Vector3(0,12*sin(f.age*1.6),0)
+    end
     for id,p in pairs(main().people) do
         local a=p.iris
         if a and (a.armor or 0)>0 and p.active then
-            local n=ThingMgr:FindThingByID(id)
-            if n and n.IsAlive and n.ViewPos then
-                local f=self.guards[id]
-                if not f then
-                    f={kind="guard",age=0}
-                    self.guards[id]=f
-                    create(f,n,palette[a.color],a.form,a.weapon)
-                end
-                f.age=f.age+dt
-                f.root.transform.position=n.ViewPos
-                local s=(0.8+a.form*0.14)*(1+0.026*sin(f.age*3))*math.min(1,0.3+f.age*2)
-                f.root.transform.localScale=U.Vector3(s,s,s)
-                f.root.transform.localEulerAngles=U.Vector3(0,12*sin(f.age*1.6),0)
-            else self:EndArmor(id) end
+            guard(id,ThingMgr:FindThingByID(id),a.color,a.form,a.weapon)
         elseif self.guards[id] then self:EndArmor(id) end
+    end
+    local raid=main().raid
+    if raid and raid.enabled then
+        for _,b in pairs(raid.seen) do
+            if b.shell then
+                local n=ThingMgr:FindThingByID(b.id)
+                if GameMain:GetMod("NR_Duel").Hostile(n) then guard(b.id,n,2,5,1)
+                else self:EndArmor(b.id) end
+            end
+        end
     end
     local list=self.flashes or {}
     for i=#list,1,-1 do
