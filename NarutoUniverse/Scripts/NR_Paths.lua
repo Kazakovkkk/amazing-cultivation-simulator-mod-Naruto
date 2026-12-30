@@ -242,6 +242,11 @@ end
 function P:Sync(n,p)
     local s=p.rinne and p.rinne.paths
     if not s then return end
+    if s.outer then
+        local O=GameMain:GetMod("NR_Outer")
+        if not rinne():Active(p) or p.rinne.stage<5 then O:Stop(n,s.outer)
+        else O:Sync(n,s.outer) end
+    end
     if not rinne():Active(p) or not n.FightBody.IsFighting then return self:Stop(n,s) end
     iris():Feature(n,"NR_CrabShell",s.spirit and s.spirit.id=="crab" or false)
     iris():Feature(n,"NR_MechBody",(s.body or 0)>0)

@@ -1,0 +1,10 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_LinkSight" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Общее зрение</DisplayName>
+      <Desc>Активные тела Внешнего пути делятся обзором с носителем. Радиус обзора увеличен на 15% независимо от числа тел.</Desc>
+      <ModifierDef><Properties><li Name="VisionRadius" AddP="0.15"/></Properties></ModifierDef>
+    </Feature>
+  </List>
+</FeatureDefs>

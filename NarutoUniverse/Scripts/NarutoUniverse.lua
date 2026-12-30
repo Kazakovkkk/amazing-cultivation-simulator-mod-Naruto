@@ -114,7 +114,11 @@ local function restore(id, data)
     local s=p.elements
     if s then s.xp,s.cd,s.known=s.xp or {},s.cd or {},s.known or {} end
     if p.rinne then p.rinne.days=p.rinne.days or {} end
-    if p.rinne and p.rinne.paths then p.rinne.paths.cd=p.rinne.paths.cd or {} end
+    if p.rinne and p.rinne.paths then
+        local paths=p.rinne.paths
+        paths.cd=paths.cd or {}
+        if paths.outer then paths.outer.slots=paths.outer.slots or {} end
+    end
     mod.people[id]=p
     return p
 end
@@ -132,6 +136,7 @@ function mod:OnLoad(data)
     self.elementRequest=nil
     self.rinneRequest=nil
     self.pathRequest=nil
+    self.remains,self.remainsIndex=snapshot(data.remains or {}),data.remainsIndex or 0
     self.senjuGifts=snapshot(data.senjuGifts or {})
     self.clanFounders=snapshot(data.clanFounders or {})
     self.family=snapshot(data.family or {members={},homes={},seconds=0,count=0,focus=1})
@@ -151,12 +156,13 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.4 init")
+    log("0.6.5 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
     result.family=snapshot(self.family)
     result.clanFounders=snapshot(self.clanFounders)
+    result.remains,result.remainsIndex=snapshot(self.remains),self.remainsIndex
     result.senjuGifts=snapshot(self.senjuGifts)
     for id,p in pairs(self.people) do
         local saved = {
@@ -229,6 +235,7 @@ local function updateBonds(n,p)
 end
 local function onDeath(_,dead)
     if not dead or not dead.ID then return end
+    GameMain:GetMod("NR_Outer"):Death(dead,true)
     family():Death(dead)
     clinic():Death(dead)
     local gifts=GameMain:GetMod("NR_SenjuGift")
@@ -479,6 +486,9 @@ function mod:OnSetHotKey()
     keys[#keys+1]={ID="NR_PathAnimals",Name="Риннеган — карта призыва",Type="Mod",InitialKey1="LeftControl+I",InitialKey2=""}
     keys[#keys+1]={ID="NR_PathRecall",Name="Риннеган — отозвать духа",Type="Mod",InitialKey1="LeftControl+D",InitialKey2=""}
     keys[#keys+1]={ID="NR_PathNaraka",Name="Риннеган — Путь Нараки",Type="Mod",InitialKey1="LeftControl+N",InitialKey2=""}
+    for _,entry in ipairs({{"Outer","Z","Управление телами"},{"Links","Q","Карта шести тел"},{"LinkToggle","X","Включить или отключить тела"}}) do
+        keys[#keys+1]={ID="NR_Path"..entry[1],Name="Внешний путь — "..entry[3],Type="Mod",InitialKey1="LeftControl+"..entry[2],InitialKey2=""}
+    end
     return keys
 end
 function mod:Found(npc)
@@ -684,7 +694,11 @@ local function hit(_,victim,objs)
         interrupted(victim,p)
     end
     if not p.active then return end
-    if k==4 then duel():Hit(victim,p,enemy) end
+    if k==4 then
+        duel():Hit(victim,p,enemy)
+        local s=p.rinne and p.rinne.paths
+        if s and s.outer then GameMain:GetMod("NR_Outer"):Hit(s.outer) end
+    end
     if not p.duel or p.duel.id~=enemy.ID then
         p.duel={id=enemy.ID, seen={}, seconds=0}
     end
@@ -817,6 +831,8 @@ local function step(p,dt)
         p.lastQi=nil
         if not n and p.rinne and p.rinne.paths then
             GameMain:GetMod("NR_Paths"):Stop(nil,p.rinne.paths)
+            local links=p.rinne.paths.outer
+            if links then GameMain:GetMod("NR_Outer"):Stop(nil,links) end
             art():EndSpirit(p.id)
             p.clean=true -- reconcile temporary features when the owner returns
         end

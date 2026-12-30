@@ -222,6 +222,7 @@ function A:Geometry(kind,level,weapon,line,shot)
         end
         return
     end
+    if shot and shot.link then return self:BodyShape(shot.role,line) end
     if shot and shot.spirit then return self:SpiritShape(kind,line) end
     if kind~="guard" then
         local count=kind=="fire" and 7 or kind=="illusion" and 5 or 3
@@ -549,15 +550,16 @@ local function create(f,n,hex,form,weapon)
     f.root.transform.position=pos and U.Vector3(pos.x,pos.y,pos.z) or n.ViewPos
     f.material=U.Material(shader)
     local c=color(hex,0.78)
-    A:Geometry(f.kind,form,weapon,function(points,thickness,joint)
+    A:Geometry(f.kind,form,weapon,function(points,thickness,joint,rod)
         local child=U.GameObject("NR_Line")
         child.transform:SetParent(f.root.transform,false)
         if joint then f.joints[#f.joints+1]={transform=child.transform,side=joint} end
         local line=child:AddComponent(typeof(U.LineRenderer))
         line.useWorldSpace=false
         line.sharedMaterial=f.material
-        line.startColor=c
-        line.endColor=c
+        local tint=rod and color("171322",1) or c
+        line.startColor=tint
+        line.endColor=tint
         line.startWidth=thickness
         line.endWidth=thickness*0.8
         line.positionCount=#points
@@ -619,6 +621,8 @@ function A:Cleanup()
     self:Close()
     for _,f in pairs(self.spirits or {}) do destroy(f) end
     self.spirits={}
+    for _,f in pairs(self.links or {}) do destroy(f) end
+    self.links={}
     for _,f in pairs(self.guards or {}) do destroy(f) end
     for _,f in ipairs(self.flashes or {}) do destroy(f) end
     self.guards,self.flashes={},{}
@@ -626,6 +630,7 @@ end
 function A:Animate(dt)
     local U=CS.UnityEngine
     self:AnimateSpirits(dt)
+    self:AnimateLinks(dt)
     self.guards=self.guards or {}
     for id,p in pairs(main().people) do
         local a=p.iris
@@ -798,6 +803,82 @@ function A:AnimateSpirits(dt)
                         crab and angle*12 or 0,bird and angle*32 or 0)
                 end
             else self:EndSpirit(id) end
+        end
+    end
+end
+
+-- Six faceless guardians, with the role mark suspended above the shoulders.
+function A:BodyShape(role,line)
+    line(arc(0.8,0.06,0,2*pi,24),0.045)
+    line(arc(0.36,1.56,0,2*pi,12,0.24),0.09)
+    line(arc(0.25,1.91,0,2*pi,12,0.23),0.075)
+    line(arc(0.23,1.04,0,2*pi,10,0.16),0.09)
+    for _,s in ipairs({-1,1}) do
+        line({{0,2.19,0},{s*0.21,2.07,0},{s*0.19,1.81,0.14},{0,1.67,0.16}},0.08)
+        line({{0,1.64,0.12},{s*0.43,1.52,0},{s*0.21,1.04,0.12},
+            {s*0.47,0.57,-0.19},{0,0.64,-0.14}},0.095)
+        line({{s*0.39,1.5,0},{s*0.57,1.13,0.09},{s*0.36,1.16,0.46}},0.105,s)
+        line({{s*0.16,0.94,0},{s*0.2,0.49,0.15},{s*0.3,0.1,-0.08},{s*0.32,0.09,0.22}},0.1)
+        local rod={{s*0.13,1.07,-0.25},{s*0.59,2.12,-0.32}}
+        line(rod,0.11)
+        line(rod,0.07,nil,true)
+    end
+    if role=="deva" then
+        for i=1,3 do line(arc(0.34+i*0.15,2.2+i*0.09,0,2*pi,26),0.045) end
+    elseif role=="asura" then
+        for _,s in ipairs({-1,1}) do
+            for i=1,2 do line({{s*0.28,1.6,-0.09},{s*0.85,1.37+i*0.24,-0.12},{s*0.94,1.24+i*0.3,0.47}},0.13,s) end
+        end
+    elseif role=="human" then
+        line({{0,2.21,0},{0.28,2.53,0},{0,2.88,0},{-0.28,2.53,0},{0,2.21,0}},0.08)
+    elseif role=="preta" then
+        for i=1,3 do line(arc(0.84,0.55+i*0.29,0,2*pi,20),0.048) end
+    elseif role=="animal" then
+        for _,s in ipairs({-1,1}) do
+            line({{0,1.5,-0.24},{s*1.35,2.17,-0.37},{s*0.69,1.19,-0.28},{0,1.5,-0.24}},0.09,s)
+        end
+    else
+        line({{-0.57,2.65,0},{-0.31,2.24,0},{0,2.66,0},{0.31,2.24,0},{0.57,2.65,0}},0.09)
+    end
+end
+function A:AnimateLinks(dt)
+    local U=CS.UnityEngine
+    local O=GameMain:GetMod("NR_Outer")
+    self.links=self.links or {}
+    for id,f in pairs(self.links) do
+        local p=main().people[f.owner]
+        local s=p and p.rinne and p.rinne.paths
+        if not s or not p.active or not s.outer or s.outer.slots[f.role]~=f.link or not f.link.on then
+            destroy(f)
+            self.links[id]=nil
+        end
+    end
+    for id,p in pairs(main().people) do
+        local s=p.rinne and p.rinne.paths
+        if p.active and s and s.outer then
+            for k,b in pairs(s.outer.slots) do
+                if b.on and b.x then
+                    local f=self.links[b.id]
+                    if not f then
+                        f={kind="link",role=k,link=b,owner=id,age=0,joints={},start=b,x=b.x,y=b.y,z=b.z}
+                        self.links[b.id]=f
+                        create(f,nil,O.roles[k].color)
+                    end
+                    local smooth=1-math.exp(-6*dt)
+                    f.age=f.age+dt
+                    f.x,f.y,f.z=f.x+(b.x-f.x)*smooth,f.y+(b.y-f.y)*smooth,f.z+(b.z-f.z)*smooth
+                    local root=f.root.transform
+                    local wave=sin(3*f.age+b.id)
+                    root.position=U.Vector3(f.x,f.y+0.12+0.07*wave,f.z)
+                    root.localEulerAngles=U.Vector3(0,b.yaw,0)
+                    local scale=math.min(1,f.age*4)
+                    root.localScale=U.Vector3(scale,scale,scale)
+                    local casting=b.delay==O.roles[k].period
+                    for _,j in ipairs(f.joints) do
+                        j.transform.localEulerAngles=U.Vector3(casting and -14 or 3*wave,0,j.side*wave*4)
+                    end
+                end
+            end
         end
     end
 end

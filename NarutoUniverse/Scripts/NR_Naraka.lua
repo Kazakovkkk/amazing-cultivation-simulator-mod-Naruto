@@ -228,5 +228,6 @@ function N:Open(n,p)
     menu(n,p,"Путь Нараки · Король Ада",table.concat(lines,"\n"),{
         {"Осмотреть себя",function(actor) self:Examine(actor,p,actor.ID,1) end},
         {"Выбрать ученика",function(actor) self:Pick(actor,p) end},
+        {"Восстановить тело",function(actor) GameMain:GetMod("NR_OuterBook"):Repairs(actor,p) end},
         {"Закрыть"}})
 end

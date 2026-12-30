@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1708" height="1096" viewBox="0 0 854 548" font-family="DejaVu Sans">
+<rect x="0" y="0" width="854" height="548" fill="#14111E"/>
+<rect x="0" y="0" width="5" height="80" fill="#BE9CFF"/>
+<text x="22" y="25" font-size="13" fill="#F1C380">ВНЕШНИЙ ПУТЬ / СТАДИЯ 5</text>
+<text x="21" y="59" font-size="26" fill="#F7EDFF">Шесть тел</text>
+<text x="365" y="31" font-size="16" fill="#F7EDFF">Натиск · радиус 24 / В строю 4 из 6 / 70 ци/с</text>
+<text x="365" y="57" font-size="14" fill="#C8BFD9">Запас 4000 ци · нагрузка 47%</text>
+<rect x="21" y="84" width="399" height="124" fill="#30283F"/>
+<rect x="21" y="84" width="3" height="124" fill="#C5A3FF"/>
+<circle cx="55" cy="117" r="17" fill="#C5A3FF"/>
+<circle cx="55" cy="117" r="16" fill="#30283F"/>
+<circle cx="55" cy="117" r="11" fill="#C5A3FF"/>
+<circle cx="55" cy="117" r="10" fill="#30283F"/>
+<circle cx="55" cy="117" r="5" fill="#C5A3FF"/>
+<circle cx="55" cy="117" r="4" fill="#30283F"/>
+<circle cx="55" cy="106" r="2.6" fill="#C5A3FF"/>
+<text x="84" y="115" font-size="20" fill="#C5A3FF">Дэва</text>
+<text x="253" y="113" font-size="14" fill="#F7EDFF">В строю · 94%</text>
+<text x="84" y="139" font-size="14" fill="#F7EDFF">Линь · ступень 6</text>
+<text x="38" y="173" font-size="14" fill="#C8BFD9">Отталкивает на 2 клетки / 6 с</text>
+<rect x="38" y="190" width="365" height="4" fill="#514860"/>
+<rect x="38" y="190" width="343.1" height="4" fill="#C5A3FF"/>
+<rect x="434" y="84" width="399" height="124" fill="#30283F"/>
+<rect x="434" y="84" width="3" height="124" fill="#FFB567"/>
+<circle cx="468" cy="117" r="17" fill="#FFB567"/>
+<circle cx="468" cy="117" r="16" fill="#30283F"/>
+<circle cx="468" cy="117" r="11" fill="#FFB567"/>
+<circle cx="468" cy="117" r="10" fill="#30283F"/>
+<circle cx="468" cy="117" r="5" fill="#FFB567"/>
+<circle cx="468" cy="117" r="4" fill="#30283F"/>
+<circle cx="468" cy="128" r="2.6" fill="#FFB567"/>
+<circle cx="468" cy="106" r="2.6" fill="#FFB567"/>
+<text x="497" y="115" font-size="20" fill="#FFB567">Асура</text>
+<text x="666" y="113" font-size="14" fill="#F7EDFF">В строю · 88%</text>
+<text x="497" y="139" font-size="14" fill="#F7EDFF">У Мин · ступень 7</text>
+<text x="451" y="173" font-size="14" fill="#C8BFD9">Залп по трём целям / 4 с</text>
+<rect x="451" y="190" width="365" height="4" fill="#514860"/>
+<rect x="451" y="190" width="321.2" height="4" fill="#FFB567"/>
+<rect x="21" y="220" width="399" height="124" fill="#221E30"/>
+<rect x="21" y="220" width="3" height="124" fill="#FF9AB4"/>
+<circle cx="55" cy="253" r="17" fill="#FF9AB4"/>
+<circle cx="55" cy="253" r="16" fill="#221E30"/>
+<circle cx="55" cy="253" r="11" fill="#FF9AB4"/>
+<circle cx="55" cy="253" r="10" fill="#221E30"/>
+<circle cx="55" cy="253" r="5" fill="#FF9AB4"/>
+<circle cx="55" cy="253" r="4" fill="#221E30"/>
+<circle cx="64.5263" cy="258.5" r="2.6" fill="#FF9AB4"/>
+<circle cx="45.4737" cy="258.5" r="2.6" fill="#FF9AB4"/>
+<circle cx="55" cy="242" r="2.6" fill="#FF9AB4"/>
+<text x="84" y="251" font-size="20" fill="#FF9AB4">Человек</text>
+<text x="253" y="249" font-size="14" fill="#FF8585">Разрушено</text>
+<text x="84" y="275" font-size="14" fill="#F7EDFF">Цзян · ступень 8</text>
+<text x="38" y="309" font-size="14" fill="#C8BFD9">Ослабляет заклинания на 15% / 8 с</text>
+<rect x="38" y="326" width="365" height="4" fill="#514860"/>
+<rect x="434" y="220" width="399" height="124" fill="#221E30"/>
+<rect x="434" y="220" width="3" height="124" fill="#78E6D0"/>
+<circle cx="468" cy="253" r="17" fill="#78E6D0"/>
+<circle cx="468" cy="253" r="16" fill="#221E30"/>
+<circle cx="468" cy="253" r="11" fill="#78E6D0"/>
+<circle cx="468" cy="253" r="10" fill="#221E30"/>
+<circle cx="468" cy="253" r="5" fill="#78E6D0"/>
+<circle cx="468" cy="253" r="4" fill="#221E30"/>
+<circle cx="479" cy="253" r="2.6" fill="#78E6D0"/>
+<circle cx="468" cy="264" r="2.6" fill="#78E6D0"/>
+<circle cx="457" cy="253" r="2.6" fill="#78E6D0"/>
+<circle cx="468" cy="242" r="2.6" fill="#78E6D0"/>
+<text x="497" y="251" font-size="20" fill="#78E6D0">Прета</text>
+<text x="666" y="249" font-size="14" fill="#F7EDFF">Отключено · 76%</text>
+<text x="497" y="275" font-size="14" fill="#F7EDFF">Хару · ступень 9</text>
+<text x="451" y="309" font-size="14" fill="#C8BFD9">До 60 ци в резерв / 5 с</text>
+<rect x="451" y="326" width="365" height="4" fill="#514860"/>
+<rect x="451" y="326" width="277.4" height="4" fill="#78E6D0"/>
+<rect x="21" y="356" width="399" height="124" fill="#30283F"/>
+<rect x="21" y="356" width="3" height="124" fill="#97D7FF"/>
+<circle cx="55" cy="389" r="17" fill="#97D7FF"/>
+<circle cx="55" cy="389" r="16" fill="#30283F"/>
+<circle cx="55" cy="389" r="11" fill="#97D7FF"/>
+<circle cx="55" cy="389" r="10" fill="#30283F"/>
+<circle cx="55" cy="389" r="5" fill="#97D7FF"/>
+<circle cx="55" cy="389" r="4" fill="#30283F"/>
+<circle cx="65.4616" cy="385.601" r="2.6" fill="#97D7FF"/>
+<circle cx="61.4656" cy="397.899" r="2.6" fill="#97D7FF"/>
+<circle cx="48.5344" cy="397.899" r="2.6" fill="#97D7FF"/>
+<circle cx="44.5384" cy="385.601" r="2.6" fill="#97D7FF"/>
+<circle cx="55" cy="378" r="2.6" fill="#97D7FF"/>
+<text x="84" y="387" font-size="20" fill="#97D7FF">Животные</text>
+<text x="253" y="385" font-size="14" fill="#F7EDFF">В строю · 70%</text>
+<text x="84" y="411" font-size="14" fill="#F7EDFF">Синь · ступень 10</text>
+<text x="38" y="445" font-size="14" fill="#C8BFD9">Хватка · скорость −30% / 3 с</text>
+<rect x="38" y="462" width="365" height="4" fill="#514860"/>
+<rect x="38" y="462" width="255.5" height="4" fill="#97D7FF"/>
+<rect x="434" y="356" width="399" height="124" fill="#30283F"/>
+<rect x="434" y="356" width="3" height="124" fill="#EDA1F6"/>
+<circle cx="468" cy="389" r="17" fill="#EDA1F6"/>
+<circle cx="468" cy="389" r="16" fill="#30283F"/>
+<circle cx="468" cy="389" r="11" fill="#EDA1F6"/>
+<circle cx="468" cy="389" r="10" fill="#30283F"/>
+<circle cx="468" cy="389" r="5" fill="#EDA1F6"/>
+<circle cx="468" cy="389" r="4" fill="#30283F"/>
+<circle cx="477.526" cy="383.5" r="2.6" fill="#EDA1F6"/>
+<circle cx="477.526" cy="394.5" r="2.6" fill="#EDA1F6"/>
+<circle cx="468" cy="400" r="2.6" fill="#EDA1F6"/>
+<circle cx="458.474" cy="394.5" r="2.6" fill="#EDA1F6"/>
+<circle cx="458.474" cy="383.5" r="2.6" fill="#EDA1F6"/>
+<circle cx="468" cy="378" r="2.6" fill="#EDA1F6"/>
+<text x="497" y="387" font-size="20" fill="#EDA1F6">Нарака</text>
+<text x="666" y="385" font-size="14" fill="#F7EDFF">В строю · 64%</text>
+<text x="497" y="411" font-size="14" fill="#F7EDFF">Мэйлин · ступень 11</text>
+<text x="451" y="445" font-size="14" fill="#C8BFD9">Чинит союзное тело на 8% / 6 с</text>
+<rect x="451" y="462" width="365" height="4" fill="#514860"/>
+<rect x="451" y="462" width="233.6" height="4" fill="#EDA1F6"/>
+<rect x="0" y="499" width="854" height="49" fill="#272136"/>
+<text x="22" y="527" font-size="15" fill="#F7EDFF">Ctrl + Z · Управление</text>
+<text x="312" y="527" font-size="15" fill="#F7EDFF">Ctrl + X · Общий приказ</text>
+<text x="670" y="527" font-size="15" fill="#F1C380">Ctrl + Q · Закрыть</text>
+</svg>

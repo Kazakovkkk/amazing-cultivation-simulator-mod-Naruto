@@ -18,6 +18,8 @@ dofile('NarutoUniverse/Scripts/NR_Gravity.lua')
 dofile('NarutoUniverse/Scripts/NR_Paths.lua')
 dofile('NarutoUniverse/Scripts/NR_Souls.lua')
 dofile('NarutoUniverse/Scripts/NR_PathBook.lua')
+dofile('NarutoUniverse/Scripts/NR_Outer.lua')
+dofile('NarutoUniverse/Scripts/NR_OuterBook.lua')
 local E,A=mods.NR_Iris,mods.NR_Art
 local out={}
 local function add(line) out[#out+1]=line end
@@ -209,6 +211,38 @@ end
 practice.spirit=nil
 A:OnStep(0.1)
 assert(not next(A.spirits))
+local O,links=mods.NR_Outer,mods.NR_OuterBook
+local t=O:State(p)
+local names={"Линь","У Мин","Цзян","Хару","Синь","Мэйлин"}
+r.stage=5
+for i,k in ipairs(O.order) do
+    t.slots[k]={id=i+77,name=names[i],level=5+i,on=true,hp=100-i*6,x=2*i,y=2,z=4,yaw=30,delay=1}
+end
+A:OnStep(0.25)
+for i,k in ipairs(O.order) do
+    local f=assert(A.links[77+i])
+    assert(f.role==k and f.root.transform.position.x==2*i and #f.joints>=2)
+    f.link.x=f.x+3
+end
+A:OnStep(0.2)
+assert(A.links[78].root.transform.position.x>2 and not A.disabled)
+t.slots.human.on=false
+t.slots.human.hp=0
+t.slots.preta.on=false
+A:OnStep(0.1)
+assert(not A.links[80] and not A.links[81] and A.links[82])
+out={}
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1708" height="1096" viewBox="0 0 854 548" font-family="DejaVu Sans">')
+links:Layout(n,p,primitive)
+add("</svg>")
+if arg[9] then local f=assert(io.open(arg[9],"w")) f:write(table.concat(out,"\n")) f:close() end
+links:Card(n,p)
+assert(A.panel and A.panelKind=="links")
+pb:Key("NR_PathLinks")
+assert(not A.panel)
+O:Stop(nil,t)
+A:OnStep(0.1)
+assert(not next(A.links))
 for stage=1,5 do
     r.stage=stage
     rb:Card(n,p)
@@ -288,6 +322,9 @@ pb:Card(n,p,true)
 assert(not A.panel and box:find("Чтение памяти") and box:find("Барьер поглощения") and box:find("450/1200"))
 pb:AnimalCard(n,p)
 assert(not A.panel and box:find("Гончая") and box:find("Носорог") and box:find("отозвать"))
+links:Card(n,p)
+assert(box:find("Линь") and box:find("Нарака") and box:find("Разрушено"))
+print("Six distinct projections, live movement, link removal, status card and text fallback passed")
 print("Summon card, fallback text, four articulated spirits, interpolation and cleanup passed")
 print("Both path panels, fallback, sixteen effects, missile trajectory and cleanup passed")
 print("Rinnegan panel, both eye modes, fallback and ring FX passed")
