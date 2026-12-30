@@ -156,7 +156,7 @@ function E:Step(n,p,dt)
         s.training=false
         return say(n,"Тренировка стихий остановлена. Не хватает ци.")
     end
-    n:AddLing(-seconds)
+    main():Spend(n,seconds)
     local value=xp+seconds*speed
     for _,threshold in ipairs({self.basicAt,self.mixAt,100}) do
         if math.abs(threshold-value)<0.000001 then value=threshold end
@@ -198,7 +198,7 @@ function E:Create(n,p,expected)
     local reason=self:StudyGate(s)
     if reason then return nil,reason end
     if n.LingV<self.synthesisCost then return nil,"Для синтеза нужно 300 ци." end
-    n:AddLing(-self.synthesisCost)
+    main():Spend(n,self.synthesisCost)
     s.known[id]=true
     return true
 end
@@ -221,7 +221,7 @@ function E:Cast(n,p,slot)
     local def=self.skills[key]
     local count,detail=GameMain:GetMod("NR_Duel"):ElementCast(n,p,slot,def)
     if not count then return say(n,detail) end
-    n:AddLing(-price)
+    main():Spend(n,price)
     s.cd[slot=="mix" and "mix" or key],s.cd.lock=def.cd,5
     say(n,def.name.." · целей "..count.." · −"..price.." ци"..(detail or ""))
     return true

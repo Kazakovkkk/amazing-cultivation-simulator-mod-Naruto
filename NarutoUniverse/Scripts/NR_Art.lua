@@ -217,6 +217,57 @@ function A:Geometry(kind,level,weapon,line,shot)
                 local tip=incoming and 0.53 or 1.1
                 line({vertex(0.82,a-0.09,0.25),vertex(tip,a,0.62),vertex(0.82,a+0.09,0.25)},0.068)
             end
+        elseif kind=="read" or kind=="learn" then
+            -- Open arcs around a travelling point of light.
+            for j=0,3 do
+                local a=j*pi/2
+                for k=0,2 do
+                    line(arc(1.05+0.12*k,0.65+0.48*k,a,a+1.24,14),0.065)
+                end
+            end
+            if kind=="learn" then
+                for j=0,4 do line(arc(0.12+j*0.07,2.85-j*0.19,0,2*pi,6),0.078) end
+            else
+                line(arc(0.9,2.25,0,2*pi,48),0.095)
+            end
+        elseif kind=="rend" or kind=="extract" then
+            for j=1,6 do
+                local path={}
+                for i=0,20 do
+                    local t=i/20
+                    local a=j*pi/3+(kind=="extract" and t*4 or 0.13*(i%2))
+                    local r=kind=="extract" and (1.45-1.36*t) or 0.95+0.3*sin(i*1.6+j)
+                    path[#path+1]={r*cos(a),0.1+3.1*t,r*sin(a)}
+                end
+                line(path,0.07)
+            end
+        elseif kind=="absorb" or kind=="drainQi" or kind=="restoreQi" then
+            local gain=kind=="restoreQi"
+            for j=1,(kind=="drainQi" and 3 or 6) do
+                local path={}
+                for i=0,36 do
+                    local t=i/36
+                    local a=j*pi*(kind=="drainQi" and 2 or 1)/3+5*t
+                    local r=gain and (0.25+1.1*t) or (1.75-1.6*t)
+                    local h=kind=="absorb" and (0.3+0.8*t) or 2.7*t
+                    path[#path+1]={r*cos(a),h,r*sin(a)}
+                end
+                line(path,0.085)
+            end
+            if gain then line(arc(1.4,0.1,0,2*pi,48),0.1) end
+        elseif kind=="barrier" then
+            for j=0,5 do
+                local a=j*pi/12
+                line(arc(1.9*cos(a),0.16+2.7*sin(a),0,2*pi,12),0.065)
+            end
+            for j=1,12 do
+                local path={}
+                for i=0,6 do
+                    local r=1.9*cos(i*pi/12)
+                    path[#path+1]={r*cos(j*pi/6),0.16+2.7*sin(i*pi/12),r*sin(j*pi/6)}
+                end
+                line(path,0.044)
+            end
         elseif kind=="orb" then
             line(arc(8,0.12,0,2*pi,64),0.06)
             for j=1,5 do
@@ -510,9 +561,13 @@ glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
 glow.rinne=glow.illusion
 glow.push,glow.pull,glow.orb,glow.great=glow.mirror,glow.rift,glow.illusion,glow.rift
 glow.arms,glow.salvo,glow.cannon,glow.body=glow.armor,glow.fire,glow.mirror,glow.ward
+glow.read,glow.learn,glow.rend,glow.extract=glow.illusion,glow.mirror,glow.rift,glow.seal
+glow.absorb,glow.drainQi,glow.restoreQi,glow.barrier=glow.drain,glow.illusion,glow.grove,glow.mirror
 local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awake="FF2838",
     push="C6ADFF",pull="838BFF",orb="B57AFF",great="EFE4FF",
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
+    read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
+    absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
     rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
@@ -595,6 +650,13 @@ function A:Animate(dt)
             elseif f.kind=="orb" then radius=1 s=0.85+0.16*sin(pi*phase) spin=-175
             elseif f.kind=="arms" then spin=18 radius=0.72+0.5*sin(phase*pi) s=1
             elseif f.kind=="body" then spin=65 radius=0.9+0.15*sin(phase*pi) s=1
+            elseif f.kind=="read" or f.kind=="learn" then
+                spin=180 radius=f.kind=="read" and 1 or 1.6-phase s=0.55+0.6*phase
+            elseif f.kind=="rend" then spin=-30 radius=0.4+phase*1.7 s=1
+            elseif f.kind=="extract" then spin=230 radius=1.4-phase s=0.6+phase
+            elseif f.kind=="absorb" or f.kind=="drainQi" then spin=-310 radius=1.45-phase s=1
+            elseif f.kind=="restoreQi" then spin=200 radius=0.85 s=0.3+phase
+            elseif f.kind=="barrier" then spin=40 radius=0.9+0.12*sin(phase*pi) s=1
             elseif f.kind=="cannon" then radius=1 s=1 spin=0
             elseif f.kind=="salvo" then
                 local a,b=f.start,f.finish

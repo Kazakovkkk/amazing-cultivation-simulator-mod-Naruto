@@ -340,7 +340,7 @@ reload()
 assert(r.stage==4 and r.xp==800 and s.deva==65 and s.asura==30)
 key("Toggle")
 a.FightBody.IsFighting=true
-for _,id in ipairs(P.order) do assert(not P:Blocked(a,p,id)) end
+for i=1,8 do assert(not P:Blocked(a,p,P.order[i])) end
 -- Refuse a defensive transformation that would dispel itself instantly.
 r.load=99
 qi=a.LingV
@@ -357,4 +357,5 @@ local saved=s.cd.body
 commands[1]()
 assert(s.cd.body==saved and s.asura==38)
 write("0.6.1 guide shortcut, all eight unlocks, safe body activation, menu cast and no cooldown reset passed")
+dofile("tests/souls.lua")(ctx,env,setup,place)
 end

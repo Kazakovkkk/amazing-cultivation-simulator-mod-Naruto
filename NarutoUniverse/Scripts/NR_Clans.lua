@@ -166,7 +166,7 @@ function C:Step(n,p,dt)
         c.training=false
         return say(n,"Тренировка клана приостановлена. Не хватает ци.")
     end
-    n:AddLing(-seconds)
+    main():Spend(n,seconds)
     local nextXp=math.min(100,xp+seconds*100/period)
     if math.abs(nextXp-40)<0.000001 then nextXp=40 end
     if nextXp>99.999999 then nextXp=100 end
@@ -224,7 +224,7 @@ function C:Cast(n,p,slot)
     local price=self:Cost(c,slot)
     local count,fail=GameMain:GetMod("NR_Duel"):ClanCast(n,p,id,def)
     if not count then return say(n,fail) end
-    n:AddLing(-price)
+    main():Spend(n,price)
     c.cd[slot],c.cd.lock=def.cd,4
     if slot=="pair" and c.partner=="Uchiha" and p.iris then
         eyes():Wear(n,p,"left",0.6)

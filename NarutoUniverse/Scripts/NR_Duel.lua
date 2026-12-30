@@ -50,7 +50,7 @@ local function strike(v,amount,fire,wood,source)
     local result=v:ReduceLingDamage(amount,kind,true,XT(source or (wood and "Живые корни" or "Додзюцу")))
     return true,result
 end
--- The two Paths share the same target priority, immunities and damage cap.
+-- The Paths share the same target priority, immunities and damage cap.
 D.Targets,D.Hostile,D.Protected=targets,hostile,protected
 function D:PathPower(n) return power(n,{}) end
 function D:PathHit(v,amount,name)
@@ -193,7 +193,7 @@ function D:Cast(n,p,key)
     if both then success=combo(n,p,pair,v)
     else success=activate(n,p,id,v,legacy and 0.7 or 1) end
     if not success then return say(n,"Приём не подействовал. Ци не списана.") end
-    n:AddLing(-price)
+    main():Spend(n,price)
     for _,side in ipairs(slots) do
         local e=a[side]
         local def=E.skills[e.skill]
@@ -223,7 +223,7 @@ function D:Armor(n,p)
     if a.armorCD>0 then return say(n,"Сусаноо восстанавливается ещё "..math.ceil(a.armorCD).." с.") end
     local k=E:Form(a)
     if n.LingV<price[k]+upkeep[k] then return say(n,"Недостаточно ци для Сусаноо.") end
-    n:AddLing(-price[k])
+    main():Spend(n,price[k])
     a.form,a.armor,a.armorCD,a.pulse=k,duration[k],duration[k]+45,0
     p.revenge=nil
     E:Wear(n,p,"left",wear[k])
@@ -240,7 +240,7 @@ function D:ArmorTick(n,p,dt)
     local k=a.form
     local t=math.min(dt,a.armor)
     if not p.active or n.LingV<t*upkeep[k] then a.armor=0 return end
-    n:AddLing(-t*upkeep[k])
+    main():Spend(n,t*upkeep[k])
     a.armor=a.armor-t
     if not n.FightBody.IsFighting then return end
     a.xp=math.min(160,a.xp+t)

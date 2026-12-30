@@ -1,0 +1,15 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_SoulWound" Type="Normal">
+      <DisplayName>Надрыв души</DisplayName>
+      <Desc>Сила заклинаний снижена на 15% на 8 секунд.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>8</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="NpcFight_SpellPowerAddP" BAddV="-0.15"/>
+      </Properties>
+    </Modifier>
+  </List>
+</ModifierDefs>

@@ -16,6 +16,7 @@ dofile('NarutoUniverse/Scripts/NR_Rinne.lua')
 dofile('NarutoUniverse/Scripts/NR_RinneBook.lua')
 dofile('NarutoUniverse/Scripts/NR_Gravity.lua')
 dofile('NarutoUniverse/Scripts/NR_Paths.lua')
+dofile('NarutoUniverse/Scripts/NR_Souls.lua')
 dofile('NarutoUniverse/Scripts/NR_PathBook.lua')
 local E,A=mods.NR_Iris,mods.NR_Art
 local out={}
@@ -171,6 +172,18 @@ pb:Card(n,p)
 assert(A.panel and A.panelKind=="paths")
 pb:Key("NR_PathCard")
 assert(not A.panel)
+practice.human,practice.preta,practice.reserve=58,44,450
+practice.memory,practice.guard={time=18},{id="absorb",time=9,budget=370}
+practice.cd.read,practice.cd.drainQi=15,19
+out={}
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1756" height="1248" viewBox="0 0 878 624" font-family="DejaVu Sans">')
+pb:Layout(n,p,primitive,true)
+add("</svg>")
+if arg[7] then local f=assert(io.open(arg[7],"w")) f:write(table.concat(out,"\n")) f:close() end
+pb:Card(n,p,true)
+assert(A.panel and A.panelKind=="souls")
+pb:Key("NR_PathSouls")
+assert(not A.panel)
 for stage=1,5 do
     r.stage=stage
     rb:Card(n,p)
@@ -207,7 +220,7 @@ assert(#A.flashes==0)
 local from,to={x=1,y=4,z=3},{x=13,y=4,z=3}
 for _,kind in ipairs(paths.order) do A:Flash(n,kind,1,from,to) end
 A:OnStep(0.4)
-assert(#A.flashes==8 and not A.disabled)
+assert(#A.flashes==16 and not A.disabled)
 local rocket=A.flashes[6].root.transform
 assert(rocket.position.x==7 and rocket.position.y>6 and A.flashes[7].root.transform.localScale.z==1)
 assert(A.flashes[1].root.transform.localScale.x>3 and A.flashes[3].root.transform.position.x==from.x)
@@ -235,6 +248,8 @@ assert(not A.panel and box:find("Мирный путь") and box:find("250"))
 r.stage,r.selected=3,true
 pb:Card(n,p)
 assert(not A.panel and box:find("Чибаку Тенсей") and box:find("Механическое тело"))
-print("Paths panel, fallback, eight spell effects, missile trajectory and cleanup passed")
+pb:Card(n,p,true)
+assert(not A.panel and box:find("Чтение памяти") and box:find("Барьер поглощения") and box:find("450/1200"))
+print("Both path panels, fallback, sixteen effects, missile trajectory and cleanup passed")
 print("Rinnegan panel, both eye modes, fallback and ring FX passed")
 print("Layout, all five silhouettes, scene updates and cleanup passed")

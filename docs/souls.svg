@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1756" height="1248" viewBox="0 0 878 624" font-family="DejaVu Sans">
+<rect x="0" y="0" width="878" height="624" fill="#15121E"/>
+<rect x="0" y="0" width="5" height="74" fill="#C3A4FF"/>
+<text x="22" y="25" font-size="13" fill="#EDBD7D">Память 18 с · Резерв 450/1200 · Лимит 370</text>
+<text x="21" y="57" font-size="25" fill="#F7EDFF">Лян</text>
+<text x="449" y="29" font-size="15" fill="#F7EDFF">Стадия 3 · 4000 ци</text>
+<text x="680" y="29" font-size="15" fill="#C6BDCE">Нагрузка 47%</text>
+<rect x="449" y="47" width="405" height="4" fill="#514860"/>
+<rect x="449" y="47" width="190.35" height="4" fill="#BC9CEF"/>
+<rect x="610" y="44" width="2" height="10" fill="#E6DDF0"/>
+<rect x="691" y="44" width="2" height="10" fill="#E6DDF0"/>
+<rect x="772" y="44" width="2" height="10" fill="#E6DDF0"/>
+<rect x="22" y="77" width="406" height="64" fill="#372236"/>
+<circle cx="65" cy="108" r="9" fill="#FF9FBD"/>
+<circle cx="65" cy="108" r="7" fill="#372236"/>
+<circle cx="59" cy="118.392" r="9" fill="#FF9FBD"/>
+<circle cx="59" cy="118.392" r="7" fill="#372236"/>
+<circle cx="47" cy="118.392" r="9" fill="#FF9FBD"/>
+<circle cx="47" cy="118.392" r="7" fill="#372236"/>
+<circle cx="41" cy="108" r="9" fill="#FF9FBD"/>
+<circle cx="41" cy="108" r="7" fill="#372236"/>
+<circle cx="47" cy="97.6077" r="9" fill="#FF9FBD"/>
+<circle cx="47" cy="97.6077" r="7" fill="#372236"/>
+<circle cx="59" cy="97.6077" r="9" fill="#FF9FBD"/>
+<circle cx="59" cy="97.6077" r="7" fill="#372236"/>
+<circle cx="53" cy="108" r="4" fill="#F7EDFF"/>
+<text x="85" y="104" font-size="19" fill="#FF9FBD">Путь Человека</text>
+<text x="277" y="102" font-size="13" fill="#F7EDFF">Освоено 58%</text>
+<rect x="86" y="123" width="321" height="4" fill="#514860"/>
+<rect x="86" y="123" width="186.18" height="4" fill="#FF9FBD"/>
+<rect x="22" y="149" width="406" height="98" fill="#211C2B"/>
+<rect x="22" y="149" width="3" height="98" fill="#FF9FBD"/>
+<rect x="37" y="161" width="36" height="24" fill="#372236"/>
+<text x="46" y="176" font-size="15" fill="#FF9FBD">F1</text>
+<text x="82" y="176" font-size="17" fill="#F7EDFF">Чтение памяти</text>
+<text x="309" y="175" font-size="13" fill="#EDBD7D">Откат 15 с</text>
+<text x="38" y="203" font-size="14" fill="#C6BDCE">Раскрыть знания цели на 25 с</text>
+<text x="38" y="229" font-size="13" fill="#FF9FBD">132 ци / 22 с / +6.2% / радиус 16</text>
+<rect x="22" y="255" width="406" height="98" fill="#211C2B"/>
+<rect x="22" y="255" width="3" height="98" fill="#FF9FBD"/>
+<rect x="37" y="267" width="36" height="24" fill="#372236"/>
+<text x="46" y="282" font-size="15" fill="#FF9FBD">F2</text>
+<text x="82" y="282" font-size="17" fill="#F7EDFF">Перенять знания</text>
+<text x="309" y="281" font-size="13" fill="#7ADFCF">Готово</text>
+<text x="38" y="309" font-size="14" fill="#C6BDCE">Изучить до 30% прочитанной техники</text>
+<text x="38" y="335" font-size="13" fill="#FF9FBD">236 ци / 55 с / +12.3% / радиус 16</text>
+<rect x="22" y="361" width="406" height="98" fill="#211C2B"/>
+<rect x="22" y="361" width="3" height="98" fill="#FF9FBD"/>
+<rect x="37" y="373" width="36" height="24" fill="#372236"/>
+<text x="46" y="388" font-size="15" fill="#FF9FBD">F3</text>
+<text x="82" y="388" font-size="17" fill="#F7EDFF">Надрыв души</text>
+<text x="309" y="387" font-size="13" fill="#7ADFCF">Готово</text>
+<text x="38" y="415" font-size="14" fill="#C6BDCE">Удар · сила заклинаний −15% на 8 с</text>
+<text x="38" y="441" font-size="13" fill="#FF9FBD">264 ци / 30 с / +11.4% / радиус 14</text>
+<rect x="22" y="467" width="406" height="98" fill="#211C2B"/>
+<rect x="22" y="467" width="3" height="98" fill="#FF9FBD"/>
+<rect x="37" y="479" width="36" height="24" fill="#372236"/>
+<text x="46" y="494" font-size="15" fill="#FF9FBD">F4</text>
+<text x="82" y="494" font-size="17" fill="#F7EDFF">Извлечение души</text>
+<text x="309" y="493" font-size="13" fill="#EDBD7D">Стадия 4</text>
+<text x="38" y="521" font-size="14" fill="#C6BDCE">Добить · разрыв 3 ступени, здоровье и ци &lt;10%</text>
+<text x="38" y="547" font-size="13" fill="#FF9FBD">679 ци / 150 с / +28.2% / радиус 5</text>
+<rect x="448" y="77" width="406" height="64" fill="#183436"/>
+<circle cx="491" cy="108" r="9" fill="#77E4D7"/>
+<circle cx="491" cy="108" r="7" fill="#183436"/>
+<circle cx="485" cy="118.392" r="9" fill="#77E4D7"/>
+<circle cx="485" cy="118.392" r="7" fill="#183436"/>
+<circle cx="473" cy="118.392" r="9" fill="#77E4D7"/>
+<circle cx="473" cy="118.392" r="7" fill="#183436"/>
+<circle cx="467" cy="108" r="9" fill="#77E4D7"/>
+<circle cx="467" cy="108" r="7" fill="#183436"/>
+<circle cx="473" cy="97.6077" r="9" fill="#77E4D7"/>
+<circle cx="473" cy="97.6077" r="7" fill="#183436"/>
+<circle cx="485" cy="97.6077" r="9" fill="#77E4D7"/>
+<circle cx="485" cy="97.6077" r="7" fill="#183436"/>
+<circle cx="479" cy="108" r="14" fill="#183436"/>
+<circle cx="479" cy="108" r="10" fill="#77E4D7"/>
+<circle cx="479" cy="108" r="8" fill="#183436"/>
+<circle cx="479" cy="108" r="4" fill="#F7EDFF"/>
+<text x="511" y="104" font-size="19" fill="#77E4D7">Путь Преты</text>
+<text x="703" y="102" font-size="13" fill="#F7EDFF">Освоено 44%</text>
+<rect x="512" y="123" width="321" height="4" fill="#514860"/>
+<rect x="512" y="123" width="141.24" height="4" fill="#77E4D7"/>
+<rect x="448" y="149" width="406" height="98" fill="#211C2B"/>
+<rect x="448" y="149" width="3" height="98" fill="#77E4D7"/>
+<rect x="463" y="161" width="36" height="24" fill="#183436"/>
+<text x="472" y="176" font-size="15" fill="#77E4D7">F5</text>
+<text x="508" y="176" font-size="17" fill="#F7EDFF">Поглощение чар</text>
+<text x="735" y="175" font-size="13" fill="#EDBD7D">Ещё 9 с</text>
+<text x="464" y="203" font-size="14" fill="#C6BDCE">15 с · в резерв до 25% потерь ци от чар</text>
+<text x="464" y="229" font-size="13" fill="#77E4D7">96 ци / 36 с / +7.0% / на себя</text>
+<rect x="448" y="255" width="406" height="98" fill="#211C2B"/>
+<rect x="448" y="255" width="3" height="98" fill="#77E4D7"/>
+<rect x="463" y="267" width="36" height="24" fill="#183436"/>
+<text x="472" y="282" font-size="15" fill="#77E4D7">F6</text>
+<text x="508" y="282" font-size="17" fill="#F7EDFF">Вытягивание ци</text>
+<text x="735" y="281" font-size="13" fill="#EDBD7D">Откат 19 с</text>
+<text x="464" y="309" font-size="14" fill="#C6BDCE">До 10% ци цели · 75% уходит в резерв</text>
+<text x="464" y="335" font-size="13" fill="#77E4D7">115 ци / 34 с / +8.8% / радиус 12</text>
+<rect x="448" y="361" width="406" height="98" fill="#211C2B"/>
+<rect x="448" y="361" width="3" height="98" fill="#77E4D7"/>
+<rect x="463" y="373" width="36" height="24" fill="#183436"/>
+<text x="472" y="388" font-size="15" fill="#77E4D7">F7</text>
+<text x="508" y="388" font-size="17" fill="#F7EDFF">Возврат ци</text>
+<text x="735" y="387" font-size="13" fill="#EDBD7D">Ци полна</text>
+<text x="464" y="415" font-size="14" fill="#C6BDCE">Вернуть до 600 ци из своего резерва</text>
+<text x="464" y="441" font-size="13" fill="#77E4D7">0 ци / 28 с / +7.0% / на себя</text>
+<rect x="448" y="467" width="406" height="98" fill="#211C2B"/>
+<rect x="448" y="467" width="3" height="98" fill="#77E4D7"/>
+<rect x="463" y="479" width="36" height="24" fill="#183436"/>
+<text x="472" y="494" font-size="15" fill="#77E4D7">F8</text>
+<text x="508" y="494" font-size="17" fill="#F7EDFF">Барьер поглощения</text>
+<text x="735" y="493" font-size="13" fill="#EDBD7D">Стадия 4</text>
+<text x="464" y="521" font-size="14" fill="#C6BDCE">20 с · сразу вернуть до 35% потерь от чар</text>
+<text x="464" y="547" font-size="13" fill="#77E4D7">249 ци / 90 с / +17.6% / на себя</text>
+<rect x="0" y="577" width="878" height="47" fill="#221C2C"/>
+<text x="22" y="603" font-size="14" fill="#F7EDFF">Shift + F1–F8 · Применить</text>
+<text x="320" y="603" font-size="14" fill="#C6BDCE">Ctrl + T · Выбрать через меню</text>
+<text x="693" y="603" font-size="14" fill="#EDBD7D">Ctrl + U · Закрыть</text>
+</svg>

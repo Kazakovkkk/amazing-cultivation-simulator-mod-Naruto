@@ -28,6 +28,13 @@ local spells = {
     {skill="DamageSkill_2", manual="FightSkillEsoterica_2", name="Пламя", tier=2, level=4, key="X", time=180},
     {skill="DamageSkill_3", manual="FightSkillEsoterica_3", name="Золотая молния", tier=3, level=7, key="C", time=240}
 }
+function mod:CopyList() return spells end
+-- Combat costs must never feed a Preta guard, even between two ticks.
+function mod:Spend(n,amount)
+    n:AddLing(-amount)
+    local p=self.people[n.ID]
+    if p and p.rinne and p.rinne.paths and p.rinne.paths.guard then p.pretaQi=n.LingV end
+end
 local function log(s) print("[NarutoUniverse] " .. tostring(s)) end
 local function valid(npc)
     return npc and npc.IsAlive and npc.IsDisciple and npc.Camp == g_emFightCamp.Player and not family():Minor(npc.ID)
@@ -144,7 +151,7 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.1 init")
+    log("0.6.2 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -466,8 +473,9 @@ function mod:OnSetHotKey()
     keys[#keys+1]={ID="NR_PathMenu",Name="Риннеган — боевые пути",Type="Mod",InitialKey1="LeftControl+T",InitialKey2=""}
     keys[#keys+1]={ID="NR_PathCard",Name="Риннеган — карта техник",Type="Mod",InitialKey1="LeftControl+Y",InitialKey2=""}
     for i,k in ipairs(paths.order) do
-        keys[#keys+1]={ID="NR_Path"..i,Name="Риннеган — "..paths.skills[k].name,Type="Mod",InitialKey1="LeftControl+F"..i,InitialKey2=""}
+        keys[#keys+1]={ID="NR_Path"..i,Name="Риннеган — "..paths.skills[k].name,Type="Mod",InitialKey1=paths:Hotkey(i),InitialKey2=""}
     end
+    keys[#keys+1]={ID="NR_PathSouls",Name="Риннеган — Человек и Прета",Type="Mod",InitialKey1="LeftControl+U",InitialKey2=""}
     return keys
 end
 function mod:Found(npc)
@@ -607,12 +615,12 @@ function mod:Train(target)
     if target.LuaHelper:CheckFeature(blood) then
         local resistance=({0,10,25,35,55})[tier(target)+1]
         if resistance>0 and math.random(100)<=resistance then
-            n:AddLing(-25)
+            mod:Spend(n,25)
             return tell(target,"[NAME] распознаёт иллюзию.")
         end
     end
     if target.LuaHelper:AddModifier("NR_FalseBeat") then
-        n:AddLing(-25)
+        mod:Spend(n,25)
         tell(target, "[NAME] попадает под действие гендзюцу «Ложный такт».")
     end
 end
@@ -663,6 +671,10 @@ local function hit(_,victim,objs)
     local k=tier(victim)
     if k<2 then return end
     local enemy=objs and objs[2]
+    local i=skillOf(objs)
+    if p.rinne and p.rinne.paths and p.rinne.paths.guard then
+        GameMain:GetMod("NR_Souls"):Hit(victim,p,enemy,i)
+    end
     if not enemy or enemy.Camp~=g_emFightCamp.Enemy or not enemy.ID then return end
     if k==3 then
         p.defending=p.defending or 0
@@ -674,7 +686,6 @@ local function hit(_,victim,objs)
         p.duel={id=enemy.ID, seen={}, seconds=0}
     end
     p.duel.left=15
-    local i=skillOf(objs)
     if i then
         observe(victim,p,i,false)
     elseif not mod.sampledHit then
@@ -834,7 +845,7 @@ local function step(p,dt)
             syncGaze(n,p,0)
             tell(n,"Недостаточно ци. Шаринган отключён.")
         else
-            n:AddLing(-amount)
+            mod:Spend(n,amount)
             local period=battle and battleTime[k] or days[k]*(DAY_SECOND or 600)
             p.mastery=math.min(100,p.mastery+100*dt/period)
             if p.mastery>=100 and k<3 then advance(n,p,k) k=k+1 end
@@ -847,6 +858,7 @@ local function step(p,dt)
     end
     if k>=2 then studyStep(n,p,k,dt,battle) end
     p.lastQi=rinne():Active(p) and n.LingV or nil
+    p.pretaQi=p.rinne and p.rinne.paths and p.rinne.paths.guard and p.lastQi or nil
 end
 function mod:OnStep(dt)
     if not dt or dt<=0 or (not next(self.people) and self.family.count==0) then return end

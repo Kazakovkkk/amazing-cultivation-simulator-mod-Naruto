@@ -32,11 +32,19 @@ local function menu(n,p,title,msg,items)
         end
     end)
 end
+function UI:Confirm(n,p,target,price)
+    local id=target.ID
+    menu(n,p,"Извлечение души",iris():Name(target).." · №"..id..
+        "\n\nЦель погибнет. Это действие необратимо. Цена — "..price.." ци."..
+        "\nЕсли цель сменится или восстановится, приём отменится.",{
+        {"Отмена"},{"Извлечь душу",function(v) paths():Cast(v,p,"extract",id) end}})
+end
 local function status(n,p,k)
     local P,r=paths(),p.rinne
     local s=P:State(r)
     if k=="body" and s.body then return "Ещё "..s.body.." с" end
-    if s[k] and s[k].left then return "Осталось "..s[k].left end
+    if s.guard and s.guard.id==k then return "Ещё "..s.guard.time.." с" end
+    if type(s[k])=="table" and s[k].left then return "Осталось "..s[k].left end
     local why=P:Blocked(n,p,k)
     if why then return why end
     return (r.load+P:Load(r,P.skills[k])>=100-1e-8) and "Перегрузка!" or "Готово"
@@ -49,17 +57,27 @@ end
 local function header(n,r)
     return iris():Name(n).." · стадия "..r.stage.." · нагрузка "..math.floor(r.load).."%"
 end
-function UI:Report(n,p,which)
+local function summary(s)
+    local left=s.memory and ("Память "..s.memory.time.." с") or "Нет памяти"
+    local charge=s.guard and ("   ·   Лимит "..math.floor(s.guard.budget)) or ""
+    return left.."   ·   Резерв "..math.floor(s.reserve).."/"..GameMain:GetMod("NR_Souls").capacity..charge
+end
+local function pair(second)
+    if second then return {"human","preta"} end
+    return {"deva","asura"}
+end
+function UI:Report(n,p,which,second)
     local P,r=paths(),p.rinne
     local s=P:State(r)
     local lines={header(n,r)}
-    for _,path in ipairs({"deva","asura"}) do
+    if second then lines[#lines+1]=summary(s) end
+    for _,path in ipairs(pair(second)) do
         if not which or which==path then
             lines[#lines+1]=P.names[path].." · освоено "..s[path].."%"
             for i,k in ipairs(P.order) do
                 local d=P.skills[k]
                 if d.path==path then
-                    lines[#lines+1]="Ctrl + F"..i.." · "..d.name.." · "..status(n,p,k)
+                    lines[#lines+1]=P:Hotkey(i,true).." · "..d.name.." · "..status(n,p,k)
                     lines[#lines+1]=costs(r,d).." · "..d.text
                 end
             end
@@ -73,11 +91,11 @@ function UI:Skills(n,p,path)
         local id=k
         local def=P.skills[id]
         if def.path==path then
-            items[#items+1]={"F"..i.." · "..def.name,function(v) P:Cast(v,p,id) end}
+            items[#items+1]={P:Hotkey(i,true).." · "..def.name,function(v) P:Cast(v,p,id) end}
         end
     end
     items[#items+1]={"Назад",function(v) self:Open(v,p) end}
-    menu(n,p,P.names[path].." · приёмы",self:Report(n,p,path),items)
+    menu(n,p,P.names[path].." · приёмы",self:Report(n,p,path,path=="human" or path=="preta"),items)
 end
 function UI:Open(n,p)
     local r=p.rinne
@@ -85,10 +103,12 @@ function UI:Open(n,p)
     menu(n,p,"Боевые пути",header(n,r)..
         "\n\nНужен активный Риннеган в бою. Ctrl + O меняет режим, Shift + O открывает глаза."..
         "\nКаждый успешный приём развивает свой путь и увеличивает нагрузку. При 100% глаза закроются на сутки."..
-        "\nПри смене режима поддерживаемые эффекты прекращаются, откаты сохраняются.",{
+        "\nCtrl + Y · Дэва и Асура. Ctrl + U · Человек и Прета.\n"..summary(s),{
         {"Путь Дэвы · "..s.deva.."%",function(v) self:Skills(v,p,"deva") end},
         {"Путь Асуры · "..s.asura.."%",function(v) self:Skills(v,p,"asura") end},
-        {"Карта техник · Ctrl + Y",function(v) self:Card(v,p) end},{"Закрыть"}})
+        {"Путь Человека · "..s.human.."%",function(v) self:Skills(v,p,"human") end},
+        {"Путь Преты · "..s.preta.."%",function(v) self:Skills(v,p,"preta") end},
+        {"Закрыть"}})
 end
 local function short(s)
     local count=0
@@ -98,7 +118,7 @@ local function short(s)
     end
     return s
 end
-function UI:Layout(n,p,paint)
+function UI:Layout(n,p,paint,second)
     local P,r=paths(),p.rinne
     local s=P:State(r)
     local fg,dim,gold="F7EDFF","C6BDCE","EDBD7D"
@@ -111,19 +131,32 @@ function UI:Layout(n,p,paint)
     end
     rect(0,0,878,624,"15121E")
     rect(0,0,5,74,"C3A4FF")
-    label(22,12,399,13,gold,"РИННЕГАН    /    БОЕВЫЕ ПУТИ")
+    label(22,12,421,13,gold,second and summary(s) or "РИННЕГАН    /    БОЕВЫЕ ПУТИ")
     label(21,32,390,25,fg,short(iris():Name(n)))
     label(449,14,205,15,fg,"Стадия "..r.stage.."   ·   "..math.floor(n.LingV).." ци")
     label(680,14,178,15,dim,"Нагрузка "..math.floor(r.load).."%")
     bar(449,47,405,r.load,r.load>=80 and "FF846B" or "BC9CEF")
     for _,k in ipairs({40,60,80}) do rect(448+k*4.05,44,2,10,"E6DDF0") end
-    for col,path in ipairs({"deva","asura"}) do
+    for col,path in ipairs(pair(second)) do
         local x=22+426*(col-1)
         local tint=col==1 and "C4A5FF" or "FFAA68"
         local bg=col==1 and "261F37" or "30232A"
+        if second then
+            tint=col==1 and "FF9FBD" or "77E4D7"
+            bg=col==1 and "372236" or "183436"
+        end
         rect(x,77,406,64,bg)
         local cx,cy=x+31,108
-        if col==1 then
+        if second then
+            for j=0,5 do
+                local a=j*math.pi/3
+                local dx,dy=cx+12*math.cos(a),cy+12*math.sin(a)
+                disk(dx,dy,9,tint)
+                disk(dx,dy,7,bg)
+            end
+            if col==2 then disk(cx,cy,14,bg) disk(cx,cy,10,tint) disk(cx,cy,8,bg) end
+            disk(cx,cy,4,fg)
+        elseif col==1 then
             for j=0,2 do disk(cx,cy,20-j*6,tint) disk(cx,cy,18-j*6,bg) end
             disk(cx,cy,3,fg)
         else
@@ -133,12 +166,14 @@ function UI:Layout(n,p,paint)
             end
             for j=0,1 do disk(cx,cy,15-j*8,tint) disk(cx,cy,12-j*8,bg) end
         end
-        label(x+63,85,195,19,tint,col==1 and "Путь Дэвы" or "Путь Асуры")
+        local title=col==1 and "Путь Дэвы" or "Путь Асуры"
+        if second then title=col==1 and "Путь Человека" or "Путь Преты" end
+        label(x+63,85,195,19,tint,title)
         label(x+255,89,145,13,fg,"Освоено "..s[path].."%")
         bar(x+64,123,321,s[path],tint)
         for j=1,4 do
             local i=(col-1)*4+j
-            local k=P.order[i]
+            local k=P.order[second and i+8 or i]
             local def=P.skills[k]
             local st=status(n,p,k)
             local y=149+(j-1)*106
@@ -154,24 +189,25 @@ function UI:Layout(n,p,paint)
         end
     end
     rect(0,577,878,47,"221C2C")
-    label(22,589,260,14,fg,"Ctrl + F1–F8   ·   Применить")
+    label(22,589,260,14,fg,(second and "Shift" or "Ctrl").." + F1–F8   ·   Применить")
     label(320,589,340,14,dim,"Ctrl + T   ·   Выбрать через меню")
-    label(693,589,179,14,gold,"Ctrl + Y   ·   Закрыть")
+    label(693,589,179,14,gold,(second and "Ctrl + U" or "Ctrl + Y").."   ·   Закрыть")
 end
-function UI:Card(n,p)
-    if not art():Panel("paths",878,624,function(paint) self:Layout(n,p,paint) end) then
-        info(self:Report(n,p))
+function UI:Card(n,p,second)
+    if not art():Panel(second and "souls" or "paths",878,624,function(paint) self:Layout(n,p,paint,second) end) then
+        info(self:Report(n,p,nil,second))
     end
 end
 function UI:Key(id)
     local m,A=main(),art()
-    local card=A.panelKind=="paths"
+    local card=A.panelKind
     if A.panel then A:Close() end
     m.pathRequest,m.rinneRequest=nil,nil
-    if id=="NR_PathCard" and card then return end
+    if (id=="NR_PathCard" and card=="paths") or (id=="NR_PathSouls" and card=="souls") then return end
     local n,p=actor()
     if not p then return info("Выбери через Shift + I ученика с пробуждённым Риннеганом.") end
     if id=="NR_PathCard" then return self:Card(n,p) end
+    if id=="NR_PathSouls" then return self:Card(n,p,true) end
     if id=="NR_PathMenu" then return self:Open(n,p) end
     local i=tonumber(id:match("^NR_Path(%d+)$"))
     if i and paths().order[i] then return paths():Cast(n,p,paths().order[i]) end

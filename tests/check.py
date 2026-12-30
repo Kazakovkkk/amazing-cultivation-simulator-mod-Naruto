@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 13
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 14
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -40,7 +40,21 @@ for i in range(1, 4):
     assert f'skill="DamageSkill_{i}", manual="FightSkillEsoterica_{i}"' in script
 print('Preview, stages and manual IDs passed')
 
-assert '0.6.1' in json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName']
+version = json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName'].split()[-1]
+assert version == '0.6.2' and f'log("{version} init")' in script
+guides = Path('docs/proverka')
+index = (guides/'README.md').read_text(encoding='utf-8')
+history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', version]
+checklists = {path.name for path in guides.glob('proverka_v_*.md')}
+assert {f'proverka_v_{v}.md' for v in history} <= checklists
+assert set(re.findall(r'\((proverka_v_[\d.]+\.md)\)',index)) == checklists
+for filename in checklists:
+    body = (guides/filename).read_text(encoding='utf-8')
+    number = filename[len('proverka_v_'):-3]
+    assert body.startswith(f'# Проверка v{number} · '), filename
+    assert all(header in body for header in ['## Что нужно', '## Что проверить', '## Что записать при ошибке']), filename
+    assert body.count('- [ ] ') >= 4 and 'NarutoUniverse-' in body and 'Info.json' in body, filename
+print(f'Checklists for {len(checklists)} versions and development stages are present and indexed')
 for key in ('NR_Eye_Mangekyo', 'NR_Gaze_4', 'NR_Grief'):
     assert key in script and defs[key].tag == 'Feature'
 assert len(defs['NR_Gaze_4'].findall('ModifierDef/Properties/li')) == 4
@@ -151,3 +165,14 @@ assert 'NR_MechBody' in paths and defs['NR_MechBody'].tag=='Feature'
 assert {item.get('Name'):float(item.get('AddP')) for item in defs['NR_MechBody'].findall('ModifierDef/Properties/li')}=={
     'MoveSpeed':0.1,'NpcFight_ShieldConversionRate':0.25}
 print('Eight techniques, two gravity modifiers and the Asura body feature passed')
+for path in ('human','preta'):
+    techniques = re.findall(r'(\w+)=\{path="'+path+r'",name=', paths)
+    assert len(techniques) == 4
+    for kind in techniques:
+        assert re.search(r'\b'+kind+r'="[0-9A-F]{6}"',scripts['NR_Art'])
+        assert 'glow.'+kind in scripts['NR_Art']
+wound=defs['NR_SoulWound']
+assert 'NR_SoulWound' in scripts['NR_Souls']
+assert wound.findtext('Duration')=='8' and wound.findtext('MaxStack')=='1'
+assert float(wound.find("Properties/li[@Name='NpcFight_SpellPowerAddP']").get('BAddV'))==-0.15
+print('Human and Preta skill bindings and temporary soul wound checked')

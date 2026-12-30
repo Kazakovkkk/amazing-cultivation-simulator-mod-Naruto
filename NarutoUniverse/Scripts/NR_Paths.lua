@@ -5,8 +5,16 @@ local function rinne() return GameMain:GetMod("NR_Rinne") end
 local function iris() return GameMain:GetMod("NR_Iris") end
 local function art() return GameMain:GetMod("NR_Art") end
 local function gravity() return GameMain:GetMod("NR_Gravity") end
-P.order={"push","pull","orb","great","arms","salvo","cannon","body"}
-P.names={deva="Дэва",asura="Асура"}
+local function souls() return GameMain:GetMod("NR_Souls") end
+P.order={"push","pull","orb","great","arms","salvo","cannon","body",
+    "read","learn","rend","extract","absorb","drainQi","restoreQi","barrier"}
+P.names={deva="Дэва",asura="Асура",human="Человек",preta="Прета"}
+function P:Hotkey(i,display)
+    local mod=i<=8 and "Ctrl" or "Shift"
+    local key="F"..((i-1)%8+1)
+    if display then return mod.." + "..key end
+    return (i<=8 and "LeftControl+" or "LeftShift+")..key
+end
 -- hit is per pulse. level is the Rinnegan stage, need is mastery in this path.
 P.skills={
     push={path="deva",name="Шинра Тенсей",level=1,need=0,qi=240,cd=22,load=10,xp=6,
@@ -24,10 +32,28 @@ P.skills={
     cannon={path="asura",name="Энергетическая пушка",level=3,need=30,qi=400,cd=60,load=20,xp=10,
         range=36,limit=3,hit=2.45,text="Луч по линии · до 3 противников"},
     body={path="asura",name="Механическое тело",level=2,need=15,qi=320,cd=72,load=16,xp=8,
-        duration=15,text="Щит +25%, скорость +10% на 15 с"}
+        duration=15,text="Щит +25%, скорость +10% на 15 с"},
+    read={path="human",name="Чтение памяти",level=3,need=0,qi=140,cd=22,load=7,xp=6,
+        range=16,duration=25,text="Раскрыть знания цели на 25 с"},
+    learn={path="human",name="Перенять знания",level=3,need=12,qi=250,cd=55,load=14,xp=9,
+        range=16,text="Изучить до 30% прочитанной техники"},
+    rend={path="human",name="Надрыв души",level=3,need=0,qi=280,cd=30,load=13,xp=7,
+        range=14,hit=1.35,text="Удар · сила заклинаний −15% на 8 с"},
+    extract={path="human",name="Извлечение души",level=4,need=50,qi=720,cd=150,load=32,xp=12,
+        range=5,text="Добить · разрыв 3 ступени, здоровье и ци <10%"},
+    absorb={path="preta",name="Поглощение чар",level=3,need=0,qi=100,cd=36,load=8,xp=6,
+        duration=15,rate=0.25,limit=600,text="15 с · в резерв до 25% потерь ци от чар"},
+    drainQi={path="preta",name="Вытягивание ци",level=3,need=0,qi=120,cd=34,load=10,xp=7,
+        range=12,limit=600,text="До 10% ци цели · 75% уходит в резерв"},
+    restoreQi={path="preta",name="Возврат ци",level=3,need=6,qi=0,cd=28,load=8,xp=5,
+        limit=600,text="Вернуть до 600 ци из своего резерва"},
+    barrier={path="preta",name="Барьер поглощения",level=4,need=35,qi=260,cd=90,load=20,xp=10,
+        duration=20,rate=0.35,limit=1200,text="20 с · сразу вернуть до 35% потерь от чар"}
 }
 function P:State(r)
     if not r.paths then r.paths={cd={},deva=0,asura=0} end
+    local s=r.paths
+    s.human,s.preta,s.reserve=s.human or 0,s.preta or 0,s.reserve or 0
     return r.paths
 end
 function P:Cost(s,def)
@@ -49,7 +75,12 @@ function P:Blocked(n,p,id)
     if not p.active then return "Shift + O" end
     if n.LingV<self:Cost(s,def) then return "Мало ци" end
     if not n.FightBody.IsFighting then return "Только в бою" end
-    if id=="body" and r.load+self:Load(r,def)>=100-1e-8 then return "Перегрузка" end
+    if def.duration and r.load+self:Load(r,def)>=100-1e-8 then return "Перегрузка" end
+    if id=="learn" and not s.memory then return "Нужна память" end
+    if id=="restoreQi" and s.reserve<=0 then return "Нет резерва" end
+    if id=="restoreQi" and n.LingV>=(n.MaxLing or n.LingV) then return "Ци полна" end
+    if (id=="absorb" or id=="drainQi") and s.reserve>=souls().capacity then return "Резерв полон" end
+    if def.rate and s.guard then return "Есть защита" end
 end
 local function point(pos) return {x=pos.x,y=pos.y,z=pos.z} end
 local function flash(n,id,start,finish)
@@ -135,7 +166,10 @@ local function burst(n,p,id,def,power,targets)
     end
     return count
 end
-local function begin(n,p,s,id,def)
+local function begin(n,p,s,id,def,confirmed)
+    if def.path=="human" or def.path=="preta" then
+        return souls():Begin(n,p,s,id,def,confirmed)
+    end
     if id=="body" then
         iris():Feature(n,"NR_MechBody",true)
         if not n.LuaHelper:CheckFeature("NR_MechBody") then return nil,"Усиление недоступно." end
@@ -160,7 +194,7 @@ local function begin(n,p,s,id,def)
     if count>0 then s[id]=state end
     return count
 end
-function P:Cast(n,p,id)
+function P:Cast(n,p,id,confirmed)
     local R=rinne()
     if not R:Owner(n,p) or not GameMain:GetMod("NR_Elements"):Eligible(n) then return end
     local why=self:Blocked(n,p,id)
@@ -168,18 +202,25 @@ function P:Cast(n,p,id)
     local r,def=p.rinne,self.skills[id]
     local s=self:State(r)
     local price=self:Cost(s,def)
-    local count,detail=begin(n,p,s,id,def)
+    if id=="extract" and not confirmed then
+        local v,reason=souls():Victim(n,p,def)
+        if not v then return iris():Say(n,reason) end
+        return GameMain:GetMod("NR_PathBook"):Confirm(n,p,v,price)
+    end
+    local count,detail=begin(n,p,s,id,def,confirmed)
     if not count or count<1 then return iris():Say(n,detail or "Приём не подействовал. Ци не списана.") end
-    n:AddLing(-price)
+    if price>0 then GameMain:GetMod("NarutoUniverse"):Spend(n,price) end
     s.cd[id]=def.cd
-    s.cd[def.path]=id=="great" and 20 or def.path=="deva" and 5 or 3
+    s.cd[def.path]=id=="great" and 20 or def.path=="deva" and 5 or def.path=="human" and 4 or 3
     s[def.path]=math.min(100,s[def.path]+def.xp)
-    iris():Say(n,def.name.." · целей "..count.." · −"..price.." ци"..(detail or ""))
+    local fee=price>0 and (" · −"..price.." ци") or ""
+    iris():Say(n,def.name.." · целей "..count..fee..(detail or ""))
     R:Strain(n,p,def.xp,def.load)
     return true
 end
 function P:Stop(n,s)
     s.arms,s.body,s.orb,s.salvo=nil,nil,nil,nil
+    s.guard,s.memory=nil,nil
     if n then iris():Feature(n,"NR_MechBody",false) end
 end
 function P:Sync(n,p)
@@ -192,8 +233,9 @@ function P:Step(n,p,dt)
     local s=p.rinne.paths
     if not s then return end
     for id,t in pairs(s.cd) do s.cd[id]=math.max(0,t-dt) end
-    if not (s.body or s.orb or s.salvo or s.arms) then return end
+    if not (s.body or s.orb or s.salvo or s.arms or s.guard or s.memory) then return end
     if not rinne():Active(p) or not n.FightBody.IsFighting then return self:Stop(n,s) end
+    if s.guard or s.memory then souls():Step(s,dt) end
     if s.body then
         local span=math.min(s.body,dt)
         local recovered=math.min(5*span,math.max(0,(n.MaxLing or n.LingV)-n.LingV))
