@@ -117,12 +117,7 @@ local function restore(id, data)
     for i,s in ipairs(spells) do p.study[i] = bounded(data[s.skill],100) end
     local s=p.elements
     if s then s.xp,s.cd,s.known=s.xp or {},s.cd or {},s.known or {} end
-    if p.rinne then p.rinne.days=p.rinne.days or {} end
-    if p.rinne and p.rinne.paths then
-        local paths=p.rinne.paths
-        paths.cd=paths.cd or {}
-        if paths.outer then paths.outer.slots=paths.outer.slots or {} end
-    end
+    if p.rinne then rinne():Restore(p.rinne) end
     mod.people[id]=p
     return p
 end
@@ -165,7 +160,7 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.7 init")
+    log("0.6.8 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}

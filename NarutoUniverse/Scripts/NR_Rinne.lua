@@ -23,6 +23,31 @@ function R:State(p)
     end
     return p.rinne
 end
+-- Only fill gaps in the saved copy. Do not assign powers, run combat or
+-- create path records for carriers who have never opened the battle menu.
+function R:Restore(r)
+    r.days=r.days or {}
+    for _,k in ipairs({"stage","xp","load","lock","recovery","tries"}) do r[k]=r[k] or 0 end
+    if r.tensei then
+        local t=r.tensei
+        t.left=math.max(0,t.left or 0)
+        t.weak=math.min(t.left,math.max(0,t.weak or 0))
+    end
+    if r.personal then
+        for _,entry in ipairs({r.personal.first,r.personal.second}) do
+            entry.xp,entry.cd=entry.xp or 0,entry.cd or 0
+        end
+    end
+    if not r.paths then return end
+    local P=GameMain:GetMod("NR_Paths")
+    local s=P:State(r)
+    if s.outer then s.outer.slots=s.outer.slots or {} end
+    local b=s.spirit
+    if b and (not P.skills[b.id] or not P.skills[b.id].upkeep or not b.time or b.time<=0
+        or not b.delay or not b.power or not b.x or not b.y or not b.z) then
+        s.spirit=nil
+    end
+end
 function R:Native(n,p)
     local a=p and p.iris
     return a and a.eternal and not a.borrowed and p.path
@@ -45,7 +70,7 @@ function R:Owner(n,p)
     return self:Native(n,p)
 end
 function R:Factor(r) return r and r.implant and 3 or 1 end
-function R:Load(r,value) return value*(1-0.06*(r.stage-1))*(r.implant and 2 or 1) end
+function R:Load(r,value,stage) return value*(1-0.06*((stage or r.stage)-1))*(r.implant and 2 or 1) end
 function R:Gate(n,p,path)
     if not self.days[path] then return "Выбери путь." end
     if not self:Native(n,p) then return "Нужен собственный Вечный Мангекё." end
@@ -140,8 +165,27 @@ function R:Mode(p)
     return r and r.stage>0 and r.selected and r.lock<=0
 end
 function R:Active(p) return p.active and self:Mode(p) end
-function R:Cost(r)
-    return self:Factor(r)*self.levels[r.stage].qi*(r.load>=40 and 1.15 or 1)
+function R:Cost(r,stage,load)
+    return self:Factor(r)*self.levels[stage or r.stage].qi*((load or r.load)>=40 and 115 or 100)/100
+end
+-- Forecast the next paid second without changing the carrier, skills or slots.
+-- A summon awards mastery and adds strain before the first upkeep payment.
+function R:Budget(r,summon,count)
+    local outer=GameMain:GetMod("NR_Outer")
+    local s=r.paths
+    local level,load=r.stage,r.load
+    if summon then
+        load=load+self:Load(r,summon.load)
+        if math.abs(load-40)<1e-8 then load=40 end
+        while self.levels[level+1] and r.xp+summon.xp+1e-8>=self.levels[level+1].xp do level=level+1 end
+    end
+    count=count or (s and s.outer and outer:Count(s.outer)) or 0
+    local spirit=summon or (s and s.spirit and GameMain:GetMod("NR_Paths").skills[s.spirit.id])
+    local eye=self:Cost(r,level,load)
+    local bodies=outer.cost[count]*self:Factor(r)
+    local animal=spirit and spirit.upkeep*self:Factor(r) or 0
+    local limit=load+self:Load(r,0.30,level)>=100-1e-8
+    return eye+bodies+animal,eye,bodies,animal,limit
 end
 function R:Switch(n,p)
     local r=p.rinne
@@ -196,9 +240,11 @@ function R:Strain(n,p,gain,load)
     if r.load>=100-1e-8 then
         r.load,r.lock,r.selected=100,day(),false
         main():SetGaze(n,p,false)
+        pcall(function() GameMain:GetMod("NR_Art"):Flash(n,"collapse",1) end)
         say(n,r.implant and "Перегрузка. Повязка наложена на сутки." or "Перегрузка. Риннеган закрыт на сутки. Вечный Мангекё доступен.")
     elseif old<80 and r.load>=80 then
         self:Sync(n,p)
+        pcall(function() GameMain:GetMod("NR_Art"):Flash(n,"strain",1) end)
         say(n,"Перенапряжение · сила заклинаний и состояние разума снижены.")
     elseif old<60 and r.load>=60 then say(n,"Нагрузка · восстановление ци замедлено.")
     elseif old<40 and r.load>=40 then say(n,"Нагрузка · поддержание дороже на 15%.") end

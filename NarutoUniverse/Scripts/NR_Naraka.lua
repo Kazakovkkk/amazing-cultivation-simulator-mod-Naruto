@@ -11,7 +11,8 @@ local function failure(err)
     print("[NarutoUniverse] Naraka "..tostring(err))
     info("Не удалось проверить лечение. Открой состояние пациента. Подробности в журнале.")
 end
-local order={"wound","channel","vision","limb"}
+N.stage=4
+N.order={"wound","channel","vision","limb"}
 N.treatments={
     wound={path="naraka",name="Сращение тканей",qi=320,cd=45,load=12,xp=6},
     channel={path="naraka",name="Очищение меридианов",qi=500,cd=80,load=18,xp=8},
@@ -43,7 +44,7 @@ local function eligible(n)
     return GameMain:GetMod("NR_Elements"):Eligible(n)
 end
 local function ready(n,p,v)
-    if not eligible(n) or not rinne():Owner(n,p) or p.rinne.stage<4 then return "Нужен Риннеган стадии IV." end
+    if not eligible(n) or not rinne():Owner(n,p) or p.rinne.stage<N.stage then return "Нужен Риннеган стадии IV." end
     if not rinne():Active(p) then return "Выбери Риннеган через Ctrl + O и открой глаза через Shift + O." end
     if not eligible(v) then return "Выбери живого взрослого ученика своей секты." end
     if n.FightBody.IsFighting or v.FightBody.IsFighting then return "Оба ученика должны выйти из боя." end
@@ -219,7 +220,7 @@ function N:Open(n,p)
     local s=paths():State(r)
     local lines={"Стадия IV · вне боя · расстояние до 12","Освоено "..s.naraka.."% · "..math.floor(n.LingV)..
         " ци · нагрузка "..math.floor(r.load).."%",""}
-    for _,kind in ipairs(order) do
+    for _,kind in ipairs(N.order) do
         local cost,load,cd=quote(r,s,kind)
         local d=self.treatments[kind]
         lines[#lines+1]=d.name.." · "..cost.." ци · +"..string.format("%.1f",load).."% · "..

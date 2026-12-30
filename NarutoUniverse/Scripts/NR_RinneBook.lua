@@ -154,6 +154,7 @@ function UI:Open(n,p)
         end
     end
     if r.stage>0 then
+        items[#items+1]={"Карта шести путей",function(v) GameMain:GetMod("NR_Six"):Card(v,p) end}
         items[#items+1]={"Боевые пути · Ctrl + T",function() GameMain:GetMod("NR_PathBook"):Key("NR_PathMenu") end}
     end
     items[#items+1]={"Карта пробуждения",function(v) self:Card(v,p) end}
@@ -230,7 +231,7 @@ function UI:Layout(n,p,paint)
     if awake then
         local d,nextLevel=R.levels[r.stage],R.levels[r.stage+1]
         local top=nextLevel and nextLevel.xp or d.xp
-        text(25,410,282,14,dim,r.stage==1 and "Один глаз" or "Два глаза")
+        text(25,410,282,14,dim,(r.stage==1 or r.implant or r.donated) and "Один глаз" or "Два глаза")
         text(25,434,290,14,lilac,r.meditate and "Медитация включена" or "Медитация выключена")
         rect(354,104,422,100,"251E33")
         text(370,114,245,13,gold,"СТАДИЯ "..r.stage.."   /   5")

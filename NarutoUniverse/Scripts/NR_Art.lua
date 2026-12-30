@@ -208,6 +208,21 @@ local function arc(radius,y,start,span,segments,depth)
 end
 function A:Geometry(kind,level,weapon,line,shot)
     if shot and shot.personal then return GameMain:GetMod("NR_PersonalFX"):Shape(shot,line) end
+    if kind=="strain" or kind=="collapse" then
+        -- Six broken arcs open at high strain, then fold in at overload.
+        for i=0,5 do
+            local a=i*pi/3
+            line(arc(1.46,0.09,a+0.07,0.9,12),0.065)
+            line(arc(1.15,0.19,a+0.24,0.56,9),0.038)
+            local u,v=cos(a),sin(a)
+            if kind=="collapse" then
+                line({{1.46*u,0.1,1.46*v},{1.08*u,1.26,1.08*v},{0.5*u,2.38,0.5*v}},0.06)
+            else
+                line({{1.46*u,0.09,1.46*v},{1.72*u,0.58,1.72*v}},0.085)
+            end
+        end
+        return
+    end
     if kind=="tensei" then
         for i=0,2 do line(arc(1.6-i*0.25,0.07+i*0.06,0,2*pi,48),0.05) end
         for i=0,7 do
@@ -600,6 +615,7 @@ glow.earth,glow.timber,glow.magnet=glow.armor,glow.grove,glow.rift
 glow.wind,glow.typhoon,glow.bolt,glow.plasma=glow.mirror,glow.illusion,glow.mirror,glow.rift
 glow.water,glow.ice,glow.storm,glow.steam=glow.drain,glow.drain,glow.mirror,glow.drain
 glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
+glow.strain,glow.collapse=glow.illusion,glow.drain
 glow.tensei=glow.mirror
 glow.rinne,glow.naraka=glow.illusion,glow.armor
 glow.push,glow.pull,glow.orb,glow.great=glow.mirror,glow.rift,glow.illusion,glow.rift
@@ -611,7 +627,7 @@ local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awak
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
     absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
-    tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
+    strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
     blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
@@ -712,7 +728,15 @@ function A:Animate(dt)
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             local phase=f.age/lifetime
-            if f.kind=="tensei" then
+            if f.kind=="strain" then
+                spin=42
+                radius=0.68+0.52*sin(phase*pi)+0.1*sin(phase*pi*5)
+                s=0.35+0.9*sin(phase*pi)^2
+            elseif f.kind=="collapse" then
+                spin=-155
+                radius=0.04+1.6*(1-phase)^2
+                s=math.min(1,phase*6)*(1-phase^3)
+            elseif f.kind=="tensei" then
                 spin=60
                 radius=math.min(1,phase*5,(1-phase)*4)
                 s=math.min(1,phase*2.8,(1-phase)*4)

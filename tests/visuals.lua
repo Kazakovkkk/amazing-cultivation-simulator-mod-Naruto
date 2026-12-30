@@ -13,6 +13,8 @@ dofile('NarutoUniverse/Scripts/NR_ClanBook.lua')
 dofile('NarutoUniverse/Scripts/NR_Elements.lua')
 dofile('NarutoUniverse/Scripts/NR_ElementBook.lua')
 dofile('NarutoUniverse/Scripts/NR_Rinne.lua')
+dofile('NarutoUniverse/Scripts/NR_Six.lua')
+dofile('NarutoUniverse/Scripts/NR_Naraka.lua')
 dofile('NarutoUniverse/Scripts/NR_RinneBook.lua')
 dofile('NarutoUniverse/Scripts/NR_Gravity.lua')
 dofile('NarutoUniverse/Scripts/NR_Paths.lua')
@@ -256,6 +258,25 @@ out={}
 add('<svg xmlns="http://www.w3.org/2000/svg" width="1708" height="1096" viewBox="0 0 854 548" font-family="DejaVu Sans">')
 links:Layout(n,p,primitive)
 add("</svg>")
+do
+    local six=mods.NR_Six
+    local saved=out
+    practice.naraka,practice.spirit=32,{id="crab",time=15}
+    local d=six:Read(n,p)
+    assert(d.rate=="106,75 ци/с",d.rate)
+    assert(#d.rows==6 and d.rows[5].note=="Мастерство 30%" and d.rows[6].open==4)
+    out={}
+    add('<svg xmlns="http://www.w3.org/2000/svg" width="1712" height="1116" viewBox="0 0 856 558" font-family="DejaVu Sans">')
+    six:Layout(d,primitive)
+    add("</svg>")
+    local card=table.concat(out,"\n")
+    if arg[13] then local f=assert(io.open(arg[13],"w")) f:write(card) f:close() end
+    out=saved
+    six:Card(n,p)
+    assert(A.panel and A.panelKind=="six")
+    A:Close()
+    practice.naraka,practice.spirit=0,nil
+end
 if arg[9] then local f=assert(io.open(arg[9],"w")) f:write(table.concat(out,"\n")) f:close() end
 links:Card(n,p)
 assert(A.panel and A.panelKind=="links")
@@ -368,6 +389,19 @@ assert(#A.flashes==0 and not A.giftWarn)
 r.stage,r.selected=0,false
 print("Personal card, all ten techniques, moving shadows, marks and shockwave passed")
 before=lines
+for _,kind in ipairs({"strain","collapse"}) do
+    A:Flash(n,kind,1)
+    A:OnStep(0.10)
+    local tr=A.flashes[1].root.transform
+    local size=tr.localScale.x
+    A:OnStep(0.48)
+    assert(#A.flashes==1 and lines>=before+18 and tr.localEulerAngles.y~=0)
+    assert(kind=="strain" and tr.localScale.x>size or kind=="collapse" and tr.localScale.x<size)
+    A:OnStep(0.62)
+    assert(#A.flashes==0 and not A.disabled)
+    before=lines
+end
+print("Strain warning and overload contraction, rotation and disposal passed")
 A:Flash(n,"tensei",3)
 A:OnStep(1.3)
 assert(not A.disabled and #A.flashes==1 and lines>=before+19)
@@ -416,6 +450,9 @@ links:Card(n,p)
 assert(box:find("Линь") and box:find("Нарака") and box:find("Разрушено"))
 bookG:Card(n,p)
 assert(box:find("Лимбо") and box:find("Вечная зима"))
+mods.NR_Six:Card(n,p)
+assert(box:find("Нарака") and box:find("открыто") and box:find("Ctrl + Y",1,true))
+print("Six Paths snapshot and text fallback passed")
 mods.NR_RaidBook:Card()
 assert(box:find("11,1%%") and box:find("Сусаноо"))
 print("Raid reference, enemy armor, side change and fallback passed")

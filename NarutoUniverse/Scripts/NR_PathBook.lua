@@ -116,7 +116,7 @@ function UI:Open(n,p)
     menu(n,p,"Боевые пути",header(n,r)..
         "\n\nНарака лечит вне боя. Ctrl + Z · Внешний путь. Ctrl + O меняет режим, Shift + O открывает глаза."..
         "\nКаждый успешный приём развивает свой путь и увеличивает нагрузку. При 100% глаза закроются на сутки."..
-        "\nCtrl + Y · Дэва и Асура. Ctrl + U · Человек и Прета. Ctrl + I · Призыв.\n"..summary(s),{
+        "\nCtrl + Y · Дэва и Асура. Ctrl + U · Человек и Прета. Ctrl + I · Призыв. Ctrl + M · Карта шести путей.\n"..summary(s),{
         {"Путь Дэвы · "..s.deva.."%",function(v) self:Skills(v,p,"deva") end},
         {"Путь Асуры · "..s.asura.."%",function(v) self:Skills(v,p,"asura") end},
         {"Путь Человека · "..s.human.."%",function(v) self:Skills(v,p,"human") end},
@@ -291,7 +291,7 @@ function UI:AnimalLayout(n,p,paint)
         local st=status(n,p,k)
         label(x+214,y+121,170,14,active and c or st=="Готово" and "7ADFCF" or gold,st)
     end
-    label(23,431,795,14,dim,"Один дух на ученика. После боя или при закрытии глаз дух исчезает.")
+    label(23,431,795,14,dim,"На старт нужны ци за призыв и на 1 с содержания глаз, тел и духа. После боя дух исчезает.")
     rect(0,467,842,49,"292237")
     label(23,480,230,15,fg,"Ctrl + T   ·   Меню")
     label(295,480,280,15,fg,"Ctrl + D   ·   Отозвать духа")

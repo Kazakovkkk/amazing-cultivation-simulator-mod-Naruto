@@ -1,8 +1,8 @@
 {
   "Name": "NarutoUniverse",
-  "DisplayName": "Naruto Universe — Ринне Тенсей 0.6.7",
-  "Desc": "Ctrl + Z — Ринне Тенсей и шесть тел на V стадии Риннегана. Ctrl + W — вражеские додзюцу, угрозы и шансы. Shift + D — врач, Shift + I — донор, Shift + T — передача глаза, Shift + Y — летопись, Shift + B — второй глаз. Shift + F9/F10 — личные техники, Shift + F11 — карта, Shift + F12 — меню. Ctrl + Q — карта тел, Ctrl + X — общий приказ. Ctrl + N — Король Ада, лечение вне боя. Ctrl + I — карта призыва, Ctrl + F9–F12 — духи, Ctrl + D — отзыв. Ctrl + T — меню. Ctrl + U и Shift + F1–F8 — Человек и Прета. Ctrl + Y и Ctrl + F1–F8 — Дэва и Асура. Shift + I — ученик, Ctrl + M — пробуждение, Ctrl + O — режим, Shift + O — открыть глаза. Shift + U — Учиха, W — другие кланы, F — семья. Ctrl + E — стихии. Для проверки используй копию сохранения.",
+  "DisplayName": "Naruto Universe — Шесть путей 0.6.8",
+  "Desc": "Ctrl + M — карта шести путей, мастерство и расход ци. Ctrl + Z — Ринне Тенсей и шесть тел на V стадии Риннегана. Ctrl + W — вражеские додзюцу, угрозы и шансы. Shift + D — врач, Shift + I — донор, Shift + T — передача глаза, Shift + Y — летопись, Shift + B — второй глаз. Shift + F9/F10 — личные техники, Shift + F11 — карта, Shift + F12 — меню. Ctrl + Q — карта тел, Ctrl + X — общий приказ. Ctrl + N — Король Ада, лечение вне боя. Ctrl + I — карта призыва, Ctrl + F9–F12 — духи, Ctrl + D — отзыв. Ctrl + T — меню. Ctrl + U и Shift + F1–F8 — Человек и Прета. Ctrl + Y и Ctrl + F1–F8 — Дэва и Асура. Shift + I — ученик, Ctrl + O — режим, Shift + O — открыть глаза. Shift + U — Учиха, W — другие кланы, F — семья. Ctrl + E — стихии. Для проверки используй копию сохранения.",
   "GameVersion": 1.0,
-  "Version": 21,
+  "Version": 22,
   "Author": "NarutoUniverse"
 }

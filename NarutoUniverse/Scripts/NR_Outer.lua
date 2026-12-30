@@ -173,8 +173,8 @@ function O:Toggle(n,p,k)
     local why=gate(n,p,false)
     if why then return nil,why end
     if ready==0 then return nil,"Нет исправных тел. Открой Ctrl + Z." end
-    local price=self.cost[k and count+1 or ready]*rinne():Factor(p.rinne)
-    if n.LingV<price+rinne():Cost(p.rinne) then return nil,"Не хватает ци на секунду управления." end
+    local total,_,price=rinne():Budget(p.rinne,nil,k and count+1 or ready)
+    if n.LingV+1e-8<total then return nil,"На секунду управления нужно "..math.ceil(total).." ци с учётом глаз и духа." end
     for role,body in pairs(t.slots) do
         if (not k or role==k) and body.hp>0 and returned(body.id) then
             return nil,"Один из владельцев вернулся к жизни. Разорви связь."

@@ -64,6 +64,7 @@ P.skills={
 function P:State(r)
     if not r.paths then r.paths={cd={},deva=0,asura=0} end
     local s=r.paths
+    s.cd,s.deva,s.asura=s.cd or {},s.deva or 0,s.asura or 0
     s.factor=GameMain:GetMod("NR_Rinne"):Factor(r)
     s.human,s.preta,s.reserve=s.human or 0,s.preta or 0,s.reserve or 0
     s.animal,s.naraka=s.animal or 0,s.naraka or 0
@@ -90,6 +91,12 @@ function P:Blocked(n,p,id)
     if n.LingV<self:Cost(s,def) then return "Мало ци" end
     if not n.FightBody.IsFighting then return "Только в бою" end
     if def.duration and r.load+self:Load(r,def)>=100-1e-8 then return "Перегрузка" end
+    if def.upkeep then
+        local upkeep,_,_,_,limit=rinne():Budget(r,def)
+        if limit then return "Перегрузка через 1 с" end
+        local need=self:Cost(s,def)+upkeep
+        if n.LingV+1e-8<need then return "На старт "..math.ceil(need).." ци" end
+    end
     if id=="learn" and not s.memory then return "Нужна память" end
     if id=="restoreQi" and s.reserve<=0 then return "Нет резерва" end
     if id=="restoreQi" and n.LingV>=(n.MaxLing or n.LingV) then return "Ци полна" end
