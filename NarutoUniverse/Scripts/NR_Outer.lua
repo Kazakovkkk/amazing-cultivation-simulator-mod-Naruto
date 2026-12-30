@@ -41,6 +41,7 @@ local function linked(id)
         end
     end
 end
+function O:Linked(id) return linked(id) end
 local function store(b)
     local m=main()
     local key=tostring(b.id)

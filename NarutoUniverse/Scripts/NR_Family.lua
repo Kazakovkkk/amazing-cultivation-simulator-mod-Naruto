@@ -117,6 +117,29 @@ local function link(n,v,role)
     end
     return true
 end
+local function availableSpouse(n,id)
+    local links=nativeLinks(n)
+    if not links then return false end
+    for other in pairs(links.Spouse or {}) do if other~=id then return false end end
+    return true
+end
+function F:Revived(n)
+    local member=self:Person(n.ID)
+    if not member then return end
+    member.dead=nil
+    book().refresh=true
+    for _,other in pairs(book().members) do
+        if not other.dead and other.id~=n.ID then
+            local role=self:Role(n.ID,other.id)
+            local v=role and npc(other.id)
+            if v and v.IsAlive and (role~="Spouse" or
+                (availableSpouse(n,v.ID) and availableSpouse(v,n.ID))) then
+                link(n,v,role)
+                link(v,n,self:Role(v.ID,n.ID))
+            end
+        end
+    end
+end
 -- Walk recorded ancestors even if the corresponding NPC has died or left the map.
 local function ancestors(id,out)
     if out[id] then return end

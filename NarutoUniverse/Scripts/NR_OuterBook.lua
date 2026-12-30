@@ -99,13 +99,14 @@ function UI:Open(n,p)
     if p.rinne.stage<5 then return info("Для управления телами нужна V стадия Риннегана.") end
     local t=outer():State(p)
     local count=outer():Count(t)
-    menu(n,p,"Внешний путь · шесть тел",summary(t,p).."\n\nСвязь стоит "..(400*factor(p)).." ци вне боя. Управление расходует ци даже в покое."..
+    menu(n,p,"Внешний путь · шесть тел",summary(t,p).."\nРинне Тенсей · "..GameMain:GetMod("NR_Tensei"):Status(p.rinne).."\n\nСвязь стоит "..(400*factor(p)).." ци вне боя. Управление расходует ци даже в покое."..
         "\n1–6 тел · "..(p.rinne.implant and "30 / 75 / 135 / 210 / 300 / 420" or "10 / 25 / 45 / 70 / 100 / 140").." ци в секунду сверх стоимости глаз."..
         "\nCtrl + Q · карта. Ctrl + X · общий приказ.",{
         {"Назначить тела",function(v) self:Roles(v,p) end},
         {count>0 and "Отключить все" or "Включить исправные",function(v) self:Toggle(v,p) end},
         {t.guard and "Перейти в натиск" or "Перейти в охрану",function(v) t.guard=not t.guard self:Open(v,p) end},
         {"Восстановить через Нараку",function(v) self:Repairs(v,p) end},
+        {"Ринне Тенсей",function(v) GameMain:GetMod("NR_Tensei"):Open(v,p) end},
         {"Карта шести тел",function(v) self:Card(v,p) end},
         {"Закрыть"}})
 end

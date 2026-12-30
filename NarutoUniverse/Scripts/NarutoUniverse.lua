@@ -165,7 +165,7 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.6.3 init")
+    log("0.6.7 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -858,6 +858,7 @@ local function advance(n,p,k)
     end
 end
 local function step(p,dt)
+    if p.rinne and p.rinne.tensei then GameMain:GetMod("NR_Tensei"):Step(p,dt) end
     local n=ThingMgr:FindThingByID(p.id)
     if not valid(n) then
         p.duel,p.defending=nil,nil

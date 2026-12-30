@@ -63,6 +63,7 @@ end
 function UI:Report(n,p)
     local r,R=p.rinne,rinne()
     local lines={iris():Name(n).." · "..mode(p),self:Status(r)}
+    if r.tensei then lines[#lines+1]="Ринне Тенсей · "..GameMain:GetMod("NR_Tensei"):Status(r) end
     if r.implant then
         lines[#lines+1]="Донор · "..r.origin.." · ци ×3, нагрузка ×2. Shift + O · повязка."
         lines[#lines+1]="Второй глаз · "..r.partner.." · Shift + B"

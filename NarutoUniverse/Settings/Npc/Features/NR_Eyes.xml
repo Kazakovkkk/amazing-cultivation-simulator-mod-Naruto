@@ -177,5 +177,11 @@
       <Desc>Совершенная форма Вечного Мангекё. Щит +36% на 10 секунд за 12 ци/с.</Desc>
       <ModifierDef><Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.36"/></Properties></ModifierDef>
     </Feature>
+    <Feature Name="NR_TenseiFrail" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Цена Ринне Тенсей</DisplayName>
+      <Desc>После воскрешения максимум ци снижен на 50% на 30 дней.</Desc>
+      <ModifierDef><Properties><li Name="NpcLingMaxValue" AddP="-0.5"/></Properties></ModifierDef>
+    </Feature>
   </List>
 </FeatureDefs>

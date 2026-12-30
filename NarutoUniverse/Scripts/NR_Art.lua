@@ -208,6 +208,22 @@ local function arc(radius,y,start,span,segments,depth)
 end
 function A:Geometry(kind,level,weapon,line,shot)
     if shot and shot.personal then return GameMain:GetMod("NR_PersonalFX"):Shape(shot,line) end
+    if kind=="tensei" then
+        for i=0,2 do line(arc(1.6-i*0.25,0.07+i*0.06,0,2*pi,48),0.05) end
+        for i=0,7 do
+            local a=i*pi/4
+            local rise={}
+            for j=0,24 do
+                local u=j/24
+                local r=1.1*(1-u)+0.25+0.25*sin(2*pi*u)
+                local angle=a+pi*u
+                rise[#rise+1]={r*cos(angle),0.13+3.1*u,r*sin(angle)}
+            end
+            line(rise,0.045)
+            line(arc(0.65,2.95,a,pi/6,8),0.075)
+        end
+        return
+    end
     if kind=="naraka" then
         -- A crowned gate with a double halo and suspended jaw over the patient.
         for i=0,2 do line(arc(1.7-i*0.21,0.07+i*0.08,0,2*pi,48),0.055) end
@@ -584,6 +600,7 @@ glow.earth,glow.timber,glow.magnet=glow.armor,glow.grove,glow.rift
 glow.wind,glow.typhoon,glow.bolt,glow.plasma=glow.mirror,glow.illusion,glow.mirror,glow.rift
 glow.water,glow.ice,glow.storm,glow.steam=glow.drain,glow.drain,glow.mirror,glow.drain
 glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
+glow.tensei=glow.mirror
 glow.rinne,glow.naraka=glow.illusion,glow.armor
 glow.push,glow.pull,glow.orb,glow.great=glow.mirror,glow.rift,glow.illusion,glow.rift
 glow.arms,glow.salvo,glow.cannon,glow.body=glow.armor,glow.fire,glow.mirror,glow.ward
@@ -594,7 +611,7 @@ local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awak
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
     absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
-    naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
+    tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
     blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
@@ -671,7 +688,7 @@ function A:Animate(dt)
         local f=list[i]
         f.age=f.age+dt
         local n=ThingMgr:FindThingByID(f.id)
-        local lifetime=f.life or (f.kind=="naraka" and 2.8 or 1.15)
+        local lifetime=f.life or (f.kind=="tensei" and 3.2 or f.kind=="naraka" and 2.8 or 1.15)
         if not n or not n.IsAlive or f.age>=lifetime then
             destroy(f)
             table.remove(list,i)
@@ -695,7 +712,11 @@ function A:Animate(dt)
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             local phase=f.age/lifetime
-            if f.kind=="naraka" then
+            if f.kind=="tensei" then
+                spin=60
+                radius=math.min(1,phase*5,(1-phase)*4)
+                s=math.min(1,phase*2.8,(1-phase)*4)
+            elseif f.kind=="naraka" then
                 spin=0
                 radius=math.min(1,phase*6,(1-phase)*6)
                 s=radius*(1+0.07*sin(phase*pi*4))
