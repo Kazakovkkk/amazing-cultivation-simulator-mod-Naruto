@@ -1,0 +1,28 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_HeavenSeal" Type="Normal">
+      <DisplayName>Небесная печать</DisplayName>
+      <Desc>На 5 секунд запечатаны боевые техники.</Desc>
+      <MaxStack>1</MaxStack><Duration>5</Duration><Display>1</Display><Sync>1</Sync>
+      <SpecialFlags><li>FLAG_FORBID_SKILL</li></SpecialFlags>
+    </Modifier>
+    <Modifier Name="NR_TrueSight" Type="Normal">
+      <DisplayName>Всевидящее око</DisplayName>
+      <Desc>Обзор увеличен на 60% на 12 секунд.</Desc>
+      <MaxStack>1</MaxStack><Duration>12</Duration><Display>1</Display><Sync>1</Sync>
+      <Properties><li Name="VisionRadius" AddP="0.60"/></Properties>
+    </Modifier>
+    <Modifier Name="NR_Exposed" Type="Normal">
+      <DisplayName>Раскрытая уязвимость</DisplayName>
+      <Desc>Эффективность щита снижена на 20% на 12 секунд.</Desc>
+      <MaxStack>1</MaxStack><Duration>12</Duration><Display>1</Display><Sync>1</Sync>
+      <Properties><li Name="NpcFight_ShieldConversionRate" AddP="-0.20"/></Properties>
+    </Modifier>
+    <Modifier Name="NR_DeepFreeze" Type="Normal">
+      <DisplayName>Вечная зима</DisplayName>
+      <Desc>Лёд снижает скорость движения на 90% на 6 секунд.</Desc>
+      <MaxStack>1</MaxStack><Duration>6</Duration><Display>1</Display><Sync>1</Sync>
+      <Properties><li Name="MoveSpeed" AddP="-0.90"/></Properties>
+    </Modifier>
+  </List>
+</ModifierDefs>

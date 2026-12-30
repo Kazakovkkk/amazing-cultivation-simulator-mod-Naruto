@@ -33,6 +33,7 @@ function mod:CopyList() return spells end
 function mod:Spend(n,amount)
     n:AddLing(-amount)
     local p=self.people[n.ID]
+    if p and p.rinne and p.rinne.personal then GameMain:GetMod("NR_Personal"):Spent(n,p,amount) end
     if p and p.rinne and p.rinne.paths and p.rinne.paths.guard then p.pretaQi=n.LingV end
 end
 local function log(s) print("[NarutoUniverse] " .. tostring(s)) end
@@ -156,7 +157,7 @@ function mod:OnLoad(data)
 end
 function mod:OnInit()
     self:OnLoad(nil)
-    log("0.6.5 init")
+    log("0.6.6.1 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -489,6 +490,9 @@ function mod:OnSetHotKey()
     for _,entry in ipairs({{"Outer","Z","Управление телами"},{"Links","Q","Карта шести тел"},{"LinkToggle","X","Включить или отключить тела"}}) do
         keys[#keys+1]={ID="NR_Path"..entry[1],Name="Внешний путь — "..entry[3],Type="Mod",InitialKey1="LeftControl+"..entry[2],InitialKey2=""}
     end
+    for i,entry in ipairs({{"First","Первая техника"},{"Second","Вторая техника"},{"Card","Карта личных техник"},{"Menu","Личные техники"}}) do
+        keys[#keys+1]={ID="NR_PathPersonal"..entry[1],Name="Риннеган — "..entry[2],Type="Mod",InitialKey1="LeftShift+F"..(8+i),InitialKey2=""}
+    end
     return keys
 end
 function mod:Found(npc)
@@ -685,6 +689,9 @@ local function hit(_,victim,objs)
     if k<2 then return end
     local enemy=objs and objs[2]
     local i=skillOf(objs)
+    if p.rinne and p.rinne.personal and p.rinne.personal.mirror then
+        GameMain:GetMod("NR_Personal"):Hit(victim,p,enemy,i)
+    end
     if p.rinne and p.rinne.paths and p.rinne.paths.guard then
         GameMain:GetMod("NR_Souls"):Hit(victim,p,enemy,i)
     end
@@ -829,6 +836,7 @@ local function step(p,dt)
     if not valid(n) then
         p.duel,p.defending=nil,nil
         p.lastQi=nil
+        if p.rinne and p.rinne.personal then GameMain:GetMod("NR_Personal"):Stop(p) end
         if not n and p.rinne and p.rinne.paths then
             GameMain:GetMod("NR_Paths"):Stop(nil,p.rinne.paths)
             local links=p.rinne.paths.outer
@@ -875,6 +883,7 @@ local function step(p,dt)
         end
     end
     if k==4 and p.iris then
+        if p.rinne and p.rinne.stage>0 then GameMain:GetMod("NR_Personal"):Step(n,p,dt) end
         if p.rinne and p.rinne.paths then GameMain:GetMod("NR_Paths"):Step(n,p,dt) end
         if p.counter then duel():Counter(n,p) end
         iris():Update(n,p,dt)
@@ -885,6 +894,14 @@ local function step(p,dt)
 end
 function mod:OnStep(dt)
     if not dt or dt<=0 or (not next(self.people) and self.family.count==0) then return end
+    for id,p in pairs(self.people) do
+        local g=p.rinne and p.rinne.personal
+        if g and g.shadows then
+            local personal=GameMain:GetMod("NR_Personal")
+            local ok,err=pcall(personal.Frame,personal,ThingMgr:FindThingByID(id),p,dt)
+            if not ok then g.shadows=nil log("limbo: "..tostring(err)) end
+        end
+    end
     self.elapsed=self.elapsed+dt
     if self.elapsed<1 then return end
     local seconds=math.floor(self.elapsed)

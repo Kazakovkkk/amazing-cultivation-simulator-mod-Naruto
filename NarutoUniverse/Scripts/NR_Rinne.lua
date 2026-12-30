@@ -112,6 +112,7 @@ local function trialStep(n,p,r,dt)
         if r.trial>=60 then
             r.trial,r.stage,r.selected=nil,1,true
             r.practice=false
+            GameMain:GetMod("NR_Personal"):Ensure(n,p)
             iris():History(p.iris,"Риннеган · "..R.labels[path])
             iris():Refresh(n,p)
             say(n,"Первый Риннеган пробуждён. Shift + O · открыть глаза. Ctrl + O · сменить режим.")
@@ -149,6 +150,7 @@ function R:Sync(n,p)
     E:Feature(n,"NR_RinneStrain",active and r.load>=80)
     E:Feature(n,"NR_RinneReject",r.recovery>0 and r.outcome=="reject")
     E:Feature(n,"NR_RinneWound",r.recovery>0 and r.outcome=="wound")
+    if r.personal and not active then GameMain:GetMod("NR_Personal"):Stop(p) end
     if r.paths then GameMain:GetMod("NR_Paths"):Sync(n,p) end
 end
 local function mastery(n,p,r,gain)
@@ -193,7 +195,7 @@ function R:Upkeep(n,p,dt)
             main():SetGaze(n,p,false)
             return say(n,"Недостаточно ци. Риннеган отключён.")
         end
-        n:AddLing(-price)
+        main():Spend(n,price)
         self:Strain(n,p,battle and 1 or 0.2,battle and 0.30 or 0.08)
         if not self:Active(p) then return end
         if r.paths and r.paths.outer then

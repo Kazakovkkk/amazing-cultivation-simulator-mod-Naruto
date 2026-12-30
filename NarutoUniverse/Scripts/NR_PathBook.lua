@@ -123,6 +123,7 @@ function UI:Open(n,p)
         {"Путь Преты · "..s.preta.."%",function(v) self:Skills(v,p,"preta") end},
         {"Путь Животных · "..s.animal.."%",function(v) self:Skills(v,p,"animal") end},
         {"Путь Нараки · "..s.naraka.."%",function(v) GameMain:GetMod("NR_Naraka"):Open(v,p) end},
+        {"Личные техники · Shift + F12",function(v) GameMain:GetMod("NR_PersonalBook"):Open(v,p) end},
         {"Внешний путь",function(v) GameMain:GetMod("NR_OuterBook"):Open(v,p) end},
         {"Закрыть"}})
 end
@@ -220,10 +221,19 @@ function UI:Key(id)
     if A.panel then A:Close() end
     m.pathRequest,m.rinneRequest=nil,nil
     if (id=="NR_PathCard" and card=="paths") or (id=="NR_PathSouls" and card=="souls") then return end
+    if id=="NR_PathPersonalCard" and card=="personal" then return end
     if id=="NR_PathLinks" and card=="links" then return end
     if id=="NR_PathAnimals" and card=="animals" then return end
     local n,p=actor()
     if not p then return info("Выбери через Shift + I ученика с пробуждённым Риннеганом.") end
+    if id:match("^NR_PathPersonal") then
+        if id=="NR_PathPersonalMenu" then return GameMain:GetMod("NR_PersonalBook"):Open(n,p) end
+        if id=="NR_PathPersonalCard" then return GameMain:GetMod("NR_PersonalBook"):Card(n,p) end
+        if id=="NR_PathPersonalFirst" or id=="NR_PathPersonalSecond" then
+            return GameMain:GetMod("NR_Personal"):Cast(n,p,id=="NR_PathPersonalFirst" and "first" or "second")
+        end
+        return
+    end
     if id=="NR_PathCard" then return self:Card(n,p) end
     if id=="NR_PathSouls" then return self:Card(n,p,true) end
     if id=="NR_PathAnimals" then return self:AnimalCard(n,p) end

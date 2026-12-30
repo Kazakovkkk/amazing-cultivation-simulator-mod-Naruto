@@ -56,3 +56,58 @@ function G:Move(v,origin,steps,pull,stop)
     end
     return ok and moved
 end
+
+-- SetPostion can silently reject a move. Check both endpoints and restore
+-- the original keys if a swap fails partway through.
+local function endpoint(grid,k,who,terrain)
+    if not grid:KeyVaild(k) then return false end
+    local tile=Map.Terrain:GetTerrain(k)
+    if not tile or tile.IsWater~=false or tile.DisplayName~=terrain then return false end
+    local objects=Map.Things:GetThingsAtGrid(k)
+    if not objects then return false end
+    for i=0,objects.Count-1 do
+        if not objects[i] or objects[i].ID~=who.ID then return false end
+    end
+    local list=ThingMgr.NpcList
+    for i=0,list.Count-1 do
+        local v=list[i]
+        if v and v.Key==k and v.ID~=who.ID then return false end
+    end
+    return true
+end
+local function blink(n,v,swap)
+    local grid=CS.XiaWorld.GridMgr.Inst
+    local a,b=n.Key,v.Key
+    if not grid:KeyVaild(a) or not grid:KeyVaild(b) or a==b then return false end
+    local terrain=Map.Terrain:GetTerrain(a).DisplayName
+    if not terrain or not endpoint(grid,a,n,terrain) then return false end
+    local dest=b
+    if swap then
+        if not endpoint(grid,b,v,terrain) then return false end
+    else
+        local pos=grid:Key2P(b)
+        dest=nil
+        for _,dir in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+            dest=freeCell(grid,pos[0]+dir[1],pos[1]+dir[2],terrain)
+            if dest then break end
+        end
+        if not dest then return false end
+    end
+    local ok,done=pcall(function()
+        n:SetPostion(dest,true)
+        if n.Key~=dest then return false end
+        if swap then v:SetPostion(a,true) end
+        return n.Key==dest and v.Key==(swap and a or b)
+    end)
+    if ok and done then return true end
+    if n.Key~=a then pcall(function() n:SetPostion(a,true) end) end
+    if swap and v.Key~=b then pcall(function() v:SetPostion(b,true) end) end
+    if n.Key~=a or (swap and v.Key~=b) then print("[NarutoUniverse] Blink rollback failed") end
+    return false
+end
+function G:Blink(n,v,swap)
+    local D=GameMain:GetMod("NR_Duel")
+    if not D.Hostile(v) or (swap and D.Protected(v)) then return false end
+    local ok,done=pcall(blink,n,v,swap)
+    return ok and done
+end

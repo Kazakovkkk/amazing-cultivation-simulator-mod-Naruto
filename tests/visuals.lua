@@ -18,6 +18,9 @@ dofile('NarutoUniverse/Scripts/NR_Gravity.lua')
 dofile('NarutoUniverse/Scripts/NR_Paths.lua')
 dofile('NarutoUniverse/Scripts/NR_Souls.lua')
 dofile('NarutoUniverse/Scripts/NR_PathBook.lua')
+dofile('NarutoUniverse/Scripts/NR_Personal.lua')
+dofile('NarutoUniverse/Scripts/NR_PersonalBook.lua')
+dofile('NarutoUniverse/Scripts/NR_PersonalFX.lua')
 dofile('NarutoUniverse/Scripts/NR_Outer.lua')
 dofile('NarutoUniverse/Scripts/NR_OuterBook.lua')
 local E,A=mods.NR_Iris,mods.NR_Art
@@ -286,6 +289,38 @@ assert(A.flashes[1].root.transform.localScale.x>3 and A.flashes[3].root.transfor
 A:OnStep(1)
 assert(#A.flashes==0)
 local before=lines
+local G,bookG=mods.NR_Personal,mods.NR_PersonalBook
+r.stage,r.selected=3,true
+r.personal={owner=n.ID,first={id="limbo",xp=75,cd=0},second={id="winter",xp=45,cd=18},revealed=true}
+out={}
+add('<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="928" viewBox="0 0 840 464" font-family="DejaVu Sans">')
+bookG:Layout(n,p,r.personal,primitive)
+add("</svg>")
+if arg[10] then local f=assert(io.open(arg[10],"w")) f:write(table.concat(out,"\n")) f:close() end
+bookG:Card(n,p)
+assert(A.panel and A.panelKind=="personal")
+pb:Key("NR_PathPersonalCard")
+assert(not A.panel)
+for _,id in ipairs(G.order) do
+    if id=="limbo" then
+        for i=1,4 do A:Personal(n,id,4,from,to,n.ID,i,4) end
+    else A:Personal(n,id,4,from) end
+end
+A:Personal(n,"impact",4,from)
+A:Personal(n,"shock",4,from)
+A:Personal(n,"mark",4,from)
+A:OnStep(0.35)
+assert(not A.giftWarn and not A.disabled and #A.flashes==16 and lines>before+120)
+local first=A.flashes[1].root.transform
+local prev=first.position.z
+A:OnStep(0.39)
+assert(first.position.z~=prev and not A.giftWarn)
+assert(first.position.x~=A.flashes[2].root.transform.position.x)
+A:OnStep(3)
+assert(#A.flashes==0 and not A.giftWarn)
+r.stage,r.selected=0,false
+print("Personal card, all ten techniques, moving shadows, marks and shockwave passed")
+before=lines
 A:Flash(n,"naraka",1)
 A:OnStep(0.5)
 assert(not A.disabled and lines>=before+15 and #A.flashes==1)
@@ -324,6 +359,8 @@ pb:AnimalCard(n,p)
 assert(not A.panel and box:find("Гончая") and box:find("Носорог") and box:find("отозвать"))
 links:Card(n,p)
 assert(box:find("Линь") and box:find("Нарака") and box:find("Разрушено"))
+bookG:Card(n,p)
+assert(box:find("Лимбо") and box:find("Вечная зима"))
 print("Six distinct projections, live movement, link removal, status card and text fallback passed")
 print("Summon card, fallback text, four articulated spirits, interpolation and cleanup passed")
 print("Both path panels, fallback, sixteen effects, missile trajectory and cleanup passed")

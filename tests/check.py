@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 17
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 18
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -41,10 +41,10 @@ for i in range(1, 4):
 print('Preview, stages and manual IDs passed')
 
 version = json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName'].split()[-1]
-assert version == '0.6.5' and f'log("{version} init")' in script
+assert version == '0.6.6.1' and f'log("{version} init")' in script
 guides = Path('docs/proverka')
 index = (guides/'README.md').read_text(encoding='utf-8')
-history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', version]
+history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', version]
 checklists = {path.name for path in guides.glob('proverka_v_*.md')}
 assert {f'proverka_v_{v}.md' for v in history} <= checklists
 assert set(re.findall(r'\((proverka_v_[\d.]+\.md)\)',index)) == checklists
@@ -192,3 +192,18 @@ assert float(sight.find("ModifierDef/Properties/li[@Name='VisionRadius']").get('
 assert len(re.findall(r'color="[0-9A-F]{6}",period=', scripts['NR_Outer'])) == 6
 assert ET.parse("docs/outer.svg").getroot().get("viewBox") == "0 0 854 548"
 print("Outer Path roles, shared sight and card checked")
+
+personal = scripts["NR_Personal"]
+order = re.findall(r'"([a-z]+)"', re.search(r'G\.order=\{([^}]+)\}', personal).group(1))
+assert len(order) == len(set(order)) == 10
+for key in order:
+    assert re.search(r'\b'+key+r'=\{name="[^"]+",qi=\d+,cd=\d+,load=\d+', personal)
+    assert key+'=' in scripts["NR_PersonalBook"] and key+'=' in scripts["NR_PersonalFX"]
+    assert '`'+key+'`' in (guides/f'proverka_v_{version}.md').read_text(encoding="utf-8")
+for effect, seconds in [("HeavenSeal",5),("TrueSight",12),("Exposed",12),("DeepFreeze",6)]:
+    modifier = defs["NR_"+effect]
+    assert modifier.findtext("Duration")==str(seconds) and modifier.findtext("MaxStack")=="1"
+    assert "NR_"+effect in personal
+assert defs["NR_HeavenSeal"].findtext("SpecialFlags/li") == "FLAG_FORBID_SKILL"
+assert ET.parse("docs/personal.svg").getroot().get("viewBox") == "0 0 840 464"
+print("All ten personal gifts, visual definitions, four timed modifiers and card checked")

@@ -204,6 +204,7 @@ local function arc(radius,y,start,span,segments,depth)
     return points
 end
 function A:Geometry(kind,level,weapon,line,shot)
+    if shot and shot.personal then return GameMain:GetMod("NR_PersonalFX"):Shape(shot,line) end
     if kind=="naraka" then
         -- A crowned gate with a double halo and suspended jaw over the patient.
         for i=0,2 do line(arc(1.7-i*0.21,0.07+i*0.08,0,2*pi,48),0.055) end
@@ -656,10 +657,18 @@ function A:Animate(dt)
         local f=list[i]
         f.age=f.age+dt
         local n=ThingMgr:FindThingByID(f.id)
-        local lifetime=f.kind=="naraka" and 2.8 or 1.15
+        local lifetime=f.life or (f.kind=="naraka" and 2.8 or 1.15)
         if not n or not n.IsAlive or f.age>=lifetime then
             destroy(f)
             table.remove(list,i)
+        elseif f.personal then
+            local fx=GameMain:GetMod("NR_PersonalFX")
+            local ok,err=pcall(fx.Animate,fx,f,n,U)
+            if not ok then
+                destroy(f)
+                table.remove(list,i)
+                if not self.giftWarn then print("[NarutoUniverse] Personal FX "..tostring(err)) self.giftWarn=true end
+            end
         else
             local s=0.25+1.15*sin(pi*f.age/1.15)
             if f.kind=="drain" then s=1.5-1.25*f.age
@@ -880,5 +889,33 @@ function A:AnimateLinks(dt)
                 end
             end
         end
+    end
+end
+
+-- Personal effects use the same material lifecycle and scene budget as the paths.
+function A:Personal(n,kind,rank,start,finish,target,side,count)
+    local fx=GameMain:GetMod("NR_PersonalFX")
+    self.flashes=self.flashes or {}
+    if self.disabled or not CS.UnityEngine or self.giftWarn or #self.flashes>=16 then
+        if not side or side==1 then
+            pcall(function() WorldLua:PlayEffect(glow.rinne,n.ViewPos,1) end)
+        end
+        return
+    end
+    local def=GameMain:GetMod("NR_Personal").skills[kind]
+    local f={kind=kind,id=n.ID,personal=true,age=0,rank=rank,life=fx.life[kind] or 1.5,
+        start=start,finish=finish,target=target,side=side,count=count,joints={}}
+    if target then
+        local p=main().people[n.ID]
+        local g=p and p.rinne and p.rinne.personal
+        if g and g.shadows then f.age=1-g.shadows.left end
+    end
+    local ok,err=pcall(create,f,n,def and def.tint or "EBE3FF")
+    if not ok then
+        destroy(f)
+        self.giftWarn=true
+        print("[NarutoUniverse] Personal geometry "..tostring(err))
+    else
+        self.flashes[#self.flashes+1]=f
     end
 end
