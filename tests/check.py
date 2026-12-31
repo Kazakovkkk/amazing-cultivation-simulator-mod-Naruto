@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 28
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 29
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -41,10 +41,10 @@ for i in range(1, 4):
 print('Preview, stages and manual IDs passed')
 
 version = json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName'].split()[-1]
-assert version == '0.7.5' and f'log("{version} init")' in script
+assert version == '0.7.6' and f'log("{version} init")' in script
 guides = Path('docs/proverka')
 index = (guides/'README.md').read_text(encoding='utf-8')
-history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', '0.6.8', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', version]
+history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', '0.6.8', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', version]
 checklists = {path.name for path in guides.glob('proverka_v_*.md')}
 assert {f'proverka_v_{v}.md' for v in history} <= checklists
 assert set(re.findall(r'\((proverka_v_[\d.]+\.md)\)',index)) == checklists
@@ -260,12 +260,13 @@ preview = ET.parse("docs/lunar.svg").getroot()
 assert preview.get("viewBox")=="0 0 792 638"
 assert any("Сферы 6/9 · щит +12%" in (x.text or "") for x in preview)
 print("Lunar cloak, 0 to 9 orbs, timed ward and clan card checked")
+assert "LeftAlt+T" in script and "ClanGold" in scripts["NR_EyeActions"]
 assert "LeftAlt+R" in script and "ClanWheel" in scripts["NR_EyeActions"]
 assert "Вихрь" in Path("docs/eye-bar.svg").read_text(encoding="utf-8")
 assert "NR_Gravity" in scripts["NR_Lunar"] and "wheelCD" in scripts["NR_Lunar"]
 assert "PanelThingInfo" in scripts["NR_EyeBar"] and "m_magicbnts" in scripts["NR_EyeBar"]
 assert "OnRender" in scripts["NR_EyeBar"] and "NR_EyeActions" in scripts["NR_EyeBar"]
-assert ET.parse("docs/eye-bar.svg").getroot().get("viewBox")=="0 0 456 323"
+assert ET.parse("docs/eye-bar.svg").getroot().get("viewBox")=="0 0 540 323"
 assert defs['NR_MoonOrigin'].find('ModifierDef') is None
 assert 'NR_MoonOrigin' not in scripts['NR_Clans']
 assert 'NR_MoonOrigin' in scripts['NR_Moon'] and 'NR_MoonOrigin' in scripts['NR_Family']

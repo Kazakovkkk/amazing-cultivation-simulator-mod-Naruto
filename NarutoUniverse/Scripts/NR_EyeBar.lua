@@ -123,6 +123,15 @@ local function emblem(box,id,tint)
         dot(33,22,8,tint)
         for i=0,3 do shape(box,24+i*5,6+math.abs(i-1)*2,4,12,tint) end
         dot(33,22,3,bg)
+    elseif id=="blade" then
+        local gold="FFCC58"
+        shape(box,30,9,6,14,gold)
+        shape(box,31,6,4,4,gold)
+        shape(box,32,4,2,18,"FFF6C2")
+        shape(box,23,22,20,3,gold)
+        shape(box,31,25,4,6,gold)
+        dot(33,24,2,bg)
+        dot(33,31,2,ink)
     elseif id=="whirl" then
         for i=0,2 do
             local w=32-8*i

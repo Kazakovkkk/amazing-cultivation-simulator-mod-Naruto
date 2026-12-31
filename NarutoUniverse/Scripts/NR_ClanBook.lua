@@ -122,6 +122,35 @@ function UI:Wheel(n,p,first)
     menu(n,"Серебряное колесо · центр вихря",name(n).." · 3 сферы и 360 ци · нагрузка +15 · откат 32 с.\n"..
         "Выбери себя или союзника в пределах 16 клеток. В радиусе 8 клеток вихрь оттолкнёт до четырёх врагов.\n"..after,items)
 end
+function UI:Gold(n,p,first)
+    local L=GameMain:GetMod("NR_Lunar")
+    local s=L:State(p)
+    local why=L:GoldReason(n,s)
+    if why then return info(why) end
+    if main().focus~=n.ID or main().people[n.ID]~=p then return info("Выбор ученика изменился.") end
+    local warned=L:GoldBreaks(n,s)
+    local list,items=L:GoldTargets(n),{}
+    if #list==0 then return info("В пределах 24 клеток нет сражающихся противников.") end
+    first=first or 1
+    if first>#list then first=1 end
+    for i=first,math.min(first+4,#list) do
+        local id=list[i].id
+        local v=find(id)
+        if v then
+            local title=name(v).." · №"..id.." · "..math.ceil(math.sqrt(list[i].dist)).." кл."
+            items[#items+1]={title,function(actor) L:Gold(actor,p,id,warned) end}
+        end
+    end
+    if first>1 then items[#items+1]={"Назад",function(actor) self:Gold(actor,p,first-5) end} end
+    if first+4<#list then items[#items+1]={"Далее",function(actor) self:Gold(actor,p,first+5) end} end
+    items[#items+1]={"Отмена"}
+    local left=s.orbs-L.gold.orbs
+    local after="Останется сфер · "..left.." · щит +"..(2*left).."%."
+    if warned then after=after.." Возможен распад покрова!" end
+    menu(n,"Золотое колесо · направление удара",name(n).." · 6 сфер и 650 ци · нагрузка +25 · откат 60 с.\n"..
+        "Через 1 с клинок ударит по полосе 24 × 3 клетки. До пяти врагов. Направление закрепится при выборе.\n"..
+        after.." При промахе плата за удар не взимается.",items)
+end
 function UI:Shrine(n,p)
     local S=GameMain:GetMod("NR_Shrine")
     local msg,offer=S:Report(n,p)
@@ -145,6 +174,9 @@ function UI:Shrine(n,p)
         end
         if L:State(p).xp>=50 then
             items[#items+1]={"Серебряное колесо · Alt + R",function(actor) self:Wheel(actor,p) end}
+        end
+        if L:State(p).xp>=75 then
+            items[#items+1]={"Золотое колесо · Alt + T",function(actor) self:Gold(actor,p) end}
         end
     elseif t and t.job then
         local job=t.job
@@ -326,7 +358,10 @@ function UI:Layout(n,p,paint)
         local ward=s.xp<25 and "с 25%" or s.wardCD>0 and (s.wardCD.." с") or "2 сферы"
         text(497,517,264,13,fg,"Alt + E · защита · "..ward)
         local wheel=s.xp<50 and "с 50%" or (s.wheelCD or 0)>0 and (s.wheelCD.." с") or "3 сферы"
-        text(497,539,264,13,fg,"Alt + R · вихрь · "..wheel)
+        text(497,534,264,13,fg,"Alt + R · вихрь · "..wheel)
+        local blade=s.xp<75 and "с 75%" or s.golden and "прицел" or
+            (s.goldCD or 0)>0 and (math.ceil(s.goldCD).." с") or "6 сфер"
+        text(497,551,264,13,gold,"Alt + T · клинок · "..blade)
     end
     rect(0,footer,792,50,"221C25")
     text(23,footer+15,551,14,fg,"Shift + W   ·   Выбрать ученика и настроить приёмы")
@@ -353,6 +388,7 @@ function UI:Key(id)
     local p=n and m.people[n.ID]
     if not usable(n) or not p or not p.clan then return info("Сначала выбери носителя через Shift + W.") end
     if id=="NR_ClanCloak" then return GameMain:GetMod("NR_Lunar"):Toggle(n,p) end
+    if id=="NR_ClanGold" then return self:Gold(n,p) end
     if id=="NR_ClanWheel" then return self:Wheel(n,p) end
     if id=="NR_ClanWard" then return GameMain:GetMod("NR_Lunar"):Protect(n,p) end
     if id=="NR_ClanCard" then return self:Card(n,p) end

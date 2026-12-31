@@ -208,6 +208,42 @@ local function arc(radius,y,start,span,segments,depth)
 end
 function A:Geometry(kind,level,weapon,line,shot)
     if shot and shot.personal then return GameMain:GetMod("NR_PersonalFX"):Shape(shot,line) end
+    if kind=="goldAim" or kind=="goldBlade" then
+        local a,b=shot.start,shot.finish
+        local dx,dz=b.x-a.x,b.z-a.z
+        local len=math.sqrt(dx*dx+dz*dz)
+        if len<0.001 then return end
+        dx,dz=dx/len,dz/len
+        local function pt(t,h,w)
+            return {t*dx-w*dz,h,t*dz+w*dx}
+        end
+        local width=GameMain:GetMod("NR_Lunar").gold.width
+        if kind=="goldAim" then
+            line({pt(0,.15,-width),pt(len,.15,-width),pt(len,.15,width),
+                pt(0,.15,width),pt(0,.15,-width)},.066)
+            for i=1,6 do
+                local t=len*i/6
+                line({pt(t-1,.24,-.75),pt(t,.24,0),pt(t-1,.24,.75)},.085)
+            end
+        else
+            line({pt(0,1,0),pt(len,1,0)},.38)
+            for side=-1,1,2 do
+                line({pt(0,1,0),pt(1,1,side*1.35),pt(2.2,1,side*.8),
+                    pt(len*.8,1,side*.45),pt(len,1,0)},.16)
+                line({pt(.6,1,0),pt(1,1.3,side*width),pt(2.5,1.3,side*width)},.13)
+                for j=1,3 do
+                    local path={}
+                    for i=0,48 do
+                        local t=i/48
+                        local r=sin(pi*t)
+                        path[i+1]=pt(t*len,1+r*(.55*j+.35*sin(t*4*pi+j)),side*.44*j*r)
+                    end
+                    line(path,.055)
+                end
+            end
+        end
+        return
+    end
     if kind=="silver" then
         for j=0,3 do
             local path={}
@@ -706,6 +742,7 @@ glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
 glow.moon=glow.mirror
 glow.lunar=glow.mirror
 glow.lunarWard=glow.mirror
+glow.goldAim,glow.goldBlade=glow.mirror,glow.fire
 glow.silver=glow.wind or glow.mirror
 glow.strain,glow.collapse=glow.illusion,glow.drain
 glow.tensei=glow.mirror
@@ -719,6 +756,7 @@ local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awak
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
     absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
+    goldAim="FFB037",goldBlade="FFDF65",
     silver="D3F9FF",lunarWard="92FFFA",lunar="51FFED",moon="92DEF0",strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
@@ -737,6 +775,8 @@ function A:Flash(n,kind,index,start,finish,life)
     local f={kind=kind,age=0,id=n.ID,start=start,finish=finish}
     if kind=="lunarWard" then f.life=life or 6 end
     if kind=="silver" then f.life=1.6 end
+    if kind=="goldAim" then f.life=life or 1 end
+    if kind=="goldBlade" then f.life=.72 end
     local ok,err=pcall(create,f,n,tints[kind] or palette[index])
     if not ok then
         destroy(f)
@@ -744,6 +784,15 @@ function A:Flash(n,kind,index,start,finish,life)
         self:Cleanup()
         print("[NarutoUniverse] Unity FX "..tostring(err))
     else self.flashes[#self.flashes+1]=f end
+end
+function A:ClearAim(start)
+    local list=self.flashes or {}
+    for i=#list,1,-1 do
+        if list[i].kind=="goldAim" and list[i].start==start then
+            destroy(list[i])
+            table.remove(list,i)
+        end
+    end
 end
 function A:EndArmor(id)
     if self.guards then destroy(self.guards[id]) self.guards[id]=nil end
@@ -864,7 +913,11 @@ function A:Animate(dt)
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             local phase=f.age/lifetime
-            if f.kind=="silver" then
+            if f.kind=="goldAim" then
+                spin,radius,s=0,1,1+.4*sin(phase*4*pi)
+            elseif f.kind=="goldBlade" then
+                spin,radius,s=0,math.min(1,.28+phase*6),.2+1.15*sin(phase*pi)
+            elseif f.kind=="silver" then
                 spin=-320
                 radius=(1-(1-phase)^4)*math.min(1,6*(1-phase))
                 s=math.min(1,phase*4)*(1-phase^3)

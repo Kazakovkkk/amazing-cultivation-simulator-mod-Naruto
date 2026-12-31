@@ -107,6 +107,8 @@ local function clan(list,n,p)
             s.orbs<2 and "Не хватает сфер" or price(n,180),s and s.wardCD)
         add("ClanWheel","Вихрь","whirl","Серебряное колесо · 3 сферы и 360 ци\nВыбрать центр вихря · до 4 врагов",
             get("NR_Lunar"):WheelReason(n,s),s and s.wheelCD)
+        add("ClanGold","Клинок","blade","Золотое колесо · 6 сфер и 650 ци\nУдар через 1 с · 24 × 3 клетки · до 5 врагов",
+            get("NR_Lunar"):GoldReason(n,s),s and s.goldCD)
     end
     add("clan","Клан","book","Школа, святилище и тренировка Хьюга")
 end

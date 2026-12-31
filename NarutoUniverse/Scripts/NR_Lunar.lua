@@ -45,6 +45,7 @@ end
 function L:Drop(n,p,reason)
     local s=self:State(p)
     if not s then return end
+    if s.golden then self:CancelGold(p,s) end
     local was=s.active
     if was then s.active=false s.cd=12 end
     sync(n,p,s)
@@ -276,6 +277,97 @@ function L:Wheel(n,p,id,warned)
     end)
     say(n,"Серебряное колесо · отброшено "..moved.." · осталось сфер "..s.orbs)
     return moved
+end
+-- Only coordinates and game time are saved, never NPCs or callbacks.
+L.gold={cost=650,orbs=6,heat=25,cd=60,range=24,width=1.5,limit=5,hit=3}
+function L:GoldReason(n,s)
+    if not s or s.xp<75 then return "Нужно 75% мастерства Тенсейгана." end
+    if not s.active then return "Включи Лунный покров." end
+    if s.golden then return "Клинок уже нацелен." end
+    if (s.goldCD or 0)>0 then return "Откат клинка · "..math.ceil(s.goldCD).." с." end
+    if not fighting(n) then return "Клинок доступен в бою." end
+    if s.orbs<self.gold.orbs or n.LingV<self.gold.cost then return "Нужны 6 сфер и 650 ци." end
+end
+local function aimable(n,v)
+    if not GameMain:GetMod("NR_Duel").Hostile(v) then return false end
+    local r=distance2(n,v)
+    return r>0 and r<=L.gold.range^2
+end
+function L:GoldTargets(n) return nearby(n,aimable) end
+function L:GoldBreaks(n,s)
+    return s.heat+5*self.gold.heat+2>=500 or n.LingV<=self.gold.cost+18
+end
+local function goldFX(n,g,kind)
+    pcall(function() GameMain:GetMod("NR_Art"):Flash(n,kind,1,g.start,g.finish,g.left) end)
+end
+function L:CancelGold(p,s)
+    local g=s.golden
+    s.golden,p.goldShown=nil,nil
+    if g then pcall(function() GameMain:GetMod("NR_Art"):ClearAim(g.start) end) end
+end
+function L:Gold(n,p,id,warned)
+    if main().focus~=n.ID or not valid(n,p) then return end
+    local s=self:State(p)
+    local why=self:GoldReason(n,s)
+    if why then return say(n,why) end
+    if not warned and self:GoldBreaks(n,s) then return say(n,"Есть риск потери покрова. Выбери цель заново.") end
+    local v=ThingMgr:FindThingByID(id)
+    if not aimable(n,v) then return say(n,"Противник недоступен или слишком далеко.") end
+    local a,b=n.ViewPos,v.ViewPos
+    local k=self.gold.range/math.sqrt(distance2(n,v))
+    s.golden={left=1,start={x=a.x,y=a.y,z=a.z},warned=warned,
+        finish={x=a.x+(b.x-a.x)*k,y=a.y,z=a.z+(b.z-a.z)*k}}
+    p.goldShown=true
+    goldFX(n,s.golden,"goldAim")
+    say(n,"Золотое колесо · удар через 1 с по отмеченной линии.")
+end
+local function inBlade(g,v)
+    if not GameMain:GetMod("NR_Duel").Hostile(v) or not v.ViewPos then return false end
+    local a,b=g.start,g.finish
+    local dx,dz=(b.x-a.x)/L.gold.range,(b.z-a.z)/L.gold.range
+    local x,z=v.ViewPos.x-a.x,v.ViewPos.z-a.z
+    local forward=x*dx+z*dz
+    return forward>0 and forward<=L.gold.range+1e-6 and math.abs(x*dz-z*dx)<=L.gold.width+1e-6
+end
+function L:GoldFrame(n,p,s,dt)
+    local g=s.golden
+    if not g then
+        s.goldCD=math.max(0,s.goldCD-dt)
+        return
+    end
+    if not n or not n.IsAlive or n.Camp~=g_emFightCamp.Player or p.fault or not valid(n,p)
+        or not s.active or not fighting(n) then return self:CancelGold(p,s) end
+    if not p.goldShown then
+        p.goldShown=true
+        goldFX(n,g,"goldAim")
+    end
+    g.left=g.left-dt
+    if g.left>1e-7 then return end
+    self:CancelGold(p,s)
+    local d,D=self.gold,GameMain:GetMod("NR_Duel")
+    local why=self:GoldReason(n,s)
+    if why then return say(n,why) end
+    if not g.warned and (s.heat+d.heat*5>=500 or n.LingV<=d.cost) then
+        return say(n,"Условия изменились. Клинок снял бы покров.")
+    end
+    goldFX(n,g,"goldBlade")
+    local targets=nearby({ID=n.ID,ViewPos=g.start},function(_,v) return inBlade(g,v) end)
+    local power,count=D:PathPower(n)*d.hit,0
+    for _,target in ipairs(targets) do
+        local v=ThingMgr:FindThingByID(target.id)
+        if inBlade(g,v) and D:PathHit(v,power,"Золотое колесо") then
+            count=count+1
+            if count==d.limit then break end
+        end
+    end
+    if count==0 then return say(n,"Клинок прошёл мимо. Плата за удар не взята.") end
+    s.goldCD=math.max(0,d.cd+math.min(0,g.left))
+    s.orbs,s.xp,s.heat=s.orbs-d.orbs,math.min(100,s.xp+5),s.heat+d.heat*5
+    main():Spend(n,d.cost)
+    if s.heat>=500 then overload(n,p,s)
+    elseif n.LingV<=0 then self:Drop(n,p,"Для покрова закончилась ци.")
+    elseif not sync(n,p,s) then self:Drop(n,p,"Покров прерван.") end
+    say(n,"Золотое колесо · поражено "..count.." · осталось сфер "..s.orbs)
 end
 function L:Report(n,p)
     local s=self:State(p)

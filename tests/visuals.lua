@@ -194,7 +194,7 @@ do
     B:Layout(n,p,primitive)
     add("</svg>")
     local preview=table.concat(out,"\n")
-    assert(preview:find("Сферы 6/9") and preview:find("Нагрузка") and preview:find("Тенсейган"))
+    assert(preview:find("Сферы 6/9") and preview:find("Нагрузка") and preview:find("Тенсейган") and preview:find("клинок"))
     if arg[15] then local f=assert(io.open(arg[15],"w")) f:write(preview,"\n") f:close() end
     B:Card(n,p)
     assert(A.panel and A.panelKind=="clans")
@@ -460,6 +460,27 @@ do
     A:OnStep(0.9)
     assert(not A.disabled and #A.flashes==0)
     print("Silver Wheel expanding spirals, fixed center and cleanup passed")
+    local a,b={x=3,y=0,z=5},{x=3,y=0,z=29}
+    old=lines
+    A:Flash(n,"goldAim",1,a,b,.5)
+    A:OnStep(.125)
+    local mark=A.flashes[1].root.transform
+    assert(lines==old+7 and mark.localScale.x==1 and mark.localEulerAngles.y==0)
+    assert(mark.position.x==3 and mark.position.z==5)
+    A:ClearAim(a)
+    assert(#A.flashes==0)
+    A:Flash(n,"goldAim",1,a,b,.5)
+    A:OnStep(.51)
+    assert(#A.flashes==0)
+    A:Flash(n,"goldBlade",1,a,b)
+    A:OnStep(.05)
+    local blade=A.flashes[1].root.transform
+    assert(blade.localScale.x<1 and lines==old+25)
+    A:OnStep(.2)
+    assert(blade.localScale.x==1 and blade.localEulerAngles.y==0 and blade.position.z==5)
+    A:OnStep(.5)
+    assert(#A.flashes==0 and not A.disabled)
+    print("Golden Wheel fixed warning, cancellation, blade growth and disposal passed")
 end
 do
     local old=p.clan

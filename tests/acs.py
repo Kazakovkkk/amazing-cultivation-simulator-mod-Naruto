@@ -86,12 +86,14 @@ def verify(game, mod, saved=None):
         assert(not c.shrine.job and c.shrine.nights==2)
         c.shrine={awake=true,nights=3,path="hamura",mantle={active=true,orbs=1,regen=5,xp=30,
             training=5,heat=150,rest=0,cd=0,wardCD=15,wardLeft=1,wardId=200}}
+        c.shrine.mantle.golden={left=.375,start={x=4.5,y=0,z=8},finish={x=4.5,y=0,z=32},warned=true}
         local lunar=GameMain.Save()
         GameMain.Destroy()
         GameMain.Load(lunar)
         GameMain.AfterLoad()
         GameMain.Init()
         local s=m.people[16371].clan.shrine.mantle
+        assert(s.golden.warned and s.golden.left==.375 and s.golden.start.x==4.5 and s.golden.finish.z==32)
         assert(s.active and s.orbs==1 and s.regen==5 and s.wardLeft==1 and s.wardId==200)
         assert(s.wardCD==15 and s.training==5 and s.heat==150)
         assert(not m.people[16371].lunarStage and not m.people[16371].wardShown)
