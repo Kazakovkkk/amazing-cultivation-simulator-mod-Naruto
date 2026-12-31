@@ -131,6 +131,7 @@ function H:Details(h,index)
     local note=p.lesson and ("Наставление · "..F.lessons[p.lesson][2]) or p.age>=18 and "Обучение завершено" or "Наставление доступно от 6 до 17 лет"
     local title=member(p).."  ·  "..index.."/"..h.count
     local msg="Поколение "..p.gen.." · "..ageText(p).."\n"..F:Label(p)..lineage(p).."\n"..heritage(p).."\n"..note.."\nРодители · "..couple(h)
+    if p.rite then msg=msg.."\n"..GameMain:GetMod("NR_Heir"):Describe(p) end
     if p.natures then
         local E,list=GameMain:GetMod("NR_Elements"),{}
         for _,k in ipairs(E.order) do

@@ -169,7 +169,7 @@ function mod:OnInit()
     -- ACS 1.268 loads the slot before MainManager.Run calls GameMain.Init.
     -- Only a fresh game needs initial data here. OnLeave clears the old slot.
     if not self.people then self:OnLoad(nil) end
-    log("0.7.0 init")
+    log("0.7.1 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -957,6 +957,14 @@ function mod:OnStep(dt)
     local good,why=pcall(raids.Tick,raids,self.raid,seconds)
     if not good then raids:Warn(why) end
     if self.family.count>0 then family():Tick(seconds,calendar()) end
+    if self.moon.trial then
+        local H=GameMain:GetMod("NR_Heir")
+        local ok,err=pcall(H.Tick,H,seconds)
+        if not ok then
+            log("heir · "..tostring(err))
+            pcall(H.Stop,H,self.moon.trial,"Ошибка ACS. Проверь журнал.")
+        end
+    end
     if self.moon.phase=="quiet" or self.moon.phase=="refuge" then
         local moon=GameMain:GetMod("NR_Moon")
         local ok,err=pcall(moon.Tick,moon,self.moon,seconds,calendar())

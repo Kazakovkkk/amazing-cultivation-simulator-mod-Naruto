@@ -1,5 +1,17 @@
 <FeatureDefs>
   <List>
+    <Feature Name="NR_HeirSeal" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Ооцуцуки · Школа печатей</DisplayName>
+      <Desc>Эффективность щита +6%. Смена школы через Ctrl + F.</Desc>
+      <ModifierDef><Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.06"/></Properties></ModifierDef>
+    </Feature>
+    <Feature Name="NR_HeirLunar" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Ооцуцуки · Лунная школа</DisplayName>
+      <Desc>Обзор +8%. Требуется линия Хьюга без пересадки и полной потери зрения. Смена школы через Ctrl + F.</Desc>
+      <ModifierDef><Properties><li Name="VisionRadius" AddP="0.08"/></Properties></ModifierDef>
+    </Feature>
     <Feature Name="NR_MoonOrigin" Type="Normal">
       <HideInUI>0</HideInUI>
       <DisplayName>Происхождение Ооцуцуки</DisplayName>

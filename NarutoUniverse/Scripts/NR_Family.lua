@@ -287,6 +287,11 @@ function F:Death(dead)
     local member=self:Person(dead.ID)
     if not member or member.dead then return end
     member.dead=true
+    local trial=main().moon.trial
+    if trial and trial.id==dead.ID then
+        local H=GameMain:GetMod("NR_Heir")
+        pcall(H.Stop,H,trial,"Наследник погиб.")
+    end
     local home=self:House(member.union)
     if home and home.mother==dead.ID and home.pending then
         home.pending=nil
@@ -461,6 +466,11 @@ function F:Tick(dt,calendar)
         if not ok and not h.warned then log("house "..h.id.." · "..tostring(err)) h.warned=true end
     end
     for _,p in pairs(b.members) do
+        if p.rite and not p.dead then
+            local H=GameMain:GetMod("NR_Heir")
+            local ok,err=pcall(H.Sync,H,p)
+            if not ok and not p.warned then log("school "..p.id.." · "..tostring(err)) p.warned=true end
+        end
         if p.home and not p.dead and (p.age<18 or not p.ready or p.unlinked) then
             local ok,err=pcall(grow,p)
             if ok and p.age>=18 then p.ready=true end

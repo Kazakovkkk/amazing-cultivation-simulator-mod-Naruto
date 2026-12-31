@@ -190,5 +190,6 @@ assert(m.moon.phase=="quiet" and m.moon.seals==0)
 env.days(30)
 assert(not F:Person(104).otsutsuki and not actors[104].features.NR_MoonOrigin)
 write("Family origin, 100/75/50/25/3.125 percent, mixed lines, death and unchanged legacy pregnancy passed")
+dofile("tests/heir.lua")(ctx,env,rescue)
 env.reset()
 end

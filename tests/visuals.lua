@@ -6,6 +6,7 @@ function GameMain:NewMod(name) mods[name]={} return mods[name] end
 function GameMain:GetMod(name) return mods[name] end
 dofile('NarutoUniverse/Scripts/NR_Iris.lua')
 dofile('NarutoUniverse/Scripts/NR_Art.lua')
+dofile('NarutoUniverse/Scripts/NR_Heir.lua')
 dofile('NarutoUniverse/Scripts/NR_Moon.lua')
 dofile('NarutoUniverse/Scripts/NR_MoonBook.lua')
 dofile('NarutoUniverse/Scripts/NR_Family.lua')

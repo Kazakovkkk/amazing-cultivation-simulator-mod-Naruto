@@ -67,6 +67,7 @@ def verify(game, mod, saved=None):
         end
         m.people[16371].mastery=42.75
         m.moon.phase,m.moon.seals,m.moon.history="saved",1,"Печать\\nСосуд спасён"
+        m.moon.trial={id=16371,school="seal",elapsed=59,duration=60,rate=15,before=3.125,after=13.125}
         local text=GameMain.Save()
         GameMain.Destroy()
         assert(not m.founder)
@@ -75,6 +76,8 @@ def verify(game, mod, saved=None):
         GameMain.Init()
         assert(m.founder==16371 and m.people[16371].mastery==42.75)
         assert(m.moon.seals==1 and m.moon.history=="Печать\\nСосуд спасён")
+        assert(m.moon.trial.elapsed==59 and m.moon.trial.before==3.125 and m.moon.trial.school=="seal")
+        m.moon.trial=nil
         GameMain.Step(1)
         assert(#failures==0,failures[1])
         return "ACS dispatcher, Load before Init, saved founder, registered callbacks and UTF-8 round trip passed"

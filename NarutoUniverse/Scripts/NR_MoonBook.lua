@@ -45,6 +45,66 @@ function U:Admission(n,sex)
     menu("Принять Хранителя","Возле ученика "..name(n).." появится новый взрослый персонаж ("..who.."). Кровь Ооцуцуки · 100%. Подготовь место в секте и сохрани игру в отдельный слот. Изменить выбор после приёма нельзя.",{
         {"Отмена"},{"Принять в секту",function() refresh(moon():Recruit(id,sex)) end}})
 end
+local function heirs() return GameMain:GetMod("NR_Heir") end
+function U:ConfirmTrial(p,offer)
+    local def=heirs().schools[offer.school]
+    local cost=offer.duration*offer.rate
+    local text=p.name.." · №"..p.id.."\n"..def.name.." · "..def.gift..
+        "\nКровь Ооцуцуки · "..family():Share(offer.before).." → "..family():Share(offer.after)..
+        "\n"..offer.duration.." с × "..offer.rate.." ци/с = "..cost.." ци."
+    if offer.previous then
+        text=text.."\nПредыдущая школа сменится после обучения. Повторного усиления крови и траты печати нет."
+    else
+        text=text.."\nПосле успеха уйдёт одна Лунная печать. Изменение крови постоянно и повлияет только на будущие зачатия."
+        local h=family():House(p.union)
+        if h and h.pending then text=text.."\nОжидаемый ребёнок сохранит "..family():Share(h.pending.otsutsuki or 0).."." end
+    end
+    text=text.."\nОставайся дома вне боя с закрытыми глазами. При срыве потраченная ци не возвращается."
+    menu("Лунная печать · подтверждение",text,{{"Отмена"},{"Начать обряд",function()
+        refresh(heirs():Begin(offer))
+    end}})
+end
+function U:Schools(p)
+    local H=heirs()
+    local lines,items={},{}
+    for _,k in ipairs(H.order) do
+        local def=H.schools[k]
+        local offer,why=H:Quote(p.id,k)
+        lines[#lines+1]=def.name.." · "..def.gift..(why and ("\n"..why) or "")
+        if offer then items[#items+1]={def.name,function() self:ConfirmTrial(p,offer) end} end
+    end
+    items[#items+1]={"Назад",function() self:Heirs(1) end}
+    menu(p.name.." · "..family():Share(p.otsutsuki),table.concat(lines,"\n\n"),items)
+end
+function U:Heirs(first)
+    local s=main().moon
+    local H=heirs()
+    local t=s.trial
+    if t then
+        return menu("Испытание наследника",H:Progress(t).."\nПри остановке печать останется в секте. Потраченная ци не вернётся.",{
+            {"Продолжить обряд"},{"Прервать обряд",function() H:Stop(t,"По решению секты.") self:Open() end}})
+    end
+    local list,items={},{}
+    for _,p in pairs(main().family.members) do
+        if p.home and not p.dead and (p.otsutsuki or 0)>0 then list[#list+1]=p end
+    end
+    if #list==0 then return info("Наследников пока нет. Создай семью Хранителя через Shift + F.") end
+    table.sort(list,function(a,b)
+        if (a.age>=18)~=(b.age>=18) then return a.age>=18 end
+        return a.id<b.id
+    end)
+    for i=first,math.min(first+3,#list) do
+        local p=list[i]
+        local label=p.name.." №"..p.id.." · "..family():Share(p.otsutsuki)
+        if p.rite then label=label.." · "..H.schools[p.rite.school].name
+        elseif p.age<18 then label=label.." · "..p.age.." г." end
+        items[#items+1]={label,function() self:Schools(p) end}
+    end
+    if first>1 then items[#items+1]={"Назад",function() self:Heirs(first-4) end} end
+    if first+3<#list then items[#items+1]={"Далее",function() self:Heirs(first+4) end} end
+    items[#items+1]={"Закрыть"}
+    menu("Испытание наследника","Выбери взрослого внутреннего ученика. Первое испытание усиливает кровь один раз. Смена школы требует обучения.\nЛунных печатей · "..s.seals,items)
+end
 function U:Lineage(first)
     local list={}
     for _,p in pairs(main().family.members) do
@@ -56,7 +116,10 @@ function U:Lineage(first)
         local p=list[i]
         local state=p.dead and " †" or p.home and p.age<18 and (" · "..p.age.." г.") or ""
         lines[#lines+1]="Поколение "..p.gen.." · "..p.name.." №"..p.id..state.." · "..family():Share(p.otsutsuki)
-        if p.home or p.union then lines[#lines+1]="    "..family():Label(p) end
+        if p.home or p.union then
+            local extra=p.rite and (" · от рождения "..family():Share(p.rite.birth).." · "..heirs().schools[p.rite.school].name) or ""
+            lines[#lines+1]="    "..family():Label(p)..extra
+        end
     end
     if first>1 then items[#items+1]={"Назад",function() self:Lineage(first-6) end} end
     if first+5<#list then items[#items+1]={"Далее",function() self:Lineage(first+6) end} end
@@ -113,6 +176,9 @@ function U:Open()
         local p=family():Person(s.founder)
         msg="Основатель · "..p.name.." №"..p.id.." · 100%"..(p.dead and " †" or "")..
             "\nДля семьи нужен ранг внутреннего ученика. Shift + F · выбрать пару. Родословная · Shift + Q."
+        if s.trial then msg=msg.."\n\n"..heirs():Progress(s.trial)
+        elseif s.last then msg=msg.."\n\n"..s.last end
+        add("Испытание наследника",function() self:Heirs(1) end)
         add("Род Ооцуцуки",function() self:Lineage(1) end)
     elseif s.phase=="expelled" then msg="Врата закрыты. Осколок печати хранится в секте."
     else msg="Договор заключён. Чертёж боевой Кармы хранится в секте." end
