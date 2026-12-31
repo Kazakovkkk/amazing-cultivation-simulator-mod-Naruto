@@ -55,7 +55,7 @@ for id=1,4 do
 end
 dofile('NarutoUniverse/Scripts/NarutoUniverse.lua')
 dofile('NarutoUniverse/Scripts/NR_Souls.lua')
-for _,name in ipairs({"NR_Art","NR_Six","NR_Tensei","NR_Raid","NR_RaidBook","NR_Ring","NR_Personal","NR_PersonalBook","NR_PersonalFX","NR_Outer","NR_OuterBook","NR_Naraka","NR_Animals","NR_Duel","NR_Clinic","NR_Iris","NR_Family","NR_House","NR_Clans","NR_ClanBook","NR_Elements","NR_ElementBook","NR_Rinne","NR_SenjuGift","NR_RinneBook","NR_Gravity","NR_Paths","NR_PathBook"}) do
+for _,name in ipairs({"NR_Art","NR_Moon","NR_MoonBook","NR_Six","NR_Tensei","NR_Raid","NR_RaidBook","NR_Ring","NR_Personal","NR_PersonalBook","NR_PersonalFX","NR_Outer","NR_OuterBook","NR_Naraka","NR_Animals","NR_Duel","NR_Clinic","NR_Iris","NR_Family","NR_House","NR_Clans","NR_ClanBook","NR_Elements","NR_ElementBook","NR_Rinne","NR_SenjuGift","NR_RinneBook","NR_Gravity","NR_Paths","NR_PathBook"}) do
     dofile('NarutoUniverse/Scripts/'..name..'.lua')
 end
 mod:OnInit()
@@ -68,7 +68,7 @@ for _,entry in ipairs(keys) do
 end
 assert(registered["LeftControl+Z"] and registered["LeftControl+Q"] and registered["LeftControl+X"])
 for i=9,12 do assert(registered["LeftShift+F"..i]) end
-assert(#keys==71 and registered["LeftControl+W"] and registered["LeftControl+N"])
+assert(#keys==72 and registered["LeftControl+F"] and registered["LeftControl+W"] and registered["LeftControl+N"])
 assert(registered["LeftControl+I"] and registered["LeftControl+D"])
 for i=9,12 do assert(registered["LeftControl+F"..i]) end
 assert(registered["LeftControl+U"])
@@ -100,6 +100,16 @@ press(4) press(5)
 assert(n.features.NR_Gaze_1)
 press(3,1) press(3,2)
 assert(n.count==0 and other.count==1 and n.LingV==19975)
+ThingMgr.NpcList={Count=2,[0]=n,[1]=other}
+local stack=1
+function other.LuaHelper:GetModifierStack(id) assert(id=="NR_FalseBeat") return stack end
+press(5)
+assert(n.msg:find("Ложный такт",1,true) and n.msg:find("техники заблокированы",1,true))
+stack=0
+press(5)
+assert(not n.msg:find("Ложный такт",1,true) and n.LingV==19975)
+ThingMgr.NpcList=nil
+write("False Beat status follows the native stack and expires without another charge")
 n.FightBody.IsFighting=true
 events.fn(nil,n,{[2]=enemy,[1]="DamageSkill_1"})
 assert(mod.people[1].study[1]==0)

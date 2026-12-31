@@ -34,10 +34,19 @@ function F:Traits(id,weights)
         if p.gifts["s"..i] then weights[i]=w*1.5 end
     end
 end
+function F:Share(value)
+    if value>0 and value<0.0001 then return "<0,0001%" end
+    return (string.format("%.4f",value):gsub("0+$",""):gsub("[.,]$",""):gsub("%.",",")).."%"
+end
+function F:Origin(h)
+    local x,y=self:Person(h.mother),self:Person(h.father)
+    return ((x.otsutsuki or 0)+(y.otsutsuki or 0))/2
+end
 function F:Label(p)
     if p and p.lines and (p.lines.Hyuga or p.lines.Uzumaki or p.lines.Senju) then
         return clans():Names(p.lines)
     end
+    if p and p.otsutsuki and not p.blood then return "Без других линий" end
     if not p or not p.blood then return "Без крови клана" end
     return p.mixed and "Учиха · смешанная линия" or "Кровь Учиха"
 end
@@ -233,6 +242,8 @@ end
 -- donor's legacy ability, a pattern, a cooldown, or the parents' mastery.
 local function heritage(h)
     local child={gifts={},blood=false,mixed=false,lines={},natures={}}
+    local share=F:Origin(h)
+    if share>0 then child.otsutsuki=share end
     local sources=0
     for _,id in ipairs({h.mother,h.father}) do
         local member=F:Person(id)
@@ -286,6 +297,7 @@ end
 local function syncChild(p,n)
     local E=iris()
     if p.blood then E:Feature(n,blood,true) end
+    if (p.otsutsuki or 0)>0 then E:Feature(n,"NR_MoonOrigin",true) end
     for k in pairs(p.lines or {}) do
         if k~="Uchiha" then E:Feature(n,clans().lines[k].feature,true) end
     end
@@ -433,7 +445,7 @@ function F:Retry(h)
     updateHome(h)
     return not h.pending,"Рождение ещё не завершено. Проверь мать на карте и журнал."
 end
-function F:Step(dt,calendar)
+function F:Tick(dt,calendar)
     local b=book()
     if b.count==0 then return end
     local span=calendar and b.last and (calendar-b.last)*dayLength()

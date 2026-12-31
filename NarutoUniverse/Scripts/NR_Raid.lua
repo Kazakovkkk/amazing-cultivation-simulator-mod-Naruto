@@ -221,7 +221,7 @@ function H:Warn(msg)
     self.warning=true
     print("[NarutoUniverse] raid: "..tostring(msg))
 end
-function H:Step(s,dt)
+function H:Tick(s,dt)
     local list=ThingMgr.NpcList
     if not list then return end
     local players,here={},{}

@@ -1,0 +1,85 @@
+"""Run ACS's own Lua dispatch, serialization and load order. No game process required.
+Usage: python tests/acs.py GAME_DIRECTORY [TRUSTED_MOD_DIRECTORY]
+"""
+import sys
+from pathlib import Path
+from lupa.lua53 import LuaRuntime
+
+
+def runtime(game, mod):
+    lua = LuaRuntime()
+    lua.execute("""
+        local stub={}
+        setmetatable(stub,{__index=function() return stub end})
+        CS={XiaWorld=stub,UnityEngine={GameObject={}},ResourceLoader=stub}
+        function stub:AddNewInputKeyData(...) end
+        function stub:FindThingByID(id) return nil end
+        g_emEvent={FightBodyBeHit=42,NpcDeath=43}
+        DAY_SECOND=600
+        failures={}
+        WorldLua={LogError=function(_,s) failures[#failures+1]=s end}
+        print=function() end
+    """)
+    for name in ("lib", "modbase", "main"):
+        lua.execute((game / "Scripts" / (name + ".lua")).read_text(encoding="utf-8-sig"))
+        if name == "lib":
+            lua.execute('package.loaded["Scripts/lib.lua"]=true')
+    lua.execute("""
+        local events=GameMain:NewMod("_Event")
+        function events:RegisterEvent(...) end
+        function events:UnRegisterEvent(...) end
+    """)
+    for file in sorted((mod / "Scripts").glob("*.lua")):
+        lua.execute(file.read_text(encoding="utf-8-sig"), name="@" + file.name)
+    return lua
+
+
+def verify(game, mod, saved=None):
+    lua = runtime(game, mod)
+    # Only use a trusted serialized fixture. The ACS loader executes Lua input.
+    lua.globals().saved_text = saved
+    return lua.execute("""
+        local old=Lib:Serialize({founder=16371,focus=16371,
+            people={npc16371={id=16371,active=true,mastery=0,lastDate=476.14977606455}}})
+        local data=saved_text or Lib:Serialize({NarutoUniverse=old})
+        local m=GameMain:GetMod("NarutoUniverse")
+        GameMain.BeforeInit()
+        GameMain.Load(data)
+        GameMain.AfterLoad()
+        local before=m.founder
+        GameMain.Init()
+        local after=m.founder
+        for i=1,3 do GameMain.Step(1) end
+        local bad={}
+        for _,line in ipairs(failures) do
+            if line:find("Mod Step Error:",1,true) then bad[#bad+1]=line end
+        end
+        assert(before==16371 and after==16371 and #failures==0,
+            "founder before Init="..tostring(before).." after="..tostring(after)..
+            " Step errors="..#bad.." first="..(failures[1] or "none"))
+        assert(m.focus==16371 and m.people[16371].active and m.people[16371].mastery==0)
+        for key,t in pairs(GameMain.tbMods) do
+            for name in pairs(GameMain.tbModBase) do
+                if name:sub(1,2)~="On" and name~="NeedSyncData" then
+                    assert(rawget(t,name)==nil,key.." overrides "..name)
+                end
+            end
+        end
+        m.people[16371].mastery=42.75
+        m.moon.phase,m.moon.seals,m.moon.history="saved",1,"Печать\\nСосуд спасён"
+        local text=GameMain.Save()
+        GameMain.Destroy()
+        assert(not m.founder)
+        GameMain.Load(text)
+        GameMain.AfterLoad()
+        GameMain.Init()
+        assert(m.founder==16371 and m.people[16371].mastery==42.75)
+        assert(m.moon.seals==1 and m.moon.history=="Печать\\nСосуд спасён")
+        GameMain.Step(1)
+        assert(#failures==0,failures[1])
+        return "ACS dispatcher, Load before Init, saved founder, registered callbacks and UTF-8 round trip passed"
+    """)
+
+
+if __name__ == "__main__":
+    print(verify(Path(sys.argv[1]), Path(sys.argv[2] if len(sys.argv)>2 else "NarutoUniverse")))

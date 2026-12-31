@@ -35,7 +35,7 @@
 
 ### Быстрая проверка на отдельной копии
 
-**Команда заменяет обе личные техники и их прогресс у выбранного ученика**, поднимает стадию минимум до III и выбирает Риннеган. Используй её только в одноразовой копии после проверки естественного назначения. Выйди из боя, выбери пробудившего Риннеган ученика через Shift + I и закрой глаза. В консоли Lua режима разработчика через Ctrl + F выполни одну строку.
+**Команда заменяет обе личные техники и их прогресс у выбранного ученика**, поднимает стадию минимум до III и выбирает Риннеган. Используй её только в одноразовой копии после проверки естественного назначения. Выйди из боя, выбери пробудившего Риннеган ученика через Shift + I и закрой глаза. В консоли Lua режима разработчика через Ctrl + F8 выполни одну строку.
 
 ```lua
 local m=GameMain:GetMod("NarutoUniverse") local p=assert(m.people[m.focus]) local r=assert(p.rinne) assert(r.stage>0 and not p.active) local a,b,x="limbo","winter",100 local g=GameMain:GetMod("NR_Personal") assert(g.skills[a] and g.skills[b] and a~=b and x>=0 and x<=100) r.stage=math.max(3,r.stage) r.xp=math.max(400,r.xp) r.selected=true r.personal={owner=p.id,first={id=a,xp=x,cd=0},second={id=b,xp=x,cd=0},revealed=true}

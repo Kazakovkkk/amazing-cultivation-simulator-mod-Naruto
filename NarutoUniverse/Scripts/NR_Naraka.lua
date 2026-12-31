@@ -138,7 +138,7 @@ end
 local function quote(r,s,kind)
     local d=N.treatments[kind]
     local cd=math.max(s.cd.naraka or 0,s.cd[kind] or 0)
-    local load=paths():Load(r,d)
+    local load=paths():StrainCost(r,d)
     return paths():Cost(s,d),load,math.ceil(cd)
 end
 function N:Treat(n,p,id,item,price)

@@ -24,7 +24,7 @@ function T:Status(r)
 end
 -- Count game days, including time away. A calendar jump and a long update
 -- represent the same interval and must not both be subtracted.
-function T:Step(p,dt)
+function T:Tick(p,dt)
     local r=p.rinne
     local t=r.tensei
     local now=time()

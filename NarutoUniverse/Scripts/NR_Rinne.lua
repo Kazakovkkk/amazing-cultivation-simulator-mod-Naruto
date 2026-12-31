@@ -70,7 +70,7 @@ function R:Owner(n,p)
     return self:Native(n,p)
 end
 function R:Factor(r) return r and r.implant and 3 or 1 end
-function R:Load(r,value,stage) return value*(1-0.06*((stage or r.stage)-1))*(r.implant and 2 or 1) end
+function R:StrainCost(r,value,stage) return value*(1-0.06*((stage or r.stage)-1))*(r.implant and 2 or 1) end
 function R:Gate(n,p,path)
     if not self.days[path] then return "Выбери путь." end
     if not self:Native(n,p) then return "Нужен собственный Вечный Мангекё." end
@@ -175,7 +175,7 @@ function R:Budget(r,summon,count)
     local s=r.paths
     local level,load=r.stage,r.load
     if summon then
-        load=load+self:Load(r,summon.load)
+        load=load+self:StrainCost(r,summon.load)
         if math.abs(load-40)<1e-8 then load=40 end
         while self.levels[level+1] and r.xp+summon.xp+1e-8>=self.levels[level+1].xp do level=level+1 end
     end
@@ -184,7 +184,7 @@ function R:Budget(r,summon,count)
     local eye=self:Cost(r,level,load)
     local bodies=outer.cost[count]*self:Factor(r)
     local animal=spirit and spirit.upkeep*self:Factor(r) or 0
-    local limit=load+self:Load(r,0.30,level)>=100-1e-8
+    local limit=load+self:StrainCost(r,0.30,level)>=100-1e-8
     return eye+bodies+animal,eye,bodies,animal,limit
 end
 function R:Switch(n,p)
@@ -233,7 +233,7 @@ function R:Strain(n,p,gain,load)
     if not self:Active(p) then return end
     local r=p.rinne
     local old=r.load
-    r.load=math.min(100,r.load+self:Load(r,load))
+    r.load=math.min(100,r.load+self:StrainCost(r,load))
     local nearest=math.floor(r.load+0.5)
     if math.abs(nearest-r.load)<1e-8 then r.load=nearest end
     mastery(n,p,r,gain)
@@ -272,7 +272,7 @@ function R:Upkeep(n,p,dt)
         end
     end
 end
-function R:Step(n,p,dt)
+function R:Tick(n,p,dt)
     local r=p.rinne
     if r.recovery>0 then
         local t=math.min(dt,r.recovery)

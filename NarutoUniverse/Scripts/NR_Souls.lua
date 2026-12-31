@@ -142,7 +142,7 @@ function S:Begin(n,p,s,id,def,confirmed)
     if count then flash(v,id) end
     return count,detail
 end
-function S:Step(s,dt)
+function S:Tick(s,dt)
     for _,key in ipairs({"guard","memory"}) do
         local state=s[key]
         if state then

@@ -15,6 +15,9 @@
       <Desc>Кажется, что руки уже сложили печать. Пока иллюзия держится, боевые техники недоступны.</Desc>
       <MaxStack>1</MaxStack><Duration>15</Duration><Display>1</Display><Sync>1</Sync>
       <SpecialFlags><li>FLAG_FORBID_SKILL</li></SpecialFlags>
+      <EffectBind>
+        <li Path="Effect\A\Prefabs\Aura\SpinningAura\SpinningModular" Bip="Dummy001"/>
+      </EffectBind>
     </Modifier>
   </List>
 </ModifierDefs>

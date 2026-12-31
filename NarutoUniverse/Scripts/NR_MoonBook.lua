@@ -1,0 +1,122 @@
+local U=GameMain:NewMod("NR_MoonBook")
+local function main() return GameMain:GetMod("NarutoUniverse") end
+local function moon() return GameMain:GetMod("NR_Moon") end
+local function family() return GameMain:GetMod("NR_Family") end
+local function name(n) return GameMain:GetMod("NR_Iris"):Name(n) end
+local function info(msg) WorldLua:ShowMsgBox(msg,"Лунные врата") end
+local function calendar()
+    if world and world.DayCount and world.DaySecond then return world.DayCount+world.DaySecond/(DAY_SECOND or 600) end
+end
+local function menu(title,msg,items)
+    local m,token=main(),{}
+    local s,phase=m.moon,m.moon.phase
+    m.moonRequest=token
+    local labels={}
+    for i,entry in ipairs(items) do labels[i]=entry[1] end
+    WorldLua:ShowStoryBox(msg,title,labels,function(index)
+        if m.moonRequest~=token or s~=m.moon then return end
+        m.moonRequest=nil
+        if phase~=s.phase then return info("Событие изменилось. Открой Ctrl + F заново.") end
+        local entry=items[index+1]
+        if not entry or not entry[2] then return end
+        local ok,err=pcall(entry[2])
+        if not ok then
+            print("[NarutoUniverse] moon · "..tostring(err))
+            return info("Проверь журнал Лунных врат через Ctrl + F.")
+        end
+    end)
+end
+local function refresh(why)
+    if why then return info(why) end
+    U:Open()
+end
+local choices={
+    refuge={"Дать убежище","Через 10 дней Садовник потребует выдать беглеца. За 600 ци можно освободить сосуд, получить одну Лунную печать и пригласить Хранителя в секту. Другие сделки закроются."},
+    expel={"Изгнать обоих","Врата закроются навсегда. У секты останется осколок печати. Хранитель не вступит в секту. Изучение осколка появится позднее."},
+    pact={"Договор с Садовником","Садовник заберёт Хранителя и оставит чертёж боевой Кармы. Сменить решение нельзя. Изучение Кармы появится позднее."}
+}
+function U:Decision(key)
+    local choice=choices[key]
+    menu(choice[1],choice[2],{{"Отмена"},{"Подтвердить",function() refresh(moon():Choose(key,calendar())) end}})
+end
+function U:Admission(n,sex)
+    local id=n.ID
+    local who=sex==1 and "мужчина" or "женщина"
+    menu("Принять Хранителя","Возле ученика "..name(n).." появится новый взрослый персонаж ("..who.."). Кровь Ооцуцуки · 100%. Подготовь место в секте и сохрани игру в отдельный слот. Изменить выбор после приёма нельзя.",{
+        {"Отмена"},{"Принять в секту",function() refresh(moon():Recruit(id,sex)) end}})
+end
+function U:Lineage(first)
+    local list={}
+    for _,p in pairs(main().family.members) do
+        if (p.otsutsuki or 0)>0 then list[#list+1]=p end
+    end
+    table.sort(list,function(a,b) return a.gen<b.gen or a.gen==b.gen and a.id<b.id end)
+    local lines,items={},{}
+    for i=first,math.min(first+5,#list) do
+        local p=list[i]
+        local state=p.dead and " †" or p.home and p.age<18 and (" · "..p.age.." г.") or ""
+        lines[#lines+1]="Поколение "..p.gen.." · "..p.name.." №"..p.id..state.." · "..family():Share(p.otsutsuki)
+        if p.home or p.union then lines[#lines+1]="    "..family():Label(p) end
+    end
+    if first>1 then items[#items+1]={"Назад",function() self:Lineage(first-6) end} end
+    if first+5<#list then items[#items+1]={"Далее",function() self:Lineage(first+6) end} end
+    items[#items+1]={"К вратам",function() self:Open() end}
+    items[#items+1]={"Закрыть"}
+    menu("Род Ооцуцуки · "..#list,table.concat(lines,"\n"),items)
+end
+function U:Open()
+    local M,s=moon(),main().moon
+    GameMain:GetMod("NR_Art"):Close()
+    if s.phase=="quiet" then M.check=0 M:Tick(s,0,calendar()) end
+    local n,price=M:Witness()
+    local msg,items="",{}
+    local function add(label,fn) items[#items+1]={label,fn} end
+    if s.phase=="quiet" then
+        return info("Сначала освой одну клановую школу на 100%. Нужен также взрослый внутренний ученик-человек вне боя с Бьякуганом от 40% мастерства Хьюга, тремя томоэ на 100%, Мангекё или Риннеганом. Мангекё родного Учиха засчитывается за освоенную школу.\n\n"..price)
+    elseif s.phase=="trace" then
+        msg="У камня близ ворот третий раз за ночь собралась ци. В отражении видны две луны. Одна гаснет, когда к ней подносят огонь."
+        if n then
+            local id=n.ID
+            msg=msg.."\n\n"..name(n).." · "..(price==0 and "Хьюга видит след. Осмотр бесплатный." or "Хьюга нет рядом. Осмотр через алтарь стоит "..price.." ци.").."\nОсмотр не запускает отсчёт."
+            add("Изучить след",function() refresh(M:Inspect(id,price)) end)
+        else msg=msg.."\n"..price end
+    elseif s.phase=="fork" then
+        msg="В отражении открылись врата. Садовник несёт семя Древа. Для посадки ему нужен живой Ооцуцуки.\n\nХранитель просит убежища. Он признаётся, что оставил Карму на человеке за вратами. В случае его гибели этот человек потеряет себя."
+        for _,k in ipairs({"refuge","expel","pact"}) do
+            local option=k
+            add(choices[k][1],function() self:Decision(option) end)
+        end
+        add("Запечатать до решения",function() refresh(M:Choose("seal")) end)
+    elseif s.phase=="sealed" then
+        msg="Печать удерживает разлом. Время на решение не ограничено."
+        add("Вернуться к выбору",function() refresh(M:Choose("open")) end)
+    elseif s.phase=="refuge" or s.phase=="demand" then
+        msg=s.left and ("До требования Садовника · "..math.ceil(s.left).." дн. Спасти сосуд можно уже сейчас.") or
+            "Садовник требует выдать Хранителя. Секта ещё может освободить сосуд. Принудительного боя не будет."
+        if n then
+            local id=n.ID
+            add("Спасти сосуд",function()
+                menu("Разорвать связь",name(n).." отдаст "..M.rescue.." ци. Человек за вратами освободится от Кармы, а Хранитель передаст секте одну Лунную печать. Приём в секту решается отдельно.",{
+                    {"Отмена"},{"Разорвать связь",function() refresh(M:Rescue(id)) end}})
+            end)
+        else msg=msg.."\n"..price end
+    elseif s.phase=="saved" then
+        msg="Сосуд свободен. Хранитель добровольно отказался от перерождения. Для основания рода пригласи его в секту. Выбери облик пришельца."
+        if n then
+            add("Хранитель",function() self:Admission(n,1) end)
+            add("Хранительница",function() self:Admission(n,2) end)
+        else msg=msg.."\n"..price end
+    elseif s.phase=="arriving" then
+        msg="Врата открыты. Ждём появления пришельца в ACS. Повторный призыв заблокирован."
+        add("Проверить прибытие",function() refresh(M:ConfirmArrival()) end)
+    elseif s.phase=="joined" then
+        local p=family():Person(s.founder)
+        msg="Основатель · "..p.name.." №"..p.id.." · 100%"..(p.dead and " †" or "")..
+            "\nДля семьи нужен ранг внутреннего ученика. Shift + F · выбрать пару. Родословная · Shift + Q."
+        add("Род Ооцуцуки",function() self:Lineage(1) end)
+    elseif s.phase=="expelled" then msg="Врата закрыты. Осколок печати хранится в секте."
+    else msg="Договор заключён. Чертёж боевой Кармы хранится в секте." end
+    if s.history then add("Журнал решений",function() info(s.history) end) end
+    add("Закрыть")
+    menu("Лунные врата · Ооцуцуки",msg.."\n\nЛунных печатей · "..s.seals,items)
+end

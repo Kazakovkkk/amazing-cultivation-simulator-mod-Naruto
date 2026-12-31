@@ -119,7 +119,7 @@ local function gate(n,p,rest)
     if not n.ViewPos then return "Нужна домашняя карта." end
     if rest and n.FightBody.IsFighting then return "Сначала выйди из боя." end
 end
-local function rinneLoad(p,value) return GameMain:GetMod("NR_Paths"):Load(p.rinne,{load=value}) end
+local function rinneLoad(p,value) return GameMain:GetMod("NR_Paths"):StrainCost(p.rinne,{load=value}) end
 function O:Bind(n,p,k,b)
     local why=gate(n,p,true)
     if why then return nil,why end

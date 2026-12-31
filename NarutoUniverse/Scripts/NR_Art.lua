@@ -208,6 +208,19 @@ local function arc(radius,y,start,span,segments,depth)
 end
 function A:Geometry(kind,level,weapon,line,shot)
     if shot and shot.personal then return GameMain:GetMod("NR_PersonalFX"):Shape(shot,line) end
+    if kind=="moon" then
+        for i=0,2 do line(arc(1.7-i*0.24,0.12+i*0.08,0,2*pi,48),0.045) end
+        for j=0,1 do
+            local path=arc(1.35-j*0.21,0,0,2*pi,64)
+            for _,pt in ipairs(path) do pt[2],pt[3]=pt[3]+1.65,-0.48 end
+            line(path,0.055)
+        end
+        for i=0,7 do
+            local a=i*pi/4
+            line({{1.35*cos(a),1.65+1.35*sin(a),-0.48},{1.57*cos(a),1.65+1.57*sin(a),-0.48}},0.08)
+        end
+        return
+    end
     if kind=="strain" or kind=="collapse" then
         -- Six broken arcs open at high strain, then fold in at overload.
         for i=0,5 do
@@ -615,6 +628,7 @@ glow.earth,glow.timber,glow.magnet=glow.armor,glow.grove,glow.rift
 glow.wind,glow.typhoon,glow.bolt,glow.plasma=glow.mirror,glow.illusion,glow.mirror,glow.rift
 glow.water,glow.ice,glow.storm,glow.steam=glow.drain,glow.drain,glow.mirror,glow.drain
 glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
+glow.moon=glow.mirror
 glow.strain,glow.collapse=glow.illusion,glow.drain
 glow.tensei=glow.mirror
 glow.rinne,glow.naraka=glow.illusion,glow.armor
@@ -627,7 +641,7 @@ local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awak
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
     absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
-    strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
+    moon="92DEF0",strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
     blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
@@ -704,7 +718,7 @@ function A:Animate(dt)
         local f=list[i]
         f.age=f.age+dt
         local n=ThingMgr:FindThingByID(f.id)
-        local lifetime=f.life or (f.kind=="tensei" and 3.2 or f.kind=="naraka" and 2.8 or 1.15)
+        local lifetime=f.life or (f.kind=="moon" and 2.6 or f.kind=="tensei" and 3.2 or f.kind=="naraka" and 2.8 or 1.15)
         if not n or not n.IsAlive or f.age>=lifetime then
             destroy(f)
             table.remove(list,i)
@@ -728,7 +742,11 @@ function A:Animate(dt)
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             local phase=f.age/lifetime
-            if f.kind=="strain" then
+            if f.kind=="moon" then
+                spin=32
+                radius=math.min(1,phase*5,(1-phase)*4)
+                s=math.min(1,phase*3,(1-phase)*5)
+            elseif f.kind=="strain" then
                 spin=42
                 radius=0.68+0.52*sin(phase*pi)+0.1*sin(phase*pi*5)
                 s=0.35+0.9*sin(phase*pi)^2

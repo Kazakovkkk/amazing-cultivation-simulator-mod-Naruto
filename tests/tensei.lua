@@ -127,13 +127,13 @@ world={DaySecond=0,DayCount=10}
 assert(T:Perform(a,p,job))
 assert(m.senjuGifts["2"].used and not v.PropertyMgr.RelationData.m_mapRelationShips.Spouse)
 world.DayCount=30
-T:Step(p,20*DAY_SECOND)
+T:Tick(p,20*DAY_SECOND)
 assert(r.tensei.weak==10)
 actors[1]=nil
 world.DayCount=41
-T:Step(p,1)
+T:Tick(p,1)
 actors[1]=a
-T:Step(p,1)
+T:Tick(p,1)
 assert(not a.features.NR_TenseiFrail and math.ceil(r.tensei.left)==334)
 world=nil
 ctx.write("Rinne Tensei calendar, absence, remarriage and consumed sample passed")
@@ -144,9 +144,9 @@ world={DaySecond=0,DayCount=60}
 confirm()
 choose("Воскресить")
 assert(calls==1 and not p.active and a.LingV==0 and a.MaxAge==123)
-T:Step(p,1)
+T:Tick(p,1)
 world.DaySecond=2
-T:Step(p,1)
+T:Tick(p,1)
 assert(math.abs((365-r.tensei.left)*DAY_SECOND-2)<1e-6)
 world=nil
 ctx.write("Rinne Tensei implanted eye, fixed cost and uneven calendar updates passed")

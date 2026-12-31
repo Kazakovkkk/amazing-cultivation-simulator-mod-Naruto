@@ -100,8 +100,8 @@ function G:Ensure(n,p)
 end
 function G:Rank(entry) return math.min(4,math.floor(entry.xp/25)) end
 function G:Price(entry,r) return math.ceil(self.skills[entry.id].qi*(1000-entry.xp)/1000)*rinne():Factor(r) end
-function G:Load(p,entry)
-    return GameMain:GetMod("NR_Paths"):Load(p.rinne,self.skills[entry.id])
+function G:StrainCost(p,entry)
+    return GameMain:GetMod("NR_Paths"):StrainCost(p.rinne,self.skills[entry.id])
 end
 function G:Why(n,p,entry)
     local r=p.rinne
@@ -111,7 +111,7 @@ function G:Why(n,p,entry)
     if not n.FightBody.IsFighting then return "Только в бою" end
     if entry.cd>0 then return "Откат "..math.ceil(entry.cd).." с" end
     if n.LingV<self:Price(entry,r) then return "Мало ци" end
-    if r.load+self:Load(p,entry)>=100-1e-8 then return "Риск перегрузки" end
+    if r.load+self:StrainCost(p,entry)>=100-1e-8 then return "Риск перегрузки" end
 end
 local function point(pos) return {x=pos.x,y=pos.y,z=pos.z} end
 local function fx(n,id,rank,start,finish,target,side,count)
@@ -344,7 +344,7 @@ function G:Stop(p)
     if g then g.shadows,g.zone,g.mirror,g.returns,g.frames=nil,nil,nil,nil,nil end
     p.mirrorQi,p.shadowDrawn=nil,nil
 end
-function G:Step(n,p,dt)
+function G:Tick(n,p,dt)
     local g=self:Ensure(n,p)
     if not g then return end
     for _,entry in ipairs({g.first,g.second}) do entry.cd=math.max(0,entry.cd-dt) end

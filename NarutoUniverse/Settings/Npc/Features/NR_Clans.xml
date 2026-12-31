@@ -1,5 +1,10 @@
 <FeatureDefs>
   <List>
+    <Feature Name="NR_MoonOrigin" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Происхождение Ооцуцуки</DisplayName>
+      <Desc>Доля крови записана в родословной. Ctrl + F · Лунные врата. Происхождение не даёт боевых бонусов.</Desc>
+    </Feature>
     <Feature Name="NR_Blood_Hyuga" Type="Normal">
       <HideInUI>0</HideInUI>
       <DisplayName>Кровь клана Хьюга</DisplayName>

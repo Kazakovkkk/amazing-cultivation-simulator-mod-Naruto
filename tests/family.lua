@@ -71,11 +71,12 @@ X.NpcRandomMechine={RandomNpc=function(race,sex)
     assert(race=="Human" and (sex==1 or sex==2))
     if mode=="factory" then return nil end
     local n=person(101+births,sex,36)
-    actors[n.ID]=nil
+    if mode=="registered" then n.Camp=0 else actors[n.ID]=nil end
     return n
 end}
 X.NpcMgr={Instance={AddNpc=function(_,n,pos,map,camp)
     assert(pos==12 and map==Map and camp==1)
+    if mode=="registered" then assert(actors[n.ID]==n and n.Camp==0) n.Camp=camp end
     if mode=="reject" then n.ID=0 return false end
     if mode=="uncertain" then error("map loading") end
     births=births+1
@@ -364,6 +365,11 @@ actors[101]:ChangeRank(2)
 key("Awaken",actors[101])
 assert(actors[101].features.NR_Eye_Sharingan_1)
 write("0.3.0 guide commands from family creation to adult awakening passed")
+dofile("tests/moon.lua")(ctx,{key=key,grant=grant,reset=reset,reload=reload,
+    create=create,expect=expect,days=days,choose=selectChoice,person=person,
+    mode=function(value) mode=value end, births=function() return births end,
+    arrive=function() actors[delayed.ID]=delayed end,
+    dialog=function() return dialog end, message=function() return message end})
 dofile("tests/clans.lua")(ctx,{setup=setup,key=key,grant=grant,reset=reset,reload=reload,
     create=create,expect=expect,days=days,choose=selectChoice,person=person,
     dialog=function() return dialog end, message=function() return message end})

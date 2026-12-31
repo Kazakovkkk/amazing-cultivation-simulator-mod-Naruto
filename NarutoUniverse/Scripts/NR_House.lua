@@ -36,9 +36,13 @@ end
 local function member(p)
     return p.name..(p.dead and " †" or "")
 end
+local function lineage(p)
+    return p and (p.otsutsuki or 0)>0 and (" · Ооцуцуки "..family():Share(p.otsutsuki)) or ""
+end
 local function couple(h)
     local F=family()
-    return member(F:Person(h.mother)).."  ×  "..member(F:Person(h.father))
+    local a,b=F:Person(h.mother),F:Person(h.father)
+    return member(a)..lineage(a).."  ×  "..member(b)..lineage(b)
 end
 local function progress(h)
     local F=family()
@@ -94,8 +98,14 @@ function H:Plan(h)
     if not a or not b then return info("Оба родителя должны вернуться на карту.") end
     local C=clans()
     local lines=C:Names(C:Merge(C:Blood(a),C:Blood(b)))
+    local share=F:Origin(h)
+    if share>0 then
+        local origin="Ооцуцуки · "..F:Share(share)
+        lines=lines=="Без крови клана" and origin or lines.." / "..origin
+    end
     menu("Ожидание ребёнка",couple(h).."\nНаследие · "..lines.."\n\nЧерез "..F.term.." суток в секте появится новый внешний ученик. Подготовь место для него. Каждый год до совершеннолетия займёт "..F.year.." суток. Ребёнок получит линии обоих родителей.",{
         {"Подтвердить",function()
+            if F:Origin(h)~=share then return info("Происхождение родителей изменилось. Открой книгу заново.") end
             local ok,reason=F:Plan(h)
             if ok then info("Семья ждёт ребёнка. До рождения · "..F.term.." сут.\nShift + N · проверить срок") else info(reason) end
         end},{"Отмена"}})
@@ -120,7 +130,7 @@ function H:Details(h,index)
     local p=F:Child(h,index)
     local note=p.lesson and ("Наставление · "..F.lessons[p.lesson][2]) or p.age>=18 and "Обучение завершено" or "Наставление доступно от 6 до 17 лет"
     local title=member(p).."  ·  "..index.."/"..h.count
-    local msg="Поколение "..p.gen.." · "..ageText(p).."\n"..F:Label(p).."\n"..heritage(p).."\n"..note.."\nРодители · "..couple(h)
+    local msg="Поколение "..p.gen.." · "..ageText(p).."\n"..F:Label(p)..lineage(p).."\n"..heritage(p).."\n"..note.."\nРодители · "..couple(h)
     if p.natures then
         local E,list=GameMain:GetMod("NR_Elements"),{}
         for _,k in ipairs(E.order) do
@@ -155,7 +165,7 @@ function H:Open()
     if h.count>0 then items[#items+1]={"Дети и наставления",function() self:Details(h,h.page) end} end
     items[#items+1]={"Родословная",function() self:Tree() end}
     items[#items+1]={"Закрыть"}
-    menu("Семья №"..h.id.."  /  "..book().count,couple(h).."\n"..progress(h).."\nДетей · "..h.count..
+    menu("Семья №"..h.id.."  /  "..book().count,couple(h).."\n"..progress(h)..lineage(h.pending).."\nДетей · "..h.count..
         "\n\nShift + E · следующая семья\nShift + Q · родословная",items)
 end
 
@@ -185,6 +195,7 @@ function H:Layout(h,paint)
     local gold,red,ivory,dim,line="E6B676","FC6857","FAEDD9","BCADB4","796052"
     local function rect(x,y,w,d,c) paint("rect",x,y,w,d,c) end
     local function label(x,y,w,size,c,s) paint("text",x,y,w,size+9,c,s,size) end
+    local hasOrigin=false
     local function card(x,y,w,p,role,limit)
         rect(x,y,w,77,"27212C")
         local keys=clans():List(p and (p.lines or {Uchiha=p.blood}))
@@ -197,7 +208,16 @@ function H:Layout(h,paint)
         local note=p and (p.dead and "Память семьи" or F:Label(p))
         if #keys>2 and w<250 then note=#keys.." линии крови" end
         if p and p.blood==nil then note="Данные ACS" end
-        label(x+12,y+50,w-15,12,dim,note or "—")
+        local moon=p and (p.otsutsuki or 0)>0
+        if moon then
+            hasOrigin=true
+            local share=F:Share(p.otsutsuki)
+            rect(x+w-4,y,4,77,"92DEF0")
+            if #keys>0 and w>=230 then
+                note="Ооцуцуки "..share.." · "..(#keys==1 and clans().lines[keys[1]].name or #keys.." клана")
+            else note="Ооцуцуки · "..share end
+        end
+        label(x+12,y+50,w-15,12,moon and "92DEF0" or dim,note or "—")
     end
     rect(0,0,780,544,"17141C")
     rect(0,0,6,69,red)
@@ -236,7 +256,7 @@ function H:Layout(h,paint)
     else
         label(269,339,300,17,ivory,h.pending and "Семья ждёт ребёнка" or "В этой семье пока нет детей")
     end
-    label(26,465,728,12,dim,h.count>3 and ("Дети "..start.."–"..(start+count-1).." из "..h.count.." · Выбери другого ребёнка в семейной книге для смены страницы") or "Цвета линий · Учиха — красный, Хьюга — сиреневый, Узумаки — золотой, Сенджу — зелёный.")
+    label(26,465,728,12,dim,h.count>3 and ("Дети "..start.."–"..(start+count-1).." из "..h.count.." · Выбери другого ребёнка в семейной книге для смены страницы") or hasOrigin and "Голубая полоса справа · происхождение Ооцуцуки. Доля ребёнка равна среднему родителей." or "Цвета линий · Учиха — красный, Хьюга — сиреневый, Узумаки — золотой, Сенджу — зелёный.")
     rect(0,493,780,51,"241F29")
     label(23,509,532,14,ivory,"Shift + N   ·   Семейная книга       Shift + E   ·   Следующая семья")
     label(592,509,174,14,gold,"Shift + Q   ·   Закрыть")
@@ -246,7 +266,7 @@ function H:Tree()
     if not h then return self:Open() end
     if art():Panel("family",780,544,function(paint) self:Layout(h,paint) end) then return end
     local F=family()
-    local lines={couple(h),progress(h)}
+    local lines={couple(h),progress(h)..lineage(h.pending)}
     for _,id in ipairs({h.mother,h.father}) do
         local p=F:Person(id)
         local a,b=grandparents(p)
@@ -255,7 +275,7 @@ function H:Tree()
     local first=firstChild(h)
     for i=first,math.min(first+2,h.count) do
         local p=F:Child(h,i)
-        lines[#lines+1]=member(p).." · "..ageText(p).." · "..F:Label(p)
+        lines[#lines+1]=member(p).." · "..ageText(p).." · "..F:Label(p)..lineage(p)
     end
     info(table.concat(lines,"\n"))
 end

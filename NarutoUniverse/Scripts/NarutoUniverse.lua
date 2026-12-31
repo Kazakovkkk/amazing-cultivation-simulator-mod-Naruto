@@ -132,6 +132,8 @@ function mod:OnLoad(data)
     local raids=GameMain:GetMod("NR_Raid")
     raids:StopAll(self.raid)
     self.raid=raids:Restore(snapshot(data.raid))
+    self.moon=GameMain:GetMod("NR_Moon"):Restore(snapshot(data.moon))
+    self.moonRequest,self.moonWarn=nil,nil
     self.raidRequest=nil
     if self.people then art():Cleanup() end
     self.clinic=nil
@@ -157,13 +159,21 @@ function mod:OnLoad(data)
         restore(data.founder,data) -- 0.1 and 0.2.0 stored only the founder.
     end
     self.focus = self.people[data.focus] and data.focus or self.founder
+    if data.people or data.founder then
+        local count=0
+        for _ in pairs(self.people) do count=count+1 end
+        log("restored · founder="..tostring(self.founder).." · focus="..tostring(self.focus).." · people="..count)
+    end
 end
 function mod:OnInit()
-    self:OnLoad(nil)
-    log("0.6.8 init")
+    -- ACS 1.268 loads the slot before MainManager.Run calls GameMain.Init.
+    -- Only a fresh game needs initial data here. OnLeave clears the old slot.
+    if not self.people then self:OnLoad(nil) end
+    log("0.7.0 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
+    result.moon=snapshot(self.moon)
     result.raid=snapshot(self.raid)
     result.family=snapshot(self.family)
     result.clanFounders=snapshot(self.clanFounders)
@@ -500,6 +510,7 @@ function mod:OnSetHotKey()
     for i,entry in ipairs({{"First","Первая техника"},{"Second","Вторая техника"},{"Card","Карта личных техник"},{"Menu","Личные техники"}}) do
         keys[#keys+1]={ID="NR_PathPersonal"..entry[1],Name="Риннеган — "..entry[2],Type="Mod",InitialKey1="LeftShift+F"..(8+i),InitialKey2=""}
     end
+    keys[#keys+1]={ID="NR_MoonGate",Name="Ооцуцуки — Лунные врата",Type="Mod",InitialKey1="LeftControl+F",InitialKey2=""}
     keys[#keys+1]={ID="NR_RaidMenu",Name="Вражеские додзюцу — бой и шансы",Type="Mod",InitialKey1="LeftControl+W",InitialKey2=""}
     return keys
 end
@@ -575,6 +586,18 @@ function mod:Toggle(n,p)
     end
     tell(n,p.active and "[NAME] активирует глаза. Началась тренировка." or "[NAME] отключает глаза.")
 end
+-- Query the native modifier rather than keeping a second duration timer.
+local function addIllusions(lines)
+    local list=ThingMgr.NpcList
+    if not list then return end
+    for i=0,list.Count-1 do
+        local target=list[i]
+        if target and target.IsAlive and target.LuaHelper and target.LuaHelper.GetModifierStack
+            and target.LuaHelper:GetModifierStack("NR_FalseBeat")>0 then
+            lines[#lines+1]="Ложный такт · "..iris():Name(target).." · техники заблокированы"
+        end
+    end
+end
 function mod:Status(n,p)
     local k=tier(n)
     local nature=p.elements and (elementUI():Practice(p.elements).." · Ctrl + R")
@@ -585,6 +608,7 @@ function mod:Status(n,p)
     local label=rinne():Mode(p) and "Риннеган" or p.rinne and p.rinne.partner or k==4 and "Мангекё" or ("Шаринган · "..k.." томоэ")
     local lines={string.format("[NAME] · %s · %s · мастерство %.1f%% · расход %.2f ци/с",
         label,p.active and "активен" or "выключен",p.mastery,p.active and cost(k,p) or 0)}
+    addIllusions(lines)
     local member=family():Person(n.ID)
     if p.clan then lines[#lines+1]=clanUI():Practice(p.clan).." · Shift + A" end
     if nature then lines[#lines+1]=nature end
@@ -655,7 +679,8 @@ function mod:Train(target)
     end
     if target.LuaHelper:AddModifier("NR_FalseBeat") then
         mod:Spend(n,25)
-        tell(target, "[NAME] попадает под действие гендзюцу «Ложный такт».")
+        pcall(function() art():Flash(target,"illusion",1) end)
+        tell(target, "[NAME] попадает под действие гендзюцу «Ложный такт». Техники заблокированы на 15 с.")
     end
 end
 
@@ -853,7 +878,7 @@ local function advance(n,p,k)
     end
 end
 local function step(p,dt)
-    if p.rinne and p.rinne.tensei then GameMain:GetMod("NR_Tensei"):Step(p,dt) end
+    if p.rinne and p.rinne.tensei then GameMain:GetMod("NR_Tensei"):Tick(p,dt) end
     local n=ThingMgr:FindThingByID(p.id)
     if not valid(n) then
         p.duel,p.defending=nil,nil
@@ -871,8 +896,8 @@ local function step(p,dt)
         return
     end
     local k=tier(n)
-    if p.clan then clans():Step(n,p,dt) end
-    if p.elements then elements():Step(n,p,dt) end
+    if p.clan then clans():Tick(n,p,dt) end
+    if p.elements then elements():Tick(n,p,dt) end
     if k==4 then iris():Ensure(n,p) end
     if p.grief>0 then
         p.grief=math.max(0,p.grief-daysSince(p,dt))
@@ -889,7 +914,7 @@ local function step(p,dt)
     if p.clean then syncGaze(n,p,p.active and k or 0) p.clean=false end
     local battle=fighting(n)
     if k==3 then trackPath(n,p,dt) end
-    if k==4 and p.rinne then rinne():Step(n,p,dt) end
+    if k==4 and p.rinne then rinne():Tick(n,p,dt) end
     if k==4 and rinne():Active(p) then
         rinne():Upkeep(n,p,dt)
     elseif p.active then
@@ -905,8 +930,8 @@ local function step(p,dt)
         end
     end
     if k==4 and p.iris then
-        if p.rinne and p.rinne.stage>0 then GameMain:GetMod("NR_Personal"):Step(n,p,dt) end
-        if p.rinne and p.rinne.paths then GameMain:GetMod("NR_Paths"):Step(n,p,dt) end
+        if p.rinne and p.rinne.stage>0 then GameMain:GetMod("NR_Personal"):Tick(n,p,dt) end
+        if p.rinne and p.rinne.paths then GameMain:GetMod("NR_Paths"):Tick(n,p,dt) end
         if p.counter then duel():Counter(n,p) end
         iris():Update(n,p,dt)
     end
@@ -929,9 +954,14 @@ function mod:OnStep(dt)
     local seconds=math.floor(self.elapsed)
     self.elapsed=self.elapsed-seconds
     local raids=GameMain:GetMod("NR_Raid")
-    local good,why=pcall(raids.Step,raids,self.raid,seconds)
+    local good,why=pcall(raids.Tick,raids,self.raid,seconds)
     if not good then raids:Warn(why) end
-    if self.family.count>0 then family():Step(seconds,calendar()) end
+    if self.family.count>0 then family():Tick(seconds,calendar()) end
+    if self.moon.phase=="quiet" or self.moon.phase=="refuge" then
+        local moon=GameMain:GetMod("NR_Moon")
+        local ok,err=pcall(moon.Tick,moon,self.moon,seconds,calendar())
+        if not ok and not self.moonWarn then self.moonWarn=true log("moon · "..tostring(err)) end
+    end
     if next(self.burns) then
         local ok,err=pcall(duel().StepBurns,duel(),seconds)
         if not ok then
@@ -977,6 +1007,13 @@ function mod:OnHotKey(id, state)
     self.pathRequest=nil
     self.ringRequest=nil
     self.raidRequest=nil
+    self.moonRequest=nil
+    if id=="NR_MoonGate" then
+        local ui=GameMain:GetMod("NR_MoonBook")
+        local ok,err=pcall(ui.Open,ui)
+        if not ok then log("moon menu · "..tostring(err)) end
+        return
+    end
     if id=="NR_RaidMenu" then
         local book=GameMain:GetMod("NR_RaidBook")
         local ok,err=pcall(book.Open,book)

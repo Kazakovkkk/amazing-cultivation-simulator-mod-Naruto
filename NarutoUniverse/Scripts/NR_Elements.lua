@@ -142,7 +142,7 @@ function E:Train(n,p)
     s.training=not s.training
     say(n,self.natures[s.first].name..(s.training and " · тренировка начата, расход 1 ци/с." or " · тренировка остановлена."))
 end
-function E:Step(n,p,dt)
+function E:Tick(n,p,dt)
     local s=p.elements
     for key,t in pairs(s.cd) do s.cd[key]=math.max(0,t-dt) end
     if not s.training then return end

@@ -6,6 +6,8 @@ function GameMain:NewMod(name) mods[name]={} return mods[name] end
 function GameMain:GetMod(name) return mods[name] end
 dofile('NarutoUniverse/Scripts/NR_Iris.lua')
 dofile('NarutoUniverse/Scripts/NR_Art.lua')
+dofile('NarutoUniverse/Scripts/NR_Moon.lua')
+dofile('NarutoUniverse/Scripts/NR_MoonBook.lua')
 dofile('NarutoUniverse/Scripts/NR_Family.lua')
 dofile('NarutoUniverse/Scripts/NR_House.lua')
 dofile('NarutoUniverse/Scripts/NR_Clans.lua')
@@ -145,6 +147,24 @@ out={}
 add('<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1088" viewBox="0 0 780 544" font-family="DejaVu Sans">')
 H:Layout(F:House(3),primitive)
 add("</svg>")
+do
+    local prev=out
+    local members=family.members
+    members.p2.otsutsuki=100
+    members.p5.otsutsuki=F:Origin(family.homes.h1)
+    for i=7,9 do members["p"..i].otsutsuki=F:Origin(family.homes.h3) end
+    out={}
+    add('<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1088" viewBox="0 0 780 544" font-family="DejaVu Sans">')
+    H:Layout(F:House(3),primitive)
+    add("</svg>")
+    local card=table.concat(out,"\n")
+    for _,text in ipairs({"Ооцуцуки · 100%","Ооцуцуки 50% · Учиха","Ооцуцуки 25% · 2 клана"}) do
+        assert(card:find(text,1,true),text)
+    end
+    if arg[14] then local f=assert(io.open(arg[14],"w")) f:write(card) f:close() end
+    for _,v in pairs(members) do v.otsutsuki=nil end
+    out=prev
+end
 if arg[2] then local f=assert(io.open(arg[2],"w")) f:write(table.concat(out,"\n")) f:close() end
 H:Key("NR_FamilyTree")
 assert(A.panel and A.panelKind=="family")
@@ -388,6 +408,17 @@ A:OnStep(3)
 assert(#A.flashes==0 and not A.giftWarn)
 r.stage,r.selected=0,false
 print("Personal card, all ten techniques, moving shadows, marks and shockwave passed")
+before=lines
+A:Flash(n,"moon",1)
+A:OnStep(0.25)
+assert(lines>=before+13 and #A.flashes==1 and not A.disabled)
+local gate=A.flashes[1].root.transform
+local oldSize=gate.localScale.y
+A:OnStep(1.0)
+assert(gate.localScale.y>oldSize and gate.localEulerAngles.y>0)
+A:OnStep(1.5)
+assert(#A.flashes==0)
+print("Moon gate, three generations of percentages and effect cleanup passed")
 before=lines
 for _,kind in ipairs({"strain","collapse"}) do
     A:Flash(n,kind,1)

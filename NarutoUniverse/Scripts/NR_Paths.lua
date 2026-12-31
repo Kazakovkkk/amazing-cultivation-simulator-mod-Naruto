@@ -73,8 +73,8 @@ end
 function P:Cost(s,def)
     return math.ceil(def.qi*(1-s[def.path]/1000)-0.000001)*(s.factor or 1)
 end
-function P:Load(r,def)
-    return GameMain:GetMod("NR_Rinne"):Load(r,def.load)
+function P:StrainCost(r,def)
+    return GameMain:GetMod("NR_Rinne"):StrainCost(r,def.load)
 end
 function P:Blocked(n,p,id)
     local r,def=p.rinne,self.skills[id]
@@ -90,7 +90,7 @@ function P:Blocked(n,p,id)
     if not p.active then return "Shift + O" end
     if n.LingV<self:Cost(s,def) then return "Мало ци" end
     if not n.FightBody.IsFighting then return "Только в бою" end
-    if def.duration and r.load+self:Load(r,def)>=100-1e-8 then return "Перегрузка" end
+    if def.duration and r.load+self:StrainCost(r,def)>=100-1e-8 then return "Перегрузка" end
     if def.upkeep then
         local upkeep,_,_,_,limit=rinne():Budget(r,def)
         if limit then return "Перегрузка через 1 с" end
@@ -259,13 +259,13 @@ function P:Sync(n,p)
     iris():Feature(n,"NR_CrabShell",s.spirit and s.spirit.id=="crab" or false)
     iris():Feature(n,"NR_MechBody",(s.body or 0)>0)
 end
-function P:Step(n,p,dt)
+function P:Tick(n,p,dt)
     local s=p.rinne.paths
     if not s then return end
     for id,t in pairs(s.cd) do s.cd[id]=math.max(0,t-dt) end
     if not (s.spirit or s.body or s.orb or s.salvo or s.arms or s.guard or s.memory) then return end
     if not rinne():Active(p) or not n.FightBody.IsFighting then return self:Stop(n,s) end
-    if s.guard or s.memory then souls():Step(s,dt) end
+    if s.guard or s.memory then souls():Tick(s,dt) end
     if s.body then
         local span=math.min(s.body,dt)
         local recovered=math.min(5*span,math.max(0,(n.MaxLing or n.LingV)-n.LingV))

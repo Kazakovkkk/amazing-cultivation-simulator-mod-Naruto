@@ -50,7 +50,7 @@ local function status(n,p,k)
     if type(s[k])=="table" and s[k].left then return "Осталось "..s[k].left end
     local why=P:Blocked(n,p,k)
     if why then return why end
-    return (r.load+P:Load(r,P.skills[k])>=100-1e-8) and "Перегрузка!" or "Готово"
+    return (r.load+P:StrainCost(r,P.skills[k])>=100-1e-8) and "Перегрузка!" or "Готово"
 end
 local function costs(r,d)
     local P=paths()
@@ -58,7 +58,7 @@ local function costs(r,d)
     if d.upkeep then
         return P:Cost(P:State(r),d).." ци + "..(d.upkeep*P:State(r).factor).." ци/с · "..d.duration.." с · откат "..d.cd.." с"
     end
-    return P:Cost(P:State(r),d).." ци   /   "..d.cd.." с   /   +"..string.format("%.1f",P:Load(r,d)).."%"..reach
+    return P:Cost(P:State(r),d).." ци   /   "..d.cd.." с   /   +"..string.format("%.1f",P:StrainCost(r,d)).."%"..reach
 end
 local function header(n,r)
     return iris():Name(n).." · стадия "..r.stage.." · нагрузка "..math.floor(r.load).."%"

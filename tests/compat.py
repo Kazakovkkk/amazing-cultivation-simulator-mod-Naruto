@@ -57,6 +57,7 @@ end
 local eyes=0
 for i,state in ipairs(snapshots) do
     m:OnLoad(state)
+    if not state.moon then assert(m.moon.phase=="quiet" and m.moon.seals==0 and not m.moon.founder) end
     local saved=m:OnSave()
     m:OnLoad(saved)
     local again=m:OnSave()
@@ -68,7 +69,7 @@ for i,state in ipairs(snapshots) do
             if p[k]~=nil then preserved(p[k],new[k],name.."."..k) end
         end
     end
-    for _,k in ipairs({"vault","remains","senjuGifts","raid","family"}) do
+    for _,k in ipairs({"vault","remains","senjuGifts","raid","family","moon"}) do
         if state[k] then preserved(state[k],again[k],k) end
     end
 end

@@ -150,7 +150,7 @@ function C:Rotate(n,p,which)
     return true
 end
 
-function C:Step(n,p,dt)
+function C:Tick(n,p,dt)
     local c=p.clan
     for slot,t in pairs(c.cd) do c.cd[slot]=math.max(0,t-dt) end
     if not c.training then return end

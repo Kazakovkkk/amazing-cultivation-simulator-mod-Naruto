@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 22
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 23
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -41,10 +41,10 @@ for i in range(1, 4):
 print('Preview, stages and manual IDs passed')
 
 version = json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName'].split()[-1]
-assert version == '0.6.8' and f'log("{version} init")' in script
+assert version == '0.7.0' and f'log("{version} init")' in script
 guides = Path('docs/proverka')
 index = (guides/'README.md').read_text(encoding='utf-8')
-history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', version]
+history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', '0.6.8', version]
 checklists = {path.name for path in guides.glob('proverka_v_*.md')}
 assert {f'proverka_v_{v}.md' for v in history} <= checklists
 assert set(re.findall(r'\((proverka_v_[\d.]+\.md)\)',index)) == checklists
@@ -238,3 +238,26 @@ for label in ("Дэва", "Асура", "Человек", "Прета", "Жив�
     assert labels.count(label) == 1
 assert "106,75 ци/с" in labels and "NR_Six" in scripts["NR_RinneBook"]
 print("Six Paths overview and combined qi rate checked")
+
+assert 'LeftControl+F"' in script and 'NR_MoonGate' in script
+assert defs['NR_MoonOrigin'].find('ModifierDef') is None
+assert 'NR_MoonOrigin' not in scripts['NR_Clans']
+assert 'NR_MoonOrigin' in scripts['NR_Moon'] and 'NR_MoonOrigin' in scripts['NR_Family']
+tree = ET.parse("docs/moon.svg").getroot()
+assert tree.get("viewBox") == "0 0 780 544"
+labels = [node.text for node in tree if node.tag.endswith("}text")]
+for label in ("Ооцуцуки · 100%", "Ооцуцуки 50% · Учиха", "Ооцуцуки 25% · 2 клана"):
+    assert label in labels
+print("Moon gate, non-combat origin marker and three-generation tree checked")
+
+for name,text in scripts.items():
+    assert not re.search(r'function\s+\w+:(Step|Load|Save|SyncLoad|SyncSave|AfterLoad|Enter|Leave|Init|BeforeInit|SetHotKey|HotKey)\(',text),name
+effect=defs["NR_FalseBeat"]
+assert effect.findtext("Duration")=="15" and effect.findtext("MaxStack")=="1"
+assert effect.find("EffectBind/li").get("Bip")=="Dummy001"
+assert 'GetModifierStack("NR_FalseBeat")' in script
+for file in [Path("README.md"), *Path("docs").rglob("*.md")]:
+    for line in file.read_text(encoding="utf-8").splitlines():
+        if "консол" in line.lower():
+            assert not re.search(r"Ctrl \+ F(?!\d)",line),file
+print("ACS reserved callbacks, developer console and False Beat indicator checked")
