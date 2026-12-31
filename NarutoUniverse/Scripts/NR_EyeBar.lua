@@ -105,7 +105,30 @@ local function emblem(box,id,tint)
             dot(33+r*math.cos(a),18+r*math.sin(a),2.6,tint)
         end
     end
-    if id=="eye" or id=="left" or id=="right" then
+    local count=tonumber(id:match("^kokugan(%d)$"))
+    if count then
+        dot(33,17,14,tint) dot(33,17,12,"100D12")
+        for i=1,count do
+            local a=math.pi*2*i/count
+            for r=4,11,2 do dot(33+r*math.cos(a),17+r*math.sin(a),1.25,tint) end
+        end
+        dot(33,17,4,tint) dot(33,17,2,bg)
+    elseif id=="shrink" then
+        ring(33,17,5)
+        for k=-1,1,2 do
+            shape(box,31+10*k,8,4,18,tint)
+            shape(box,31+7*k,14,4,6,tint)
+        end
+    elseif id=="pins" then
+        for i=-1,1 do
+            local x=31+i*9
+            shape(box,x,5+math.abs(i)*3,5,21,tint)
+            shape(box,x+1,6+math.abs(i)*3,3,18,bg)
+        end
+    elseif id=="sealK" then
+        ring(33,17,13) ring(33,17,8) spokes(4,8,.785)
+        dot(33,17,3,ink)
+    elseif id=="eye" or id=="left" or id=="right" then
         oval(33,18,34,19,tint) oval(33,18,29,14,bg)
         local x=id=="left" and 27 or id=="right" and 39 or 33
         dot(x,18,6,tint) dot(x,18,3,bg) dot(x-2,16,1.3,ink)
@@ -243,7 +266,7 @@ function B:Build(host,n,p,group,total)
             local title=label(box,0,33,66,20,11,ink,a.label,true)
             local badge=shape(box,0,0,66,33,"232130")
             local seconds=label(box,0,5,66,25,16,ink,"",true)
-            bar.cells[i]={box=box,id=a.id,highlight=highlight,title=title,badge=badge,seconds=seconds}
+            bar.cells[i]={box=box,id=a.id,icon=a.icon,highlight=highlight,title=title,badge=badge,seconds=seconds}
         end
     end
     host:AddChild(root)
@@ -259,6 +282,7 @@ function B:Refresh()
     local group=pages[self.page]
     local b=self.bar
     if not b or b.id~=n.ID or b.record~=p or b.host~=host or b.root.isDisposed or b.title~=group.title or b.page~=self.page or
+        (not self.folded and b.cells[1] and group[1] and b.cells[1].icon~=group[1].icon) or
         b.total~=#pages or b.folded~=self.folded or (not self.folded and #b.cells~=#group) then
         b=self:Build(host,n,p,group,#pages)
     end

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="646" viewBox="0 0 660 323" font-family="Arial">
-<rect x="0" y="0" width="660" height="323" fill="#34333D"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="856" viewBox="0 0 660 428" font-family="Arial">
+<rect x="0" y="0" width="660" height="428" fill="#34333D"/>
 <rect x="114" y="12" width="432" height="89" fill="#15151F" opacity="1"/>
 <rect x="114" y="12" width="432" height="2" fill="#FF8074" opacity="1"/>
 <text x="125" y="32" font-size="13" fill="#FF8074" text-anchor="start" opacity="1">Мангекё</text>
@@ -200,4 +200,62 @@
 <rect x="578" y="267" width="7" height="1" fill="#15151F" opacity="1"/>
 <rect x="578" y="271" width="7" height="1" fill="#15151F" opacity="1"/>
 <text x="575" y="295" font-size="11" fill="#FCF0D8" text-anchor="middle" opacity="1">Клан</text>
+<rect x="143" y="327" width="374" height="89" fill="#15151F" opacity="1"/>
+<rect x="143" y="327" width="374" height="2" fill="#FFCE65" opacity="1"/>
+<text x="154" y="347" font-size="13" fill="#FFCE65" text-anchor="start" opacity="1">Кокуган</text>
+<text x="477.5" y="346" font-size="14" fill="#FCF0D8" text-anchor="middle" opacity="1">↔</text>
+<text x="502.5" y="346" font-size="14" fill="#FCF0D8" text-anchor="middle" opacity="1">–</text>
+<text x="266" y="346" font-size="11" fill="#B6B6C9" text-anchor="start" opacity="1">П · 25% · 12 ци/с</text>
+<rect x="192" y="355" width="66" height="55" fill="#282635" opacity="1"/>
+<rect x="192" y="408" width="66" height="2" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="372" rx="14" ry="14" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="372" rx="12" ry="12" fill="#100D12" opacity="1"/>
+<ellipse cx="225" cy="376" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="378" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="380" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="382" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="221" cy="372" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="219" cy="372" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="217" cy="372" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="215" cy="372" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="368" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="366" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="364" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="362" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="229" cy="372" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="231" cy="372" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="233" cy="372" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="235" cy="372" rx="1.25" ry="1.25" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="372" rx="4" ry="4" fill="#FFCE65" opacity="1"/>
+<ellipse cx="225" cy="372" rx="2" ry="2" fill="#15151F" opacity="1"/>
+<text x="225" y="400" font-size="11" fill="#FCF0D8" text-anchor="middle" opacity="1">Закрыть</text>
+<rect x="262" y="355" width="66" height="55" fill="#282635" opacity="0.84"/>
+<ellipse cx="295" cy="372" rx="5" ry="5" fill="#FFCE65" opacity="0.84"/>
+<ellipse cx="295" cy="372" rx="3" ry="3" fill="#15151F" opacity="0.84"/>
+<rect x="283" y="363" width="4" height="18" fill="#FFCE65" opacity="0.84"/>
+<rect x="286" y="369" width="4" height="6" fill="#FFCE65" opacity="0.84"/>
+<rect x="303" y="363" width="4" height="18" fill="#FFCE65" opacity="0.84"/>
+<rect x="300" y="369" width="4" height="6" fill="#FFCE65" opacity="0.84"/>
+<text x="295" y="400" font-size="11" fill="#FCF0D8" text-anchor="middle" opacity="0.84">Сжатие</text>
+<rect x="262" y="355" width="66" height="33" fill="#232130" opacity="0.84"/>
+<text x="295" y="377" font-size="16" fill="#FCF0D8" text-anchor="middle" opacity="0.84">18 с</text>
+<rect x="332" y="355" width="66" height="55" fill="#282635" opacity="1"/>
+<rect x="354" y="363" width="5" height="21" fill="#FFCE65" opacity="1"/>
+<rect x="355" y="364" width="3" height="18" fill="#15151F" opacity="1"/>
+<rect x="363" y="360" width="5" height="21" fill="#FFCE65" opacity="1"/>
+<rect x="364" y="361" width="3" height="18" fill="#15151F" opacity="1"/>
+<rect x="372" y="363" width="5" height="21" fill="#FFCE65" opacity="1"/>
+<rect x="373" y="364" width="3" height="18" fill="#15151F" opacity="1"/>
+<text x="365" y="400" font-size="11" fill="#FCF0D8" text-anchor="middle" opacity="1">Стержни</text>
+<rect x="402" y="355" width="66" height="55" fill="#282635" opacity="1"/>
+<ellipse cx="435" cy="372" rx="13" ry="13" fill="#FFCE65" opacity="1"/>
+<ellipse cx="435" cy="372" rx="11" ry="11" fill="#15151F" opacity="1"/>
+<ellipse cx="435" cy="372" rx="8" ry="8" fill="#FFCE65" opacity="1"/>
+<ellipse cx="435" cy="372" rx="6" ry="6" fill="#15151F" opacity="1"/>
+<ellipse cx="429.345" cy="378.659" rx="2.6" ry="2.6" fill="#FFCE65" opacity="1"/>
+<ellipse cx="429.341" cy="367.345" rx="2.6" ry="2.6" fill="#FFCE65" opacity="1"/>
+<ellipse cx="440.655" cy="367.341" rx="2.6" ry="2.6" fill="#FFCE65" opacity="1"/>
+<ellipse cx="440.659" cy="378.655" rx="2.6" ry="2.6" fill="#FFCE65" opacity="1"/>
+<ellipse cx="435" cy="372" rx="3" ry="3" fill="#FCF0D8" opacity="1"/>
+<text x="435" y="400" font-size="11" fill="#FCF0D8" text-anchor="middle" opacity="1">Печать</text>
 </svg>

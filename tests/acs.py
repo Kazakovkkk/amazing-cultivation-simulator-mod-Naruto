@@ -87,6 +87,8 @@ def verify(game, mod, saved=None):
         c.shrine={awake=true,nights=3,path="hamura",mantle={active=true,orbs=1,regen=5,xp=30,
             training=5,heat=150,rest=0,cd=0,wardCD=15,wardLeft=1,wardId=200}}
         c.shrine.mantle.golden={left=.375,start={x=4.5,y=0,z=8},finish={x=4.5,y=0,z=32},warned=true}
+        m.moon.pact,m.moon.vessel=true,16371
+        m.people[16371].karma={side="right",xp=35,drain=.625,active=true,rodCD=7.75,smallCD=0,lock=0}
         m.elapsed=.25
         c.shrine.mantle.guardian={left=9.5,nextHit=1.5,allyId=20}
         c.shrine.mantle.guardCD=114.5
@@ -96,6 +98,8 @@ def verify(game, mod, saved=None):
         GameMain.AfterLoad()
         GameMain.Init()
         local s=m.people[16371].clan.shrine.mantle
+        local k=m.people[16371].karma
+        assert(m.moon.vessel==16371 and k.side=="right" and k.xp==35 and k.active and k.drain==.625 and k.rodCD==7.75)
         assert(m.elapsed==.25 and s.guardCD==114.5 and s.guardian.left==9.5)
         assert(s.guardian.allyId==20 and s.guardian.nextHit==1.5)
         assert(s.golden.warned and s.golden.left==.375 and s.golden.start.x==4.5 and s.golden.finish.z==32)

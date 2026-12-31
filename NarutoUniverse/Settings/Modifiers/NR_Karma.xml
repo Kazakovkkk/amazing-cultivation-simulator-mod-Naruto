@@ -1,0 +1,25 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_KarmaSmall" Type="Normal">
+      <DisplayName>Сукунахикона</DisplayName>
+      <Desc>Мгновенное уменьшение. Скорость +40%, эффективность щита +30% на 3 с.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>3</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties>
+        <li Name="MoveSpeed" AddP="0.40"/>
+        <li Name="NpcFight_ShieldConversionRate" AddP="0.30"/>
+      </Properties>
+    </Modifier>
+    <Modifier Name="NR_KarmaPin" Type="Normal">
+      <DisplayName>Чёрные стержни</DisplayName>
+      <Desc>Скорость снижена на 30% на 4 с.</Desc>
+      <MaxStack>1</MaxStack>
+      <Duration>4</Duration>
+      <Display>1</Display>
+      <Sync>1</Sync>
+      <Properties><li Name="MoveSpeed" AddP="-0.30"/></Properties>
+    </Modifier>
+  </List>
+</ModifierDefs>

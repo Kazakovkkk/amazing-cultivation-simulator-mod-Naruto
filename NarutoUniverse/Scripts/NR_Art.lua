@@ -262,6 +262,40 @@ local function sentinelShape(line)
     band(.12,0,0,.87,.87,moon,nil,.05)
 end
 function A:Geometry(kind,level,weapon,line,shot)
+    if kind=="karmaOpen" then
+        local count=shot.spokes or 2
+        line(arc(1.34,.16,0,2*pi,48),.075)
+        line(arc(.36,.16,0,2*pi,24),.09)
+        for i=1,count do
+            local a=i*2*pi/count
+            line({{.34*cos(a),.16,.34*sin(a)},{1.34*cos(a),.16,1.34*sin(a)}},.14)
+        end
+        return
+    elseif kind=="karmaSmall" then
+        for i=0,3 do
+            line(arc(1.12-.12*i,.14+.55*i,0,2*pi,40),.06)
+        end
+        for i=0,3 do
+            local x,z=cos(i*pi/2),sin(i*pi/2)
+            line({{x*1.52,1.4,z*1.52},{x*.61,.94,z*.61},{x*1.52,.62,z*1.52}},.074)
+        end
+        return
+    elseif kind=="karmaRods" then
+        local a,b=shot.start,shot.finish
+        local dx,dz=b.x-a.x,b.z-a.z
+        local length=math.sqrt(dx^2+dz^2)
+        if length<.001 then dx,dz=1,0 else dx,dz=dx/length,dz/length end
+        for i=-1,1 do
+            local x,z=-dz*.34*i,dx*.34*i
+            local y=.32*i
+            local tip={x+.52*dx,y-.19,z+.52*dz}
+            local tail={x-1.42*dx,y+.58,z-1.42*dz}
+            line({tail,tip},.18,nil,true)
+            line({tail,{tail[1]+.24*dx,tail[2]-.1,tail[3]+.24*dz}},.19)
+            line({{x+.32*dx,y-.1,z+.32*dz},tip},.11)
+        end
+        return
+    end
     if kind=="moonGuardian" then return sentinelShape(line) end
     if kind=="moonImpact" then
         local a,b=shot.start,shot.finish
@@ -808,6 +842,7 @@ glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
 glow.moon=glow.mirror
 glow.lunar=glow.mirror
 glow.lunarWard=glow.mirror
+glow.karmaOpen,glow.karmaSmall,glow.karmaRods=glow.mirror,glow.illusion,glow.mirror
 glow.moonImpact=glow.mirror
 glow.goldAim,glow.goldBlade=glow.mirror,glow.fire
 glow.silver=glow.wind or glow.mirror
@@ -823,6 +858,7 @@ local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awak
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
     absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
+    karmaOpen="FFCF56",karmaSmall="FFE590",karmaRods="FFC448",
     moonImpact="79FFEA",goldAim="FFB037",goldBlade="FFDF65",
     silver="D3F9FF",lunarWard="92FFFA",lunar="51FFED",moon="92DEF0",strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
@@ -845,6 +881,9 @@ function A:Flash(n,kind,index,start,finish,life)
     if kind=="goldAim" then f.life=life or 1 end
     if kind=="goldBlade" then f.life=.72 end
     if kind=="moonImpact" then f.life=.24 end
+    if kind=="karmaOpen" then f.spokes=index f.life=.88 end
+    if kind=="karmaSmall" then f.life=3 end
+    if kind=="karmaRods" then f.life=.52 end
     local ok,err=pcall(create,f,n,tints[kind] or palette[index])
     if not ok then
         destroy(f)
@@ -1046,7 +1085,18 @@ function A:Animate(dt)
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             local phase=f.age/lifetime
-            if f.kind=="moonImpact" then
+            if f.kind=="karmaOpen" then
+                spin,radius,s=90,.32+1.18*sin(pi*phase),1
+            elseif f.kind=="karmaSmall" then
+                radius=.16+.84*math.max(0,1-phase*4,(phase-.84)/.16)^2
+                spin,s=-130,radius
+            elseif f.kind=="karmaRods" then
+                local a,b=f.start,f.finish
+                local t=math.min(1,phase*1.34)^2
+                f.root.transform.position=U.Vector3(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t+1.1+.71*(1-t),a.z+(b.z-a.z)*t)
+                radius=.17+.83*t
+                spin,s=0,radius
+            elseif f.kind=="moonImpact" then
                 spin,radius,s=0,1,1-.2*phase
             elseif f.kind=="goldAim" then
                 spin,radius,s=0,1,1+.4*sin(phase*4*pi)

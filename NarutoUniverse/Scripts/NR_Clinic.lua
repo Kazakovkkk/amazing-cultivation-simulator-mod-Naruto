@@ -135,6 +135,9 @@ function C:Death(dead)
 end
 local function determine(job,n)
     local to=record(n.ID)
+    if to and to.karma and (to.karma.active or job.side=="both" or job.side==to.karma.side) then
+        return nil,"Отключи Кокуган. Сторона печати недоступна для операции."
+    end
     if to then iris():Ensure(n,to) end
     local a=to and to.iris
     if not free(n) or (to and to.active) then return nil,"Получателю нужно выйти из боя и закрыть глаза." end

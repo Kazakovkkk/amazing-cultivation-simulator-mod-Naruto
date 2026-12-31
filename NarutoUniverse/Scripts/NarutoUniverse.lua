@@ -104,7 +104,7 @@ end
 local function restore(id, data)
     data = data or {}
     local p = {
-        iris=snapshot(data.iris), clan=snapshot(data.clan), elements=snapshot(data.elements), rinne=snapshot(data.rinne),
+        karma=snapshot(data.karma), iris=snapshot(data.iris), clan=snapshot(data.clan), elements=snapshot(data.elements), rinne=snapshot(data.rinne),
         id=id, active=data.active==true, mastery=bounded(data.mastery,100),
         study={}, retry={}, clean=true, seen=copyMap(data.seen), bonds=copyMap(data.bonds),
         age=tonumber(data.age) or 0, lastDate=tonumber(data.lastDate),
@@ -169,7 +169,7 @@ function mod:OnInit()
     -- ACS 1.268 loads the slot before MainManager.Run calls GameMain.Init.
     -- Only a fresh game needs initial data here. OnLeave clears the old slot.
     if not self.people then self:OnLoad(nil) end
-    log("0.7.7 init")
+    log("0.7.8 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -185,7 +185,7 @@ function mod:OnSave()
     result.senjuGifts=snapshot(self.senjuGifts)
     for id,p in pairs(self.people) do
         local saved = {
-            iris=snapshot(p.iris), clan=snapshot(p.clan), elements=snapshot(p.elements), rinne=snapshot(p.rinne),
+            karma=snapshot(p.karma), iris=snapshot(p.iris), clan=snapshot(p.clan), elements=snapshot(p.elements), rinne=snapshot(p.rinne),
             id=id, active=p.active, mastery=p.mastery, age=p.age, lastDate=p.lastDate,
             insight=p.insight, trauma=p.trauma, highest=p.highest, quiet=p.quiet,
             path=p.path, grief=p.grief, trial=p.trial, rest=p.rest, nextDefense=p.nextDefense,
@@ -260,6 +260,7 @@ local function onDeath(_,dead)
     GameMain:GetMod("NR_Outer"):Death(dead,true)
     local owner=mod.people[dead.ID]
     local t=owner and owner.clan and owner.clan.shrine
+    if owner and owner.karma then owner.karma.active=false end
     if t and t.job then GameMain:GetMod("NR_Shrine"):Stop(nil,t,"Ученик погиб.") end
     if t and t.awake then
         local L=GameMain:GetMod("NR_Lunar")
@@ -521,6 +522,9 @@ function mod:OnSetHotKey()
     for i,entry in ipairs({{"First","Первая техника"},{"Second","Вторая техника"},{"Card","Карта личных техник"},{"Menu","Личные техники"}}) do
         keys[#keys+1]={ID="NR_PathPersonal"..entry[1],Name="Риннеган — "..entry[2],Type="Mod",InitialKey1="LeftShift+F"..(8+i),InitialKey2=""}
     end
+    keys[#keys+1]={ID="NR_KarmaEye",Name="Кокуган — открыть или закрыть",Type="Mod",InitialKey1="LeftAlt+Z",InitialKey2=""}
+    keys[#keys+1]={ID="NR_KarmaSmall",Name="Кокуган — Сукунахикона",Type="Mod",InitialKey1="LeftAlt+X",InitialKey2=""}
+    keys[#keys+1]={ID="NR_KarmaRods",Name="Кокуган — чёрные стержни",Type="Mod",InitialKey1="LeftAlt+C",InitialKey2=""}
     keys[#keys+1]={ID="NR_MoonGate",Name="Ооцуцуки — Лунные врата",Type="Mod",InitialKey1="LeftControl+F",InitialKey2=""}
     keys[#keys+1]={ID="NR_RaidMenu",Name="Вражеские додзюцу — бой и шансы",Type="Mod",InitialKey1="LeftControl+W",InitialKey2=""}
     keys[#keys+1]={ID="NR_ClanCloak",Name="Тенсейган — лунный покров",Type="Mod",InitialKey1="LeftAlt+Q",InitialKey2=""}
@@ -580,6 +584,7 @@ local function cost(k,p)
     return (k==4 and iris():Expense(p) or costs[k])*(1-0.2*p.mastery/100)
 end
 function mod:Toggle(n,p)
+    if not p.active and p.karma and p.karma.active then return tell(n,"Сначала закрой Кокуган.") end
     local k=tier(n)
     if k==0 then return tell(n,"Сначала пробудите Шаринган через Shift + I.") end
     if k==4 and not iris():Usable(iris():Ensure(n,p)) then return tell(n,"Зрение недоступно.") end
@@ -1032,6 +1037,15 @@ end
 
 function mod:OnStep(dt)
     if not dt or dt<=0 then return end
+    if self.moon.vessel then
+        local K=GameMain:GetMod("NR_Karma")
+        local ok,err=pcall(K.Frame,K,self,dt)
+        if not ok then
+            local owner=self.people[self.moon.vessel]
+            if owner and owner.karma then owner.karma.active=false end
+            if not self.karmaWarn then self.karmaWarn=true log("karma: "..tostring(err)) end
+        end
+    end
     local active
     for _,p in pairs(self.people) do
         local t=p.clan and p.clan.shrine
@@ -1098,6 +1112,16 @@ function mod:OnHotKey(id, state)
     self.ringRequest=nil
     self.raidRequest=nil
     self.moonRequest=nil
+    if id=="NR_KarmaEye" or id=="NR_KarmaSmall" or id=="NR_KarmaRods" then
+        local n=self.focus and ThingMgr:FindThingByID(self.focus)
+        if not n or not n.IsAlive or self.focus~=self.moon.vessel then
+            return WorldLua:ShowMsgBox("Выбери носителя через Лунные врата или панель додзюцу.","Кокуган")
+        end
+        local K=GameMain:GetMod("NR_Karma")
+        local ok,err=pcall(K.Use,K,n,self.people[n.ID],id:sub(4))
+        if not ok then log("karma menu: "..tostring(err)) end
+        return
+    end
     if id=="NR_MoonGate" then
         local ui=GameMain:GetMod("NR_MoonBook")
         local ok,err=pcall(ui.Open,ui)

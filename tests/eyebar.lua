@@ -58,7 +58,7 @@ local function control(tip)
     end
     error(tip)
 end
-local svg={'<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="646" viewBox="0 0 660 323" font-family="Arial">','<rect x="0" y="0" width="660" height="323" fill="#34333D"/>'}
+local svg={'<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="856" viewBox="0 0 660 428" font-family="Arial">','<rect x="0" y="0" width="660" height="428" fill="#34333D"/>'}
 local function capture(y)
     if not eyePreview then return end
     local function draw(v,x,y,alpha)
@@ -266,6 +266,34 @@ B:OnAfterLoad()
 after()
 assert(m.people[h.ID].clan.shrine.mantle.active and old.isDisposed)
 render()
+m:OnLoad({moon={phase="pact",pact=true,seals=0}})
+h.features={}
+h.FightBody.IsFighting=false
+current.thing=h
+render()
+assert(B.bar.title=="Карма" and find("MoonGate"))
+local cb
+function WorldLua:ShowStoryBox(msg,title,options,call) cb=call end
+click("MoonGate")
+assert(cb)
+WorldLua.ShowStoryBox=previous
+assert(not ctx.mods.NR_Karma:Bind(h,"right"))
+h.FightBody.IsFighting=true
+function h.LuaHelper:GetModifierStack(key) return self==h.LuaHelper and h.effects[key] and 1 or 0 end
+render()
+assert(B.bar.title=="Кокуган")
+click("KarmaEye")
+local k=m.people[h.ID].karma
+assert(k.active and find("KarmaRods").tooltips:find("25%",1,true))
+k.xp=20
+click("KarmaSmall")
+assert(k.xp==25 and B.bar.cells[1].icon=="kokugan4")
+capture(327)
+click("KarmaRods")
+assert(k.rodCD==16 and k.xp==30)
+click("KarmaEye")
+assert(not k.active)
+ctx.write("Kokugan mouse controls, changing spokes and cooldown passed")
 B:OnLeave()
 assert(not B.bar)
 assert(panel.m_magicbnts==magic and magic.numChildren==6 and magic.visible and #magic.children==0)

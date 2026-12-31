@@ -170,11 +170,33 @@ local function paths(list,n,p)
         end
     end
 end
+local function karma(list,n,p)
+    local m,K=get("NarutoUniverse"),get("NR_Karma")
+    if not m.moon or not m.moon.pact then return end
+    local k=p and p.karma
+    if not k or m.moon.vessel~=n.ID then
+        if K:Available() then
+            page(list,"Карма","FFCE65","Пустой сосуд")("MoonGate","Врата","sealK","Выбрать носителя боевой Кармы")
+        end
+        return
+    end
+    local side=k.side=="left" and "Л" or "П"
+    local add=page(list,"Кокуган","FFCE65",side.." · "..k.xp.."%"..(k.active and " · 12 ци/с" or ""))
+    add("KarmaEye",k.active and "Закрыть" or "Открыть","kokugan"..K:Spokes(k),
+        "Кокуган · "..(k.side=="left" and "левый" or "правый").." глаз\n12 ци/с · "..K:Spokes(k).." спиц",
+        K:Reason(n,p,"KarmaEye"),k.lock,k.active)
+    add("KarmaSmall","Сжатие","shrink","Сукунахикона · 160 ци · 18 с\nСкорость +40% и щит +30% на 3 с",
+        K:Reason(n,p,"KarmaSmall"),k.smallCD)
+    add("KarmaRods","Стержни","pins","Чёрные стержни · 220 ци · 16 с\nБлижайший враг в 16 клетках · замедление на 4 с",
+        K:Reason(n,p,"KarmaRods"),k.rodCD)
+    add("MoonGate","Печать","sealK","Сведения о носителе и журнал Лунных врат")
+end
 function B:Pages(n,p)
     local list={}
     eyes(list,n,p)
     clan(list,n,p)
     paths(list,n,p)
+    karma(list,n,p)
     return list
 end
 function B:Use(n,p,id,current)
@@ -193,6 +215,7 @@ function B:Use(n,p,id,current)
             end)
         return
     end
+    if id=="MoonGate" then return m:OnHotKey("NR_MoonGate","down") end
     if id=="clan" then return get("NR_ClanBook"):Choose(n) end
     if not p or m.people[n.ID]~=p then return end
     m.focus=n.ID

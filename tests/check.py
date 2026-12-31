@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 30
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 31
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -41,10 +41,10 @@ for i in range(1, 4):
 print('Preview, stages and manual IDs passed')
 
 version = json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName'].split()[-1]
-assert version == '0.7.7' and f'log("{version} init")' in script
+assert version == '0.7.8' and f'log("{version} init")' in script
 guides = Path('docs/proverka')
 index = (guides/'README.md').read_text(encoding='utf-8')
-history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', '0.6.8', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', version]
+history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', '0.6.8', '0.7.0', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5', '0.7.6', '0.7.7', version]
 checklists = {path.name for path in guides.glob('proverka_v_*.md')}
 assert {f'proverka_v_{v}.md' for v in history} <= checklists
 assert set(re.findall(r'\((proverka_v_[\d.]+\.md)\)',index)) == checklists
@@ -264,6 +264,11 @@ guardian = ET.parse("docs/guardian.svg").getroot()
 assert guardian.get("viewBox") == "0 0 640 650"
 assert len(guardian.findall(".//{*}animate")) >= 20
 assert "moonGuardian" in scripts["NR_Art"] and "GuardFrame" in scripts["NR_Lunar"]
+for suffix,seconds in [('Small','3'),('Pin','4')]:
+    node=defs['NR_Karma'+suffix]
+    assert node.findtext('Duration')==seconds and node.findtext('MaxStack')=='1'
+assert "Кокуган" in Path("docs/eye-bar.svg").read_text(encoding="utf-8")
+assert "KarmaRods" in scripts["NR_EyeActions"] and "NR_Karma" in scripts["NR_MoonBook"]
 assert "LeftAlt+G" in script and "ClanGuard" in scripts["NR_EyeActions"]
 assert "Страж" in Path("docs/eye-bar.svg").read_text(encoding="utf-8")
 assert "LeftAlt+T" in script and "ClanGold" in scripts["NR_EyeActions"]
@@ -272,7 +277,7 @@ assert "Вихрь" in Path("docs/eye-bar.svg").read_text(encoding="utf-8")
 assert "NR_Gravity" in scripts["NR_Lunar"] and "wheelCD" in scripts["NR_Lunar"]
 assert "PanelThingInfo" in scripts["NR_EyeBar"] and "m_magicbnts" in scripts["NR_EyeBar"]
 assert "OnRender" in scripts["NR_EyeBar"] and "NR_EyeActions" in scripts["NR_EyeBar"]
-assert ET.parse("docs/eye-bar.svg").getroot().get("viewBox")=="0 0 660 323"
+assert ET.parse("docs/eye-bar.svg").getroot().get("viewBox")=="0 0 660 428"
 assert defs['NR_MoonOrigin'].find('ModifierDef') is None
 assert 'NR_MoonOrigin' not in scripts['NR_Clans']
 assert 'NR_MoonOrigin' in scripts['NR_Moon'] and 'NR_MoonOrigin' in scripts['NR_Family']

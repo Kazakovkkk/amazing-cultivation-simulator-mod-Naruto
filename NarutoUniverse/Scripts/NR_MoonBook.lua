@@ -33,7 +33,7 @@ end
 local choices={
     refuge={"Дать убежище","Через 10 дней Садовник потребует выдать беглеца. За 600 ци можно освободить сосуд, получить одну Лунную печать и пригласить Хранителя в секту. Другие сделки закроются."},
     expel={"Изгнать обоих","Врата закроются навсегда. У секты останется осколок печати. Хранитель не вступит в секту. Изучение осколка появится позднее."},
-    pact={"Договор с Садовником","Садовник заберёт Хранителя и оставит чертёж боевой Кармы. Сменить решение нельзя. Изучение Кармы появится позднее."}
+    pact={"Договор с Садовником","Садовник заберёт Хранителя и оставит чертёж боевой Кармы. Сменить решение нельзя. Откроется событие «Пустой сосуд» для одного ученика."}
 }
 function U:Decision(key)
     local choice=choices[key]
@@ -127,6 +127,54 @@ function U:Lineage(first)
     items[#items+1]={"Закрыть"}
     menu("Род Ооцуцуки · "..#list,table.concat(lines,"\n"),items)
 end
+local function karma() return GameMain:GetMod("NR_Karma") end
+function U:VesselSides(id)
+    local K=karma()
+    local n=ThingMgr:FindThingByID(id)
+    if not K:Candidate(n) then return info("Выбор устарел. Ученик должен быть дома вне боя.") end
+    local items={}
+    local function side(k,label)
+        if not K:Candidate(n,k) then return end
+        items[#items+1]={label,function()
+            local actor=ThingMgr:FindThingByID(id)
+            if not K:Candidate(actor,k) then return info("Глаз недоступен. Печать сохранена.") end
+            menu("Пустой сосуд · подтверждение",name(actor).." · №"..id.." · "..label..
+                "\nСадовник оставил только боевую силу. Личность и родословная сохранятся. Печать одна на секту, навсегда закрепит сторону и исключит полную пару Тенсейгана. Передача через врача невозможна.",
+                {{"Принять Карму",function()
+                    local why=K:Bind(ThingMgr:FindThingByID(id),k)
+                    if why then info(why) else info("Кокуган пробуждён. Выбери ученика и открой страницу глаза на панели додзюцу.") end
+                end},{"Отмена"}})
+        end}
+    end
+    side("left","Левый глаз")
+    side("right","Правый глаз")
+    items[#items+1]={"Отмена"}
+    menu("Кокуган · "..name(n),"Выбери сторону для печати. Повреждённые или занятые глаза исключены.",items)
+end
+function U:Vessels(first)
+    if not karma():Available() then return info("Нужен неиспользованный чертёж Садовника.") end
+    local all,list,seen=ThingMgr.NpcList,{},{}
+    for i=0,(all and all.Count or 0)-1 do
+        local n=all[i]
+        if n and not seen[n.ID] and karma():Candidate(n) then
+            list[#list+1]=n.ID
+            seen[n.ID]=true
+        end
+    end
+    if #list==0 then return info("Нужен взрослый внутренний ученик-человек вне боя со свободным глазом. Отключи режимы глаз. Пробуждённый Тенсейган несовместим.") end
+    table.sort(list)
+    if first>#list then first=1 end
+    local items={}
+    for i=first,math.min(first+4,#list) do
+        local id=list[i]
+        local actor=ThingMgr:FindThingByID(id)
+        if actor then items[#items+1]={name(actor).." · №"..id,function() self:VesselSides(id) end} end
+    end
+    if first>1 then items[#items+1]={"Назад",function() self:Vessels(first-5) end} end
+    if first+4<#list then items[#items+1]={"Далее",function() self:Vessels(first+5) end} end
+    items[#items+1]={"Отмена"}
+    menu("Пустой сосуд · боевая Карма","На чертеже проявился узор пустого глаза. Исследование даст одному ученику Кокуган. Поддержание стоит 12 ци/с. Выбери носителя.",items)
+end
 function U:Open()
     local M,s=moon(),main().moon
     GameMain:GetMod("NR_Art"):Close()
@@ -182,6 +230,20 @@ function U:Open()
         add("Род Ооцуцуки",function() self:Lineage(1) end)
     elseif s.phase=="expelled" then msg="Врата закрыты. Осколок печати хранится в секте."
     else msg="Договор заключён. Чертёж боевой Кармы хранится в секте." end
+    if s.phase=="pact" and s.pact then
+        local owner=main().people[s.vessel]
+        local k=owner and owner.karma
+        if k then
+            local actor=ThingMgr:FindThingByID(s.vessel)
+            msg="Боевая Карма Садовника · "..(actor and name(actor) or "носитель").." №"..s.vessel..
+                "\nКокуган · "..(k.side=="left" and "левый" or "правый").." · "..k.xp.."% · "..karma():Spokes(k).." спиц.\nЛичность сохранена. Распаковки нет."
+            if actor and actor.IsAlive then
+                add("Выбрать носителя",function() main().focus=s.vessel info("Alt + Z · глаз, Alt + X · уменьшение, Alt + C · стержни.") end)
+            end
+        elseif karma():Available() then
+            add("Пустой сосуд · изучить чертёж",function() self:Vessels(1) end)
+        end
+    end
     if s.history then add("Журнал решений",function() info(s.history) end) end
     add("Закрыть")
     menu("Лунные врата · Ооцуцуки",msg.."\n\nЛунных печатей · "..s.seals,items)

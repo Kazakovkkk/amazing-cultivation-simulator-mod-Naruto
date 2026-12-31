@@ -4,6 +4,7 @@ local mods={}
 GameMain={}
 function GameMain:NewMod(name) mods[name]={} return mods[name] end
 function GameMain:GetMod(name) return mods[name] end
+dofile('NarutoUniverse/Scripts/NR_Karma.lua')
 dofile('NarutoUniverse/Scripts/NR_Iris.lua')
 dofile('NarutoUniverse/Scripts/NR_Art.lua')
 dofile('NarutoUniverse/Scripts/NR_Lunar.lua')
@@ -481,6 +482,30 @@ do
     A:OnStep(.5)
     assert(#A.flashes==0 and not A.disabled)
     print("Golden Wheel fixed warning, cancellation, blade growth and disposal passed")
+    old=lines
+    A:Flash(n,"karmaOpen",8)
+    A:OnStep(.1)
+    assert(lines==old+10)
+    A:OnStep(.9)
+    A:Flash(n,"karmaSmall",1)
+    A:OnStep(.1)
+    local shrink=A.flashes[1].root.transform
+    local initial=shrink.localScale.x
+    A:OnStep(1.6)
+    assert(shrink.localScale.x<initial and shrink.localScale.x<.2)
+    A:OnStep(1.22)
+    assert(shrink.localScale.x>.5)
+    A:OnStep(.15)
+    old=lines
+    A:Flash(n,"karmaRods",1,a,b)
+    A:OnStep(.06)
+    local volley=A.flashes[1].root.transform
+    assert(lines==old+9 and volley.localScale.x<.25)
+    A:OnStep(.35)
+    assert(volley.position.z==b.z and volley.localScale.x==1)
+    A:OnStep(.2)
+    assert(#A.flashes==0 and not A.disabled)
+    print("Kokugan eight spokes, shrinking contour, three growing rods and disposal passed")
 end
 do
     local old=p.clan

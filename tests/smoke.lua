@@ -56,7 +56,7 @@ for id=1,4 do
 end
 dofile('NarutoUniverse/Scripts/NarutoUniverse.lua')
 dofile('NarutoUniverse/Scripts/NR_Souls.lua')
-for _,name in ipairs({"NR_Art","NR_EyeActions","NR_EyeBar","NR_Lunar","NR_Shrine","NR_Heir","NR_Moon","NR_MoonBook","NR_Six","NR_Tensei","NR_Raid","NR_RaidBook","NR_Ring","NR_Personal","NR_PersonalBook","NR_PersonalFX","NR_Outer","NR_OuterBook","NR_Naraka","NR_Animals","NR_Duel","NR_Clinic","NR_Iris","NR_Family","NR_House","NR_Clans","NR_ClanBook","NR_Elements","NR_ElementBook","NR_Rinne","NR_SenjuGift","NR_RinneBook","NR_Gravity","NR_Paths","NR_PathBook"}) do
+for _,name in ipairs({"NR_Art","NR_Karma","NR_EyeActions","NR_EyeBar","NR_Lunar","NR_Shrine","NR_Heir","NR_Moon","NR_MoonBook","NR_Six","NR_Tensei","NR_Raid","NR_RaidBook","NR_Ring","NR_Personal","NR_PersonalBook","NR_PersonalFX","NR_Outer","NR_OuterBook","NR_Naraka","NR_Animals","NR_Duel","NR_Clinic","NR_Iris","NR_Family","NR_House","NR_Clans","NR_ClanBook","NR_Elements","NR_ElementBook","NR_Rinne","NR_SenjuGift","NR_RinneBook","NR_Gravity","NR_Paths","NR_PathBook"}) do
     dofile('NarutoUniverse/Scripts/'..name..'.lua')
 end
 mod:OnInit()
@@ -70,7 +70,7 @@ end
 assert(registered["LeftControl+Z"] and registered["LeftControl+Q"] and registered["LeftControl+X"])
 for i=9,12 do assert(registered["LeftShift+F"..i]) end
 assert(registered["LeftAlt+Q"] and registered["LeftAlt+E"])
-assert(#keys==77 and registered["LeftAlt+G"] and registered["LeftAlt+T"] and registered["LeftAlt+R"] and registered["LeftControl+F"] and registered["LeftControl+W"] and registered["LeftControl+N"])
+assert(#keys==80 and registered["LeftAlt+Z"] and registered["LeftAlt+X"] and registered["LeftAlt+C"] and registered["LeftAlt+G"] and registered["LeftAlt+T"] and registered["LeftAlt+R"] and registered["LeftControl+F"] and registered["LeftControl+W"] and registered["LeftControl+N"])
 assert(registered["LeftControl+I"] and registered["LeftControl+D"])
 for i=9,12 do assert(registered["LeftControl+F"..i]) end
 assert(registered["LeftControl+U"])

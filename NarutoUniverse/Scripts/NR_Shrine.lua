@@ -33,6 +33,7 @@ local function side(n,p,k,part)
     return "родной Бьякуган",true
 end
 function S:Pair(n,p)
+    if p.karma then return false,"Боевая Карма занимает один глаз. Нужна родная пара." end
     local left,l=side(n,p,"left","LeftEye")
     local right,r=side(n,p,"right","RightEye")
     return l and r or false,"Левый · "..left.."\nПравый · "..right

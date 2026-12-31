@@ -29,6 +29,9 @@ local function check(job,side)
         or q~=job.patient or p.active or (q and q.active) then
         return "Выбор изменился или ученики недоступны. Оба должны закрыть глаза вне боя."
     end
+    if q and q.karma and (q.karma.active or q.karma.side==side) then
+        return "Отключи Кокуган и выбери свободную сторону."
+    end
     local r=p.rinne
     if not r or r.stage<1 or r.lock>0 or r.donated or r.implant or not R():Native(n,p)
         or p.iris.heir then return "Нужны два собственных глаза Риннегана без блокировки." end
