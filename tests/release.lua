@@ -391,5 +391,6 @@ key("Armor")
 assert(a.armor>0 and a.form==5 and a.left.sight==100)
 write("Quick guide commands, blindness on activation and peaceful recovery passed")
 dofile("tests/family.lua")(ctx,setup,key,grant)
+dofile("tests/eyebar.lua")(ctx,setup,grant)
 mod:OnLeave()
 end

@@ -210,6 +210,10 @@ local duration={12,15,18,22,25}
 local price={80,130,200,300,450}
 local upkeep={3,5,8,12,16}
 local wear={0.5,0.8,1.3,2,3}
+function D:ArmorPrice(a)
+    local k=eyes():Form(a)
+    return price[k],upkeep[k]
+end
 function D:Armor(n,p)
     local E,a=eyes(),p.iris
     if (a.armor or 0)>0 then

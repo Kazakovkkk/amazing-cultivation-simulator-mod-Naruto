@@ -11,7 +11,7 @@ def runtime(game, mod):
     lua.execute("""
         local stub={}
         setmetatable(stub,{__index=function() return stub end})
-        CS={XiaWorld=stub,UnityEngine={GameObject={}},ResourceLoader=stub}
+        CS={XiaWorld=stub,UnityEngine={GameObject={},Time={unscaledTime=1}},ResourceLoader=stub}
         function stub:AddNewInputKeyData(...) end
         function stub:FindThingByID(id) return nil end
         g_emEvent={FightBodyBeHit=42,NpcDeath=43}
@@ -49,7 +49,7 @@ def verify(game, mod, saved=None):
         local before=m.founder
         GameMain.Init()
         local after=m.founder
-        for i=1,3 do GameMain.Step(1) end
+        for i=1,3 do GameMain.Step(1) GameMain.Render(0.1) end
         local bad={}
         for _,line in ipairs(failures) do
             if line:find("Mod Step Error:",1,true) then bad[#bad+1]=line end
