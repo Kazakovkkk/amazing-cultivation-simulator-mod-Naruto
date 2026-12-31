@@ -6,6 +6,7 @@ function GameMain:NewMod(name) mods[name]={} return mods[name] end
 function GameMain:GetMod(name) return mods[name] end
 dofile('NarutoUniverse/Scripts/NR_Iris.lua')
 dofile('NarutoUniverse/Scripts/NR_Art.lua')
+dofile('NarutoUniverse/Scripts/NR_Shrine.lua')
 dofile('NarutoUniverse/Scripts/NR_Heir.lua')
 dofile('NarutoUniverse/Scripts/NR_Moon.lua')
 dofile('NarutoUniverse/Scripts/NR_MoonBook.lua')
@@ -420,6 +421,17 @@ assert(gate.localScale.y>oldSize and gate.localEulerAngles.y>0)
 A:OnStep(1.5)
 assert(#A.flashes==0)
 print("Moon gate, three generations of percentages and effect cleanup passed")
+before=lines
+A:Flash(n,"lunar",1)
+A:OnStep(0.2)
+assert(lines>=before+25 and #A.flashes==1 and not A.disabled)
+local flower=A.flashes[1].root.transform
+local bud=flower.localScale.y
+A:OnStep(1.2)
+assert(flower.localScale.y>bud and flower.localEulerAngles.y>0)
+A:OnStep(2.1)
+assert(#A.flashes==0)
+print("Lunar shrine awakening rosette, rotation and disposal passed")
 before=lines
 for _,kind in ipairs({"strain","collapse"}) do
     A:Flash(n,kind,1)

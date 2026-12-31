@@ -55,7 +55,7 @@ for id=1,4 do
 end
 dofile('NarutoUniverse/Scripts/NarutoUniverse.lua')
 dofile('NarutoUniverse/Scripts/NR_Souls.lua')
-for _,name in ipairs({"NR_Art","NR_Heir","NR_Moon","NR_MoonBook","NR_Six","NR_Tensei","NR_Raid","NR_RaidBook","NR_Ring","NR_Personal","NR_PersonalBook","NR_PersonalFX","NR_Outer","NR_OuterBook","NR_Naraka","NR_Animals","NR_Duel","NR_Clinic","NR_Iris","NR_Family","NR_House","NR_Clans","NR_ClanBook","NR_Elements","NR_ElementBook","NR_Rinne","NR_SenjuGift","NR_RinneBook","NR_Gravity","NR_Paths","NR_PathBook"}) do
+for _,name in ipairs({"NR_Art","NR_Shrine","NR_Heir","NR_Moon","NR_MoonBook","NR_Six","NR_Tensei","NR_Raid","NR_RaidBook","NR_Ring","NR_Personal","NR_PersonalBook","NR_PersonalFX","NR_Outer","NR_OuterBook","NR_Naraka","NR_Animals","NR_Duel","NR_Clinic","NR_Iris","NR_Family","NR_House","NR_Clans","NR_ClanBook","NR_Elements","NR_ElementBook","NR_Rinne","NR_SenjuGift","NR_RinneBook","NR_Gravity","NR_Paths","NR_PathBook"}) do
     dofile('NarutoUniverse/Scripts/'..name..'.lua')
 end
 mod:OnInit()

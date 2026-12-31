@@ -169,7 +169,7 @@ function mod:OnInit()
     -- ACS 1.268 loads the slot before MainManager.Run calls GameMain.Init.
     -- Only a fresh game needs initial data here. OnLeave clears the old slot.
     if not self.people then self:OnLoad(nil) end
-    log("0.7.1 init")
+    log("0.7.2 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -254,6 +254,9 @@ local function onDeath(_,dead)
     local good,why=pcall(raids.Death,raids,dead)
     if not good then raids:Warn(why) end
     GameMain:GetMod("NR_Outer"):Death(dead,true)
+    local owner=mod.people[dead.ID]
+    local t=owner and owner.clan and owner.clan.shrine
+    if t and t.job then GameMain:GetMod("NR_Shrine"):Stop(nil,t,"Ученик погиб.") end
     family():Death(dead)
     clinic():Death(dead)
     local gifts=GameMain:GetMod("NR_SenjuGift")
@@ -880,6 +883,15 @@ end
 local function step(p,dt)
     if p.rinne and p.rinne.tensei then GameMain:GetMod("NR_Tensei"):Tick(p,dt) end
     local n=ThingMgr:FindThingByID(p.id)
+    if p.clan and p.clan.shrine then
+        local S=GameMain:GetMod("NR_Shrine")
+        local ok,err=pcall(S.Tick,S,n,p,dt)
+        if not ok then
+            local t=p.clan.shrine
+            t.job=nil
+            if not t.warned then log("shrine · "..tostring(err)) t.warned=true end
+        end
+    end
     if not valid(n) then
         p.duel,p.defending=nil,nil
         p.lastQi=nil

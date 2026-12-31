@@ -58,6 +58,7 @@ local function eligible(p,n)
     end
     if not n.FightBody or n.FightBody.IsFighting then return "Ученик должен выйти из боя." end
     local v=main().people[p.id]
+    if v and v.clan and v.clan.shrine and v.clan.shrine.job then return "Заверши обряд в святилище Хьюга." end
     if v and v.active then return "Закрой глаза через Shift + O." end
 end
 function H:Quote(id,school)

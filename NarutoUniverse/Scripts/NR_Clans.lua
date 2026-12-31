@@ -173,7 +173,8 @@ function C:Tick(n,p,dt)
     c.xp[school]=nextXp
     if nextXp==100 then
         c.training=false
-        say(n,self.lines[school].name.." · полное мастерство. Shift + A · сочетания.")
+        say(n,self.lines[school].name.." · полное мастерство. Shift + A · сочетания."..
+            (school=="Hyuga" and "\nЗов Луны · Shift + W → Святилище Хьюга." or ""))
     elseif xp<40 and nextXp>=40 then
         say(n,"Открыта техника «"..self.skills[self.lines[school].advanced].name.."». Ctrl + L.")
     end

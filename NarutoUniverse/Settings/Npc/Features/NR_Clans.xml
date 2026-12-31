@@ -1,5 +1,11 @@
 <FeatureDefs>
   <List>
+    <Feature Name="NR_Tenseigan" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Тенсейган · лунное зрение</DisplayName>
+      <Desc>Обзор +10%, пока оба родных глаза зрячие. Shift + W · Святилище Хьюга.</Desc>
+      <ModifierDef><Properties><li Name="VisionRadius" AddP="0.10"/></Properties></ModifierDef>
+    </Feature>
     <Feature Name="NR_HeirSeal" Type="Normal">
       <HideInUI>0</HideInUI>
       <DisplayName>Ооцуцуки · Школа печатей</DisplayName>

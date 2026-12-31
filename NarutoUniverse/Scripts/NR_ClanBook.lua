@@ -91,6 +91,35 @@ function UI:Settings(n,p)
     items[#items+1]={"Назад",function(actor) self:Open(actor) end}
     menu(n,"Выбор линий",self:Report(n,p).."\n\nСмена школы приостанавливает тренировку. Откаты сохраняются. Учиха развивают глаза через Shift + I.",items)
 end
+function UI:Shrine(n,p)
+    local S=GameMain:GetMod("NR_Shrine")
+    local msg,offer=S:Report(n,p)
+    local t=p.clan.shrine
+    local items={}
+    if t and t.job then
+        local job=t.job
+        items[1]={"Прервать обряд",function(actor)
+            if t.job==job then S:Stop(actor,t,"Обряд остановлен.") end
+            self:Shrine(actor,p)
+        end}
+    elseif offer then
+        items[1]={offer.label,function(actor)
+            local text=offer.kind=="trial" and
+                "На воде дрожат два отражения луны. Удержи их вместе, чтобы получить след силы Хамуры." or
+                "Свет проходит по меридианам к глазам. Закончи медитацию до рассвета."
+            text=name(actor).." · "..offer.duration.." с · "..offer.price.." ци\n"..text..
+                "\nОставайся дома вне боя. Ци списывается только при успехе. После третьей ночи Тенсейган даст +10% к обзору."
+            menu(actor,offer.label,text,{{"Отмена"},{"Начать обряд",function(v)
+                local why=S:Begin(v,p,offer)
+                if why then return info(why) end
+                self:Shrine(v,p)
+            end}})
+        end}
+    end
+    items[#items+1]={"К клану",function(actor) self:Open(actor) end}
+    items[#items+1]={"Закрыть"}
+    menu(n,"Зов Луны · святилище Хьюга",msg,items)
+end
 function UI:Open(n)
     local C=clans()
     local p=C:Select(n)
@@ -103,6 +132,9 @@ function UI:Open(n)
             c.training=not c.training
             GameMain:GetMod("NR_Iris"):Say(actor,self:Practice(c))
         end}
+    end
+    if n.LuaHelper:CheckFeature("NR_Blood_Hyuga") then
+        options[#options+1]={"Святилище Хьюга",function(actor) self:Shrine(actor,p) end}
     end
     options[#options+1]={"Выбор линий",function(actor) self:Settings(actor,p) end}
     options[#options+1]={"Применить приём",function(actor)

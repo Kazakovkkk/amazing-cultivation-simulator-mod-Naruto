@@ -208,6 +208,24 @@ local function arc(radius,y,start,span,segments,depth)
 end
 function A:Geometry(kind,level,weapon,line,shot)
     if shot and shot.personal then return GameMain:GetMod("NR_PersonalFX"):Shape(shot,line) end
+    if kind=="lunar" then
+        -- A rising rosette with two broken orbital rings.
+        for j=0,7 do
+            local a=j*pi/4
+            local petal={}
+            for i=0,24 do
+                local u=i*pi/12
+                local r=0.33+0.65*(1-cos(u))
+                local t=a+0.29*sin(u)
+                petal[#petal+1]={r*cos(t),0.25+0.52*r+0.12*sin(2*u),r*sin(t)}
+            end
+            line(petal,0.055)
+            line(arc(1.95,0.14,a+0.04,0.67,12),0.045)
+            line(arc(1.28,1.58,a+0.25,0.47,12),0.035)
+        end
+        line(arc(0.29,0.42,0,2*pi,32),0.075)
+        return
+    end
     if kind=="moon" then
         for i=0,2 do line(arc(1.7-i*0.24,0.12+i*0.08,0,2*pi,48),0.045) end
         for j=0,1 do
@@ -629,6 +647,7 @@ glow.wind,glow.typhoon,glow.bolt,glow.plasma=glow.mirror,glow.illusion,glow.mirr
 glow.water,glow.ice,glow.storm,glow.steam=glow.drain,glow.drain,glow.mirror,glow.drain
 glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
 glow.moon=glow.mirror
+glow.lunar=glow.mirror
 glow.strain,glow.collapse=glow.illusion,glow.drain
 glow.tensei=glow.mirror
 glow.rinne,glow.naraka=glow.illusion,glow.armor
@@ -641,7 +660,7 @@ local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awak
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
     absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
-    moon="92DEF0",strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
+    lunar="51FFED",moon="92DEF0",strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
     blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
@@ -718,7 +737,7 @@ function A:Animate(dt)
         local f=list[i]
         f.age=f.age+dt
         local n=ThingMgr:FindThingByID(f.id)
-        local lifetime=f.life or (f.kind=="moon" and 2.6 or f.kind=="tensei" and 3.2 or f.kind=="naraka" and 2.8 or 1.15)
+        local lifetime=f.life or (f.kind=="lunar" and 3.4 or f.kind=="moon" and 2.6 or f.kind=="tensei" and 3.2 or f.kind=="naraka" and 2.8 or 1.15)
         if not n or not n.IsAlive or f.age>=lifetime then
             destroy(f)
             table.remove(list,i)
@@ -742,7 +761,11 @@ function A:Animate(dt)
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             local phase=f.age/lifetime
-            if f.kind=="moon" then
+            if f.kind=="lunar" then
+                spin=98
+                radius=math.min(1,phase*4,(1-phase)*3)*(1+0.08*sin(phase*pi*6))
+                s=math.min(1,phase*2.7,(1-phase)*6)
+            elseif f.kind=="moon" then
                 spin=32
                 radius=math.min(1,phase*5,(1-phase)*4)
                 s=math.min(1,phase*3,(1-phase)*5)

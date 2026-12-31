@@ -136,10 +136,14 @@ F:Revived(kid)
 tick(1)
 assert(person().rite.school=="lunar" and person().otsutsuki==60)
 -- Synthetic near-cap descendant, ensuring precision is not rounded before the ritual.
+local savedRite,savedShare=person().rite,person().otsutsuki
 person().rite=nil
 person().otsutsuki=96.875
 assert(H:Quote(102,"seal").after==100)
 person().otsutsuki=3.125
 assert(H:Quote(102,"seal").after==13.125)
 ctx.write("Heir retraining, exclusive features, death, recovery, fractional shares and cap passed")
+person().rite,person().otsutsuki=savedRite,savedShare
+m.moon.seals=0
+dofile("tests/shrine.lua")(ctx,env,kid)
 end

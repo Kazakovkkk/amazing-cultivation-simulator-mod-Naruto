@@ -115,6 +115,7 @@ function T:Offer(n,p,v)
             "\nДонор теряет один глаз и Сусаноо. Стадия получателя · I. Дар с III стадии · "..names..
             "\nРасход ци ×3, нагрузка ×2. При истощении возможен обморок. Shift + O · повязка."..
             "\nЦена · 500 ци и одна мазь. Операция необратима."
+        msg=msg..GameMain:GetMod("NR_Shrine"):Warning(job.patient)
         ask("Подтверждение пересадки",msg,{"Пересадить","Отмена"},function()
             local err=check(job,side)
             if err then return info(err) end

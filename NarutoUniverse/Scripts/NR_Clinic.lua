@@ -190,6 +190,7 @@ local function prepare(job)
     if n.LingV<job.price then return say(n,"Получателю требуется ци · "..job.price) end
     local donor=job.ancestor and "Хранитель озера" or transferSource(job)[job.side=="right" and "right" or "left"].name
     job.summary=donor.." → "..iris():Name(n).." · "..sides[job.side].." · "..job.chance.."% · "..job.price.." ци"
+    job.summary=job.summary..GameMain:GetMod("NR_Shrine"):Warning(main().people[n.ID])
     say(n,job.summary)
     open(n,mode=="eternal" and "NR_Fuse" or "NR_Graft",job)
 end

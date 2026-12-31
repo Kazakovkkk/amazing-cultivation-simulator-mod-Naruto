@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 24
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 25
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -41,10 +41,10 @@ for i in range(1, 4):
 print('Preview, stages and manual IDs passed')
 
 version = json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName'].split()[-1]
-assert version == '0.7.1' and f'log("{version} init")' in script
+assert version == '0.7.2' and f'log("{version} init")' in script
 guides = Path('docs/proverka')
 index = (guides/'README.md').read_text(encoding='utf-8')
-history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', '0.6.8', '0.7.0', version]
+history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', '0.6.8', '0.7.0', '0.7.1', version]
 checklists = {path.name for path in guides.glob('proverka_v_*.md')}
 assert {f'proverka_v_{v}.md' for v in history} <= checklists
 assert set(re.findall(r'\((proverka_v_[\d.]+\.md)\)',index)) == checklists
@@ -244,6 +244,10 @@ for key, prop, gain in [('NR_HeirSeal', 'NpcFight_ShieldConversionRate', '0.06')
     assert key in scripts['NR_Heir'] and defs[key].tag == 'Feature'
     assert [li.attrib for li in defs[key].findall('ModifierDef/Properties/li')] == [{'Name': prop, 'AddP': gain}]
 assert 'NR_Heir' in script and 'NR_Heir' in scripts['NR_MoonBook']
+assert "NR_Shrine" in script and "NR_Shrine" in scripts["NR_ClanBook"]
+assert all(k in scripts["NR_Shrine"] for k in ("LeftEye", "RightEye", "PartIsBroken", "NR_Tenseigan"))
+assert [li.attrib for li in defs["NR_Tenseigan"].findall("ModifierDef/Properties/li")] == [{"Name":"VisionRadius", "AddP":"0.10"}]
+print("Shrine, two physical eyes and Tenseigan vision checked")
 assert defs['NR_MoonOrigin'].find('ModifierDef') is None
 assert 'NR_MoonOrigin' not in scripts['NR_Clans']
 assert 'NR_MoonOrigin' in scripts['NR_Moon'] and 'NR_MoonOrigin' in scripts['NR_Family']

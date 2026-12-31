@@ -68,6 +68,8 @@ def verify(game, mod, saved=None):
         m.people[16371].mastery=42.75
         m.moon.phase,m.moon.seals,m.moon.history="saved",1,"Печать\\nСосуд спасён"
         m.moon.trial={id=16371,school="seal",elapsed=59,duration=60,rate=15,before=3.125,after=13.125}
+        m.people[16371].clan={school="Hyuga",xp={Hyuga=100},cd={advanced=17},shrine={
+            path="hamura",nights=2,last=475,job={kind="night",night=476,elapsed=29,price=300,duration=30}}}
         local text=GameMain.Save()
         GameMain.Destroy()
         assert(not m.founder)
@@ -77,8 +79,11 @@ def verify(game, mod, saved=None):
         assert(m.founder==16371 and m.people[16371].mastery==42.75)
         assert(m.moon.seals==1 and m.moon.history=="Печать\\nСосуд спасён")
         assert(m.moon.trial.elapsed==59 and m.moon.trial.before==3.125 and m.moon.trial.school=="seal")
+        local c=m.people[16371].clan
+        assert(c.shrine.nights==2 and c.shrine.job.elapsed==29 and c.shrine.last==475 and c.cd.advanced==17)
         m.moon.trial=nil
         GameMain.Step(1)
+        assert(not c.shrine.job and c.shrine.nights==2)
         assert(#failures==0,failures[1])
         return "ACS dispatcher, Load before Init, saved founder, registered callbacks and UTF-8 round trip passed"
     """)
