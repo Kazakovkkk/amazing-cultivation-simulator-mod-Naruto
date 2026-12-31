@@ -169,7 +169,7 @@ function mod:OnInit()
     -- ACS 1.268 loads the slot before MainManager.Run calls GameMain.Init.
     -- Only a fresh game needs initial data here. OnLeave clears the old slot.
     if not self.people then self:OnLoad(nil) end
-    log("0.7.2 init")
+    log("0.7.3 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
@@ -257,6 +257,10 @@ local function onDeath(_,dead)
     local owner=mod.people[dead.ID]
     local t=owner and owner.clan and owner.clan.shrine
     if t and t.job then GameMain:GetMod("NR_Shrine"):Stop(nil,t,"Ученик погиб.") end
+    if t and t.awake then
+        local L=GameMain:GetMod("NR_Lunar")
+        pcall(L.Drop,L,dead,owner)
+    end
     family():Death(dead)
     clinic():Death(dead)
     local gifts=GameMain:GetMod("NR_SenjuGift")
@@ -515,6 +519,8 @@ function mod:OnSetHotKey()
     end
     keys[#keys+1]={ID="NR_MoonGate",Name="Ооцуцуки — Лунные врата",Type="Mod",InitialKey1="LeftControl+F",InitialKey2=""}
     keys[#keys+1]={ID="NR_RaidMenu",Name="Вражеские додзюцу — бой и шансы",Type="Mod",InitialKey1="LeftControl+W",InitialKey2=""}
+    keys[#keys+1]={ID="NR_ClanCloak",Name="Тенсейган — лунный покров",Type="Mod",InitialKey1="LeftAlt+Q",InitialKey2=""}
+    keys[#keys+1]={ID="NR_ClanWard",Name="Тенсейган — сферическая защита",Type="Mod",InitialKey1="LeftAlt+E",InitialKey2=""}
     return keys
 end
 function mod:Found(npc)
@@ -889,6 +895,10 @@ local function step(p,dt)
         if not ok then
             local t=p.clan.shrine
             t.job=nil
+            if t.mantle and t.mantle.active then
+                local L=GameMain:GetMod("NR_Lunar")
+                pcall(L.Drop,L,n,p)
+            end
             if not t.warned then log("shrine · "..tostring(err)) t.warned=true end
         end
     end

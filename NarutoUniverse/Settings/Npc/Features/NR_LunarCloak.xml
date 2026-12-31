@@ -1,0 +1,114 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_LunarCloak_0" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 0</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +0%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.00"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_LunarCloak_1" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 1</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +2%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.02"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_LunarCloak_2" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 2</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +4%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.04"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_LunarCloak_3" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 3</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +6%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.06"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_LunarCloak_4" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 4</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +8%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.08"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_LunarCloak_5" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 5</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +10%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.10"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_LunarCloak_6" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 6</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +12%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.12"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_LunarCloak_7" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 7</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +14%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.14"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_LunarCloak_8" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 8</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +16%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.16"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+    <Feature Name="NR_LunarCloak_9" Type="Normal">
+      <HideInUI>0</HideInUI>
+      <DisplayName>Лунный покров · сфер 9</DisplayName>
+      <Desc>Скорость +15%, эффективность щита +18%. Расход 18 ци/с. Alt + Q · снять.</Desc>
+      <ModifierDef>
+        <Properties>
+          <li Name="MoveSpeed" AddP="0.15"/>
+          <li Name="NpcFight_ShieldConversionRate" AddP="0.18"/>
+        </Properties>
+      </ModifierDef>
+    </Feature>
+  </List>
+</FeatureDefs>

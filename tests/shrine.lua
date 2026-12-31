@@ -168,5 +168,6 @@ tick(1)
 assert(n.features.NR_Tenseigan and n.LingV==300)
 assert(S:Warning(who()):find("Тенсейган"))
 ctx.write("Shrine Hamura after expulsion, midnight, dawn, combat, qi, reload, cooldown and reactivation passed")
+dofile("tests/lunar.lua")(ctx,env,n,b)
 env.reset()
 end

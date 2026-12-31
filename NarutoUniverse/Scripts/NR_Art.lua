@@ -208,6 +208,48 @@ local function arc(radius,y,start,span,segments,depth)
 end
 function A:Geometry(kind,level,weapon,line,shot)
     if shot and shot.personal then return GameMain:GetMod("NR_PersonalFX"):Shape(shot,line) end
+    if kind=="mantle" then
+        for i=0,5 do
+            local a=i*pi/3
+            line(arc(0.96,0.12,a,0.83,12),0.052)
+            local path={}
+            for j=0,16 do
+                local t=j/16
+                local r=0.76+0.18*sin(pi*t)-0.36*t*t
+                path[#path+1]={r*cos(a+t),0.18+2.25*t,r*sin(a+t)}
+            end
+            line(path,0.037)
+        end
+        -- Local coils form dark cores with bright, tilted rings. The child
+        -- transforms move every frame while the line meshes remain fixed.
+        for i=1,shot.count do
+            local core={}
+            for j=0,60 do
+                local t=pi*j/60
+                core[#core+1]={0.145*sin(t)*cos(14*t),0.145*cos(t),0.145*sin(t)*sin(14*t)}
+            end
+            line(core,0.083,i,true)
+            local rim=arc(0.213,0,0,2*pi,24)
+            for _,pt in ipairs(rim) do pt[2],pt[3]=pt[3]*0.866,pt[3]*0.5 end
+            line(rim,0.036,i)
+        end
+        return
+    end
+    if kind=="lunarWard" then
+        for j=-1,1 do
+            line(arc(j==0 and 1.24 or 1.06,1.3+j*0.66,0,pi*2,36),0.043)
+        end
+        for i=0,5 do
+            local a=i*pi/3
+            local path={}
+            for j=0,20 do
+                local u=j*pi/20
+                path[#path+1]={1.24*cos(a)*sin(u),1.3-1.24*cos(u),1.24*sin(a)*sin(u)}
+            end
+            line(path,0.048)
+        end
+        return
+    end
     if kind=="lunar" then
         -- A rising rosette with two broken orbital rings.
         for j=0,7 do
@@ -648,6 +690,7 @@ glow.water,glow.ice,glow.storm,glow.steam=glow.drain,glow.drain,glow.mirror,glow
 glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
 glow.moon=glow.mirror
 glow.lunar=glow.mirror
+glow.lunarWard=glow.mirror
 glow.strain,glow.collapse=glow.illusion,glow.drain
 glow.tensei=glow.mirror
 glow.rinne,glow.naraka=glow.illusion,glow.armor
@@ -660,12 +703,12 @@ local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awak
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
     absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
-    lunar="51FFED",moon="92DEF0",strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
+    lunarWard="92FFFA",lunar="51FFED",moon="92DEF0",strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
     blades="FFC664",void="9C82FF",seal="FF3869",rift="BC82FF",
     sight="B9B2FF",chains="F6B25A",ward="FFD280",grove="56D5AF",roots="96D76A"}
-function A:Flash(n,kind,index,start,finish)
+function A:Flash(n,kind,index,start,finish,life)
     local visible,pos=pcall(function() return n.ViewPos end)
     if not visible or not pos then return end
     pcall(function()
@@ -676,6 +719,7 @@ function A:Flash(n,kind,index,start,finish)
     self.flashes=self.flashes or {}
     if #self.flashes>=16 then return end
     local f={kind=kind,age=0,id=n.ID,start=start,finish=finish}
+    if kind=="lunarWard" then f.life=life or 6 end
     local ok,err=pcall(create,f,n,tints[kind] or palette[index])
     if not ok then
         destroy(f)
@@ -687,8 +731,36 @@ end
 function A:EndArmor(id)
     if self.guards then destroy(self.guards[id]) self.guards[id]=nil end
 end
+function A:EndMantle(id)
+    if self.mantles then destroy(self.mantles[id]) self.mantles[id]=nil end
+end
+local function mantle(A,id,n,count,dt)
+    local f=A.mantles[id]
+    local age=f and f.age or 0
+    if not f or f.count~=count then
+        A:EndMantle(id)
+        f={kind="mantle",count=count,joints={}}
+        A.mantles[id]=f
+        create(f,n,"53F9E2")
+    end
+    local U=CS.UnityEngine
+    age=age+dt
+    f.age=age
+    f.root.transform.position=n.ViewPos
+    f.root.transform.localEulerAngles=U.Vector3(0,age*23,0)
+    local scale=math.min(1,0.4+age*2.7)*(1+0.035*sin(age*4))
+    f.root.transform.localScale=U.Vector3(scale,scale,scale)
+    for _,joint in ipairs(f.joints) do
+        local angle=2*pi*(joint.side-1)/count+age*1.52
+        local r=1.48+0.07*sin(2*age+angle)
+        joint.transform.localPosition=U.Vector3(r*cos(angle),1.4+0.5*sin(angle+age*0.6),r*sin(angle))
+        joint.transform.localEulerAngles=U.Vector3(20*sin(angle),age*105,20*cos(angle))
+    end
+end
 function A:Cleanup()
     self:Close()
+    for _,f in pairs(self.mantles or {}) do destroy(f) end
+    self.mantles={}
     for _,f in pairs(self.spirits or {}) do destroy(f) end
     self.spirits={}
     for _,f in pairs(self.links or {}) do destroy(f) end
@@ -702,6 +774,7 @@ function A:Animate(dt)
     self:AnimateSpirits(dt)
     self:AnimateLinks(dt)
     self.guards=self.guards or {}
+    self.mantles=self.mantles or {}
     local function guard(id,n,tint,form,weapon)
         if not n or not n.IsAlive or not n.ViewPos then return self:EndArmor(id) end
         local f=self.guards[id]
@@ -717,6 +790,19 @@ function A:Animate(dt)
         f.root.transform.localEulerAngles=U.Vector3(0,12*sin(f.age*1.6),0)
     end
     for id,p in pairs(main().people) do
+        local t=p.clan and p.clan.shrine
+        local s=t and t.mantle
+        if s and s.active and not self.mantleWarn then
+            local n=ThingMgr:FindThingByID(id)
+            if n and n.IsAlive and n.ViewPos then
+                local ok,err=pcall(mantle,self,id,n,s.orbs,dt)
+                if not ok then
+                    self:EndMantle(id)
+                    self.mantleWarn=true
+                    print("[NarutoUniverse] mantle FX "..tostring(err))
+                end
+            else self:EndMantle(id) end
+        elseif self.mantles[id] then self:EndMantle(id) end
         local a=p.iris
         if a and (a.armor or 0)>0 and p.active then
             guard(id,ThingMgr:FindThingByID(id),a.color,a.form,a.weapon)
@@ -738,7 +824,7 @@ function A:Animate(dt)
         f.age=f.age+dt
         local n=ThingMgr:FindThingByID(f.id)
         local lifetime=f.life or (f.kind=="lunar" and 3.4 or f.kind=="moon" and 2.6 or f.kind=="tensei" and 3.2 or f.kind=="naraka" and 2.8 or 1.15)
-        if not n or not n.IsAlive or f.age>=lifetime then
+        if not n or not n.IsAlive or f.age>=lifetime or (f.kind=="lunarWard" and not n.ViewPos) then
             destroy(f)
             table.remove(list,i)
         elseif f.personal then
@@ -761,7 +847,11 @@ function A:Animate(dt)
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             local phase=f.age/lifetime
-            if f.kind=="lunar" then
+            if f.kind=="lunarWard" then
+                spin=-57
+                radius=math.min(1,phase*18,(1-phase)*9)*(1+0.04*sin(f.age*5))
+                s=radius
+            elseif f.kind=="lunar" then
                 spin=98
                 radius=math.min(1,phase*4,(1-phase)*3)*(1+0.08*sin(phase*pi*6))
                 s=math.min(1,phase*2.7,(1-phase)*6)

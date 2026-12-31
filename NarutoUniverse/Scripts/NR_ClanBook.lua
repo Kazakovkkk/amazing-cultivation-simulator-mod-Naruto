@@ -48,6 +48,10 @@ function UI:Report(n,p)
             text[#text+1]=C.keys[i].." · "..skill.name.." · "..C:Cost(c,slot).." ци · "..(C:Blocked(n,p,slot) or "готово")
         end
     end
+    if c.shrine and c.shrine.awake then
+        local s=GameMain:GetMod("NR_Lunar"):State(p)
+        text[#text+1]="Тенсейган · "..s.xp.."% · сфер "..s.orbs.." · нагрузка "..string.format("%.1f",s.heat/5).."%"
+    end
     return table.concat(text,"\n")
 end
 function UI:Found(n)
@@ -96,7 +100,23 @@ function UI:Shrine(n,p)
     local msg,offer=S:Report(n,p)
     local t=p.clan.shrine
     local items={}
-    if t and t.job then
+    if t and t.awake then
+        local L=GameMain:GetMod("NR_Lunar")
+        local status,target=L:Report(n,p)
+        msg=msg.."\n"..status
+        local active=L:State(p).active or false
+        items[1]={active and "Снять покров · Alt + Q" or "Включить покров · Alt + Q",function(actor)
+            if (L:State(p).active or false)==active then L:Toggle(actor,p) end
+            self:Shrine(actor,p)
+        end}
+        if target then
+            local id=target.ID
+            items[2]={"Сферическая защита · Alt + E",function(actor)
+                L:Protect(actor,p,id)
+                self:Shrine(actor,p)
+            end}
+        end
+    elseif t and t.job then
         local job=t.job
         items[1]={"Прервать обряд",function(actor)
             if t.job==job then S:Stop(actor,t,"Обряд остановлен.") end
@@ -210,7 +230,10 @@ function UI:Layout(n,p,paint)
     local function rect(x,y,w,h,tint) paint("rect",x,y,w,h,tint) end
     local function text(x,y,w,size,tint,s) paint("text",x,y,w,size+10,tint,s,size) end
     local active=C.lines[c.school]
-    rect(0,0,792,532,"16131B")
+    local L=GameMain:GetMod("NR_Lunar")
+    local s=L:State(p)
+    local footer=s and 588 or 482
+    rect(0,0,792,footer+50,"16131B")
     rect(0,0,6,74,active.color)
     text(24,16,370,12,gold,"КНИГА КЛАНОВ    /    НАСЛЕДИЕ")
     text(23,36,350,25,fg,short(name(n),19))
@@ -247,12 +270,38 @@ function UI:Layout(n,p,paint)
         text(497,y+10,256,14,fg,def and (C:Cost(c,slot).." ци   /   "..def.cd.." с") or "—")
         text(497,y+35,260,12,reason and dim or "58DDB1",reason or "Готово")
     end
-    rect(0,482,792,50,"221C25")
-    text(23,497,551,14,fg,"Shift + W   ·   Выбрать ученика и настроить приёмы")
-    text(595,497,186,14,gold,"Shift + A   ·   Закрыть")
+    if s then
+        local cyan="78EBDE"
+        local cap=L:Limit(s)
+        local heat=s.heat>=400 and "FF926E" or cyan
+        rect(24,472,744,100,"17262B")
+        rect(24,472,3,100,cyan)
+        text(38,482,220,16,cyan,"Тенсейган · "..s.xp.."%")
+        text(38,512,225,13,fg,"Alt + Q · "..(s.active and "снять покров" or "покров"))
+        local mode=s.lock and "Перегрузка до 40%" or s.active and "Скорость +15% · 18 ци/с" or
+            s.cd>0 and ("Откат "..s.cd.." с") or "Включение · 180 ци"
+        text(38,537,227,13,dim,mode)
+        text(271,482,223,15,fg,"Сферы "..s.orbs.."/"..cap..(s.active and (" · щит +"..(2*s.orbs).."%") or ""))
+        for j=1,9 do
+            local x=272+(j-1)*23
+            paint("disk",x,513,15,15,j<=s.orbs and cyan or j<=cap and "597D81" or "304149")
+            if j<=cap then paint("disk",x+2,515,11,11,j<=s.orbs and "19232F" or "17262B") end
+            if j<=s.orbs then paint("disk",x+4,516,4,4,"DCFFF7") end
+        end
+        local timer=s.orbs==cap and "Запас полон" or ("До сферы · "..(6-s.regen).." с"..(s.active and "" or " · пауза"))
+        text(271,537,216,13,dim,timer)
+        text(497,482,260,15,heat,"Нагрузка · "..string.format("%.1f",s.heat/5).."%")
+        rect(497,509,246,4,"37494A")
+        if s.heat>0 then rect(497,509,246*s.heat/500,4,heat) end
+        local ward=s.xp<25 and "с 25%" or s.wardCD>0 and (s.wardCD.." с") or "2 сферы"
+        text(497,533,264,13,fg,"Alt + E · защита · "..ward)
+    end
+    rect(0,footer,792,50,"221C25")
+    text(23,footer+15,551,14,fg,"Shift + W   ·   Выбрать ученика и настроить приёмы")
+    text(595,footer+15,186,14,gold,"Shift + A   ·   Закрыть")
 end
 function UI:Card(n,p)
-    local ok=art():Panel("clans",792,532,function(paint) self:Layout(n,p,paint) end)
+    local ok=art():Panel("clans",792,p.clan.shrine and p.clan.shrine.awake and 638 or 532,function(paint) self:Layout(n,p,paint) end)
     if not ok then info(self:Report(n,p)) end
 end
 function UI:Key(id)
@@ -271,6 +320,8 @@ function UI:Key(id)
     local n=find(m.focus)
     local p=n and m.people[n.ID]
     if not usable(n) or not p or not p.clan then return info("Сначала выбери носителя через Shift + W.") end
+    if id=="NR_ClanCloak" then return GameMain:GetMod("NR_Lunar"):Toggle(n,p) end
+    if id=="NR_ClanWard" then return GameMain:GetMod("NR_Lunar"):Protect(n,p) end
     if id=="NR_ClanCard" then return self:Card(n,p) end
     local slot=({NR_ClanBasic="basic",NR_ClanAdvanced="advanced",NR_ClanMix="pair"})[id]
     if slot then clans():Cast(n,p,slot) end

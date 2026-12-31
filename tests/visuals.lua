@@ -6,6 +6,7 @@ function GameMain:NewMod(name) mods[name]={} return mods[name] end
 function GameMain:GetMod(name) return mods[name] end
 dofile('NarutoUniverse/Scripts/NR_Iris.lua')
 dofile('NarutoUniverse/Scripts/NR_Art.lua')
+dofile('NarutoUniverse/Scripts/NR_Lunar.lua')
 dofile('NarutoUniverse/Scripts/NR_Shrine.lua')
 dofile('NarutoUniverse/Scripts/NR_Heir.lua')
 dofile('NarutoUniverse/Scripts/NR_Moon.lua')
@@ -184,6 +185,21 @@ add("</svg>")
 if arg[3] then local f=assert(io.open(arg[3],"w")) f:write(table.concat(out,"\n")) f:close() end
 B:Card(n,p)
 assert(A.panel and A.panelKind=="clans")
+do
+    p.clan.shrine={awake=true}
+    local s=mods.NR_Lunar:State(p)
+    s.xp,s.active,s.orbs,s.regen,s.heat,s.wardCD=75,true,6,4,270,11
+    out={}
+    add('<svg xmlns="http://www.w3.org/2000/svg" width="1584" height="1276" viewBox="0 0 792 638" font-family="DejaVu Sans">')
+    B:Layout(n,p,primitive)
+    add("</svg>")
+    local preview=table.concat(out,"\n")
+    assert(preview:find("Сферы 6/9") and preview:find("Нагрузка") and preview:find("Тенсейган"))
+    if arg[15] then local f=assert(io.open(arg[15],"w")) f:write(preview,"\n") f:close() end
+    B:Card(n,p)
+    assert(A.panel and A.panelKind=="clans")
+    p.clan.shrine=nil
+end
 local book=mods.NR_ElementBook
 p.elements={first="wind",second="water",innate="wind",training=true,
     rate={fire=87,wind=125,bolt=90,earth=96,water=112},
@@ -432,6 +448,37 @@ assert(flower.localScale.y>bud and flower.localEulerAngles.y>0)
 A:OnStep(2.1)
 assert(#A.flashes==0)
 print("Lunar shrine awakening rosette, rotation and disposal passed")
+do
+    local old=p.clan
+    local mantle={active=true,orbs=3}
+    p.clan={shrine={awake=true,mantle=mantle}}
+    A:OnStep(0.1)
+    local f=assert(A.mantles[n.ID])
+    assert(#f.joints==6 and f.count==3 and not A.mantleWarn)
+    local pos=f.joints[1].transform.localPosition
+    local first=created
+    local orig=n.ViewPos
+    n.ViewPos={x=17,y=2,z=8}
+    A:OnStep(0.5)
+    assert(f.root.transform.position.x==17 and f.joints[1].transform.localPosition.x~=pos.x)
+    assert(created==first and f.joints[1].transform.localPosition.x==f.joints[2].transform.localPosition.x)
+    for _,count in ipairs({1,0,9}) do
+        local gone=destroyed
+        mantle.orbs=count
+        A:OnStep(0.1)
+        assert(#A.mantles[n.ID].joints==2*count and destroyed==gone+2)
+    end
+    mantle.active=false
+    A:OnStep(0.1)
+    assert(not A.mantles[n.ID])
+    A:Flash(n,"lunarWard",1)
+    A:OnStep(5.8)
+    assert(#A.flashes==1 and A.flashes[1].root.transform.position.x==17)
+    A:OnStep(0.3)
+    assert(#A.flashes==0 and not A.disabled)
+    p.clan,n.ViewPos=old,orig
+end
+print("Lunar mantle, moving sphere cores, rings, empty orbit and six-second ward cleanup passed")
 before=lines
 for _,kind in ipairs({"strain","collapse"}) do
     A:Flash(n,kind,1)

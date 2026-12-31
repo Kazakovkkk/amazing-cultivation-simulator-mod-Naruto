@@ -54,6 +54,9 @@ local function ready(n,p)
     return n and n.ID==p.id and n.RaceDefName=="Human" and not n.IsPuppet and not n.IsZombie
         and GameMain:GetMod("NR_Elements"):Eligible(n) and (p.clan.xp.Hyuga or 0)>=100
 end
+function S:Ready(n,p)
+    return ready(n,p) and self:Pair(n,p)
+end
 function S:Offer(n,p)
     if not ready(n,p) then return nil,"Нужен взрослый внутренний ученик с мастерством Хьюга 100%." end
     local t=p.clan.shrine or {nights=0}
@@ -96,10 +99,12 @@ end
 function S:Tick(n,p,dt)
     local t=p.clan.shrine
     if t.awake then
+        local ok=self:Ready(n,p)
         if n and n.IsAlive then
-            local ok=ready(n,p) and self:Pair(n,p)
             iris():Feature(n,gift,ok or false)
+            ok=ok and has(n,gift)
         end
+        GameMain:GetMod("NR_Lunar"):Tick(n,p,dt,ok)
         return
     end
     local job=t.job

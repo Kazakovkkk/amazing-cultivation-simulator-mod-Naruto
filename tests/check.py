@@ -31,7 +31,7 @@ print('JSON/XML checks passed:',len(defs),'definitions')
 preview = (base/'Preview.png').read_bytes()
 assert preview.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', preview[16:24]) == (512, 512)
-assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 25
+assert json.loads((base/'Info.json').read_text(encoding='utf-8'))['Version'] == 26
 for i in range(1, 4):
     for key in (f'NR_Eye_Sharingan_{i}', f'NR_Gaze_{i}'):
         assert key in script and defs[key].tag == 'Feature'
@@ -41,10 +41,10 @@ for i in range(1, 4):
 print('Preview, stages and manual IDs passed')
 
 version = json.loads((base/'Info.json').read_text(encoding='utf-8'))['DisplayName'].split()[-1]
-assert version == '0.7.2' and f'log("{version} init")' in script
+assert version == '0.7.3' and f'log("{version} init")' in script
 guides = Path('docs/proverka')
 index = (guides/'README.md').read_text(encoding='utf-8')
-history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', '0.6.8', '0.7.0', '0.7.1', version]
+history = ['0.1', *(f'0.2.{i}' for i in range(7)), '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.6.1', '0.6.2', '0.6.3', '0.6.4', '0.6.5', '0.6.6.1', '0.6.6.2', '0.6.6.3', '0.6.7', '0.6.8', '0.7.0', '0.7.1', '0.7.2', version]
 checklists = {path.name for path in guides.glob('proverka_v_*.md')}
 assert {f'proverka_v_{v}.md' for v in history} <= checklists
 assert set(re.findall(r'\((proverka_v_[\d.]+\.md)\)',index)) == checklists
@@ -248,6 +248,18 @@ assert "NR_Shrine" in script and "NR_Shrine" in scripts["NR_ClanBook"]
 assert all(k in scripts["NR_Shrine"] for k in ("LeftEye", "RightEye", "PartIsBroken", "NR_Tenseigan"))
 assert [li.attrib for li in defs["NR_Tenseigan"].findall("ModifierDef/Properties/li")] == [{"Name":"VisionRadius", "AddP":"0.10"}]
 print("Shrine, two physical eyes and Tenseigan vision checked")
+assert "LeftAlt+Q" in script and "LeftAlt+E" in script and "NR_Lunar" in scripts["NR_Shrine"]
+for count in range(10):
+    cloak = defs[f"NR_LunarCloak_{count}"]
+    stats = {x.get("Name"): float(x.get("AddP")) for x in cloak.findall("ModifierDef/Properties/li")}
+    assert stats == {"MoveSpeed": 0.15, "NpcFight_ShieldConversionRate": count / 50}
+ward = defs["NR_LunarWard"]
+assert ward.findtext("Duration")=="6" and ward.findtext("MaxStack")=="1"
+assert ward.find("Properties/li").attrib == {"Name":"NpcFight_ShieldConversionRate", "AddP":"0.40"}
+preview = ET.parse("docs/lunar.svg").getroot()
+assert preview.get("viewBox")=="0 0 792 638"
+assert any("Сферы 6/9 · щит +12%" in (x.text or "") for x in preview)
+print("Lunar cloak, 0 to 9 orbs, timed ward and clan card checked")
 assert defs['NR_MoonOrigin'].find('ModifierDef') is None
 assert 'NR_MoonOrigin' not in scripts['NR_Clans']
 assert 'NR_MoonOrigin' in scripts['NR_Moon'] and 'NR_MoonOrigin' in scripts['NR_Family']

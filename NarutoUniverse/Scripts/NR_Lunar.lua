@@ -1,0 +1,211 @@
+-- Tenseigan combat state is saved under the awakened disciple, never the NPC
+-- receiving the timed ward. Only ACS owns the duration of that modifier.
+local L=GameMain:NewMod("NR_Lunar")
+local function main() return GameMain:GetMod("NarutoUniverse") end
+local function iris() return GameMain:GetMod("NR_Iris") end
+local function shrine() return GameMain:GetMod("NR_Shrine") end
+local function say(n,s) if n and n.IsAlive then iris():Say(n,s) end end
+local function fighting(n) return n and n.FightBody and n.FightBody.IsFighting end
+local ward="NR_LunarWard"
+local prefix="NR_LunarCloak_"
+function L:State(p)
+    local t=p and p.clan and p.clan.shrine
+    if not t or not t.awake then return end
+    -- Migrate awakened 0.7.2 disciples once. Zero spheres is a valid save.
+    if not t.mantle then
+        t.mantle={orbs=3,regen=0,xp=0,training=0,heat=0,rest=0,cd=0,wardCD=0}
+    end
+    return t.mantle
+end
+function L:Limit(s) return math.min(9,3+2*math.floor(s.xp/25)) end
+-- Reconcile saved features on the first tick and whenever the count changes.
+-- Cache only the observed stage, never a live NPC or a modifier handle.
+local function sync(n,p,s)
+    if not n then p.lunarStage=nil return end
+    local stage=s.active and s.orbs or -1
+    if p.lunarStage==stage and (stage<0 or n.LuaHelper:CheckFeature(prefix..stage)) then return true end
+    local e=iris()
+    p.lunarStage=nil
+    for i=0,9 do
+        if stage~=i then
+            local k=prefix..i
+            if n.LuaHelper:CheckFeature(k) then
+                e:Feature(n,k,false)
+                if n.LuaHelper:CheckFeature(k) then return false end
+            end
+        end
+    end
+    if stage>=0 then
+        e:Feature(n,prefix..stage,true)
+        if not n.LuaHelper:CheckFeature(prefix..stage) then return false end
+    end
+    p.lunarStage=stage
+    return true
+end
+function L:Drop(n,p,reason)
+    local s=self:State(p)
+    if not s then return end
+    local was=s.active
+    if was then s.active=false s.cd=12 end
+    sync(n,p,s)
+    if was and reason then say(n,reason) end
+end
+local function valid(n,p)
+    return main().people[n.ID]==p and n.ViewPos and not p.active
+        and shrine():Ready(n,p) and n.LuaHelper:CheckFeature("NR_Tenseigan")
+end
+function L:Toggle(n,p)
+    local s=self:State(p)
+    if not s then return say(n,"Сначала пробуди Тенсейган через Shift + W.") end
+    if s.active then return self:Drop(n,p,"Покров снят. Повторное включение через 12 с.") end
+    if not valid(n,p) then return say(n,"Нужна родная пара Тенсейгана на домашней карте.") end
+    if s.lock then return say(n,"Перегрузка. Снизь нагрузку до 40% вне боя.") end
+    if s.cd>0 then return say(n,"Покров восстановится через "..s.cd.." с.") end
+    if n.LingV<180 then return say(n,"Для включения нужно 180 ци.") end
+    s.active=true
+    local ok,enabled=pcall(sync,n,p,s)
+    if not ok or not enabled then
+        s.active=false
+        pcall(sync,n,p,s)
+        return say(n,"ACS не подтвердила бонус покрова.")
+    end
+    main():Spend(n,180)
+    say(n,"Лунный покров · "..s.orbs.." сфер · 18 ци/с. Alt + Q · снять.")
+end
+-- Heat is stored in fifths of a point. This keeps 250 seconds exactly equal
+-- to 100% across frame splits, accelerated time and serialized saves.
+local function overload(n,p,s)
+    s.heat,s.lock,s.rest=500,true,0
+    L:Drop(n,p,"Перегрузка Тенсейгана. Снизь нагрузку до 40% вне боя.")
+end
+local function rest(s,dt)
+    if s.heat==0 then return end
+    local total=s.rest+dt
+    s.heat=math.max(0,s.heat-5*math.floor(total/6))
+    s.rest=s.heat==0 and 0 or total%6
+    if s.heat<=200 then s.lock=false end
+end
+local function recharge(s,dt)
+    local cap=L:Limit(s)
+    if s.orbs>=cap then return end
+    local total=s.regen+dt
+    s.orbs=math.min(cap,s.orbs+math.floor(total/6))
+    s.regen=s.orbs==cap and 0 or total%6
+end
+local function covered(v)
+    return v.LuaHelper:GetModifierStack(ward)>0
+end
+local function wardEffect(p,v,s)
+    p.wardShown=true
+    pcall(function() GameMain:GetMod("NR_Art"):Flash(v,"lunarWard",1,nil,nil,s.wardLeft) end)
+end
+function L:Tick(n,p,dt,ready)
+    local s=self:State(p)
+    if not s then return end
+    s.wardCD=math.max(0,s.wardCD-dt)
+    if s.wardLeft then
+        s.wardLeft=s.wardLeft-dt
+        if s.wardLeft<=0 then
+            s.wardId,s.wardLeft,p.wardShown=nil,nil,nil
+        elseif not p.wardShown then
+            -- A reload may recreate the visual for the remaining time only.
+            local v=ThingMgr:FindThingByID(s.wardId)
+            if v and v.IsAlive and v.ViewPos and covered(v) then wardEffect(p,v,s) end
+        end
+    end
+    if s.active and (not ready or not n.ViewPos or p.active) then
+        self:Drop(n,p,"Лунный покров прерван.")
+    end
+    local battle=fighting(n)
+    if s.active then
+        local paid=math.min(dt,math.max(0,math.floor(n.LingV/18)))
+        if battle then paid=math.min(paid,math.ceil((500-s.heat)/2)) end
+        if paid>0 then main():Spend(n,paid*18) end
+        dt=dt-paid
+        -- Process at most ten training milestones. A newly unlocked slot
+        -- starts empty and accumulates time only after the milestone.
+        if battle then
+            s.heat=s.heat+2*paid
+            while paid>0 and s.xp<50 do
+                local step=math.min(paid,10-s.training)
+                recharge(s,step)
+                paid=paid-step
+                s.training=s.training+step
+                if s.training==10 then
+                    s.training=0
+                    s.xp=s.xp+5
+                    if s.xp==25 then say(n,"Открыта сферическая защита · Alt + E.") end
+                end
+            end
+        end
+        recharge(s,paid)
+        if s.heat>=500 then overload(n,p,s)
+        elseif dt>0 or n.LingV<=0 then self:Drop(n,p,"Для покрова закончилась ци.") end
+    end
+    s.cd=math.max(0,s.cd-dt)
+    if not s.active and not battle and n and n.IsAlive then rest(s,dt) end
+    if not sync(n,p,s) and s.active then self:Drop(n,p,"ACS не подтвердила бонус покрова.") end
+end
+function L:Target(n)
+    local list=ThingMgr.NpcList
+    if not list or not n.ViewPos then return end
+    local a,best,dist=n.ViewPos,nil,16*16
+    for i=0,list.Count-1 do
+        local v=list[i]
+        if v and v.ID~=n.ID and v.IsAlive and v.Camp==g_emFightCamp.Player and v.IsDisciple
+            and v.ViewPos and v.Hp and v.MaxHp and v.Hp>0 and v.Hp<v.MaxHp then
+            local b=v.ViewPos
+            local d=(a.x-b.x)^2+(a.z-b.z)^2+(a.y-b.y)^2
+            if d<=dist and (d<dist or not best or v.ID<best.ID) and not covered(v) then
+                best,dist=v,d
+            end
+        end
+    end
+    return best
+end
+function L:Offer(n,p)
+    local s=self:State(p)
+    if not s or s.xp<25 then return nil,"Сферическая защита откроется при мастерстве 25%." end
+    if not s.active or not valid(n,p) then return nil,"Нужен активный покров." end
+    if s.wardCD>0 then return nil,"Защита восстановится через "..s.wardCD.." с." end
+    if s.orbs<2 or n.LingV<180 then return nil,"Нужны 2 сферы и 180 ци." end
+    local v=self:Target(n)
+    if not v then return nil,"В радиусе 16 клеток нет раненых учеников без защиты." end
+    return v
+end
+function L:Protect(n,p,expected)
+    local v,why=self:Offer(n,p)
+    if not v then return say(n,why) end
+    if expected and expected~=v.ID then return say(n,"Цель изменилась. Выбери защиту заново.") end
+    local ok,applied=pcall(function()
+        local result=v.LuaHelper:AddModifier(ward)
+        return result and covered(v)
+    end)
+    if not ok or not applied then return say(n,"Не удалось наложить защиту.") end
+    local s=self:State(p)
+    s.wardCD,s.orbs,s.xp=20,s.orbs-2,math.min(100,s.xp+5)
+    if s.xp>=50 then s.training=0 end
+    s.heat=s.heat+40
+    main():Spend(n,180)
+    if s.heat>=500 then overload(n,p,s)
+    elseif n.LingV<=0 then self:Drop(n,p,"Для покрова закончилась ци.")
+    elseif not sync(n,p,s) then self:Drop(n,p,"Покров прерван.") end
+    s.wardId,s.wardLeft=v.ID,6
+    wardEffect(p,v,s)
+    say(n,iris():Name(v).." · щит +40% на 6 с. Осталось сфер · "..s.orbs)
+end
+function L:Report(n,p)
+    local s=self:State(p)
+    local cap=self:Limit(s)
+    local mode=s.active and "включён · 18 ци/с" or (s.lock and "перегрузка до 40%" or
+        (s.cd>0 and ("откат "..s.cd.." с") or "выключен · 180 ци"))
+    local msg="Покров · "..mode.."\nМастерство "..s.xp.."% · нагрузка "..string.format("%.1f",s.heat/5).."%"..
+        "\nСферы "..s.orbs.."/"..cap..(s.orbs<cap and (" · следующая через "..(6-s.regen).." с под покровом") or "")..
+        "\nСкорость +15% · щит +"..(2*s.orbs).."% при активном покрове"
+    local target,why=self:Offer(n,p)
+    if target then
+        msg=msg.."\n"..iris():Name(target).." · щит +40% на 6 с. Цена 180 ци и 2 сферы, нагрузка +8%."..
+            (s.heat>=460 and " Покров распадётся!" or (" Останется сфер · "..(s.orbs-2).."."))
+    else msg=msg.."\n"..why end
+    return msg,target
+end
