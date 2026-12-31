@@ -151,6 +151,40 @@ function UI:Gold(n,p,first)
         "Через 1 с клинок ударит по полосе 24 × 3 клетки. До пяти врагов. Направление закрепится при выборе.\n"..
         after.." При промахе плата за удар не взимается.",items)
 end
+function UI:Guard(n,p,first,current)
+    local L=GameMain:GetMod("NR_Lunar")
+    local s=L:State(p)
+    local why=L:GuardReason(n,s)
+    if why then return info(why) end
+    if main().focus~=n.ID or main().people[n.ID]~=p then return info("Выбор ученика изменился.") end
+    local warned=L:GuardRisk(n,s)
+    local list,items=L:GuardAllies(n),{}
+    if #list==0 then return info("Нужен другой внутренний ученик в пределах 16 клеток.") end
+    first=first or 1
+    if first>#list then first=1 end
+    for i=first,math.min(first+4,#list) do
+        local entry=list[i]
+        local id=entry.id
+        local v=find(id)
+        if v then
+            local title=name(v).." · №"..id.." · "..math.ceil(math.sqrt(entry.dist)).." кл. · "..
+                (entry.taken and "под охраной" or "врагов "..entry.count)
+            items[#items+1]={title,function(actor)
+                if current then
+                    local selected,record=current()
+                    if not selected or selected.ID~=actor.ID or record~=p then return info("Выбор ученика изменился.") end
+                end
+                L:Guard(actor,p,id,warned)
+            end}
+        end
+    end
+    if first>1 then items[#items+1]={"Назад",function(actor) self:Guard(actor,p,first-5,current) end} end
+    if first+4<#list then items[#items+1]={"Далее",function(actor) self:Guard(actor,p,first+5,current) end} end
+    items[#items+1]={"Отмена"}
+    menu(n,"Лунный страж · кого охранять?",name(n).." · 900 ци · нагрузка +35 · откат 120 с.\n"..
+        "9 → 0 сфер · щит +18% → +0%. Охрана 15 с, до пяти ударов по ближайшему врагу в радиусе 8 клеток."..
+        (warned and "\nВнимание! Из-за нагрузки или нехватки ци покров может распасться." or ""),items)
+end
 function UI:Shrine(n,p)
     local S=GameMain:GetMod("NR_Shrine")
     local msg,offer=S:Report(n,p)
@@ -177,6 +211,9 @@ function UI:Shrine(n,p)
         end
         if L:State(p).xp>=75 then
             items[#items+1]={"Золотое колесо · Alt + T",function(actor) self:Gold(actor,p) end}
+        end
+        if L:State(p).xp>=100 then
+            items[#items+1]={"Лунный страж · Alt + G",function(actor) self:Guard(actor,p) end}
         end
     elseif t and t.job then
         local job=t.job
@@ -294,7 +331,7 @@ function UI:Layout(n,p,paint)
     local active=C.lines[c.school]
     local L=GameMain:GetMod("NR_Lunar")
     local s=L:State(p)
-    local footer=s and 588 or 482
+    local footer=s and 608 or 482
     rect(0,0,792,footer+50,"16131B")
     rect(0,0,6,74,active.color)
     text(24,16,370,12,gold,"КНИГА КЛАНОВ    /    НАСЛЕДИЕ")
@@ -336,8 +373,8 @@ function UI:Layout(n,p,paint)
         local cyan="78EBDE"
         local cap=L:Limit(s)
         local heat=s.heat>=400 and "FF926E" or cyan
-        rect(24,472,744,100,"17262B")
-        rect(24,472,3,100,cyan)
+        rect(24,472,744,120,"17262B")
+        rect(24,472,3,120,cyan)
         text(38,482,220,16,cyan,"Тенсейган · "..s.xp.."%")
         text(38,512,225,13,fg,"Alt + Q · "..(s.active and "снять покров" or "покров"))
         local mode=s.lock and "Перегрузка до 40%" or s.active and "Скорость +15% · 18 ци/с" or
@@ -362,16 +399,20 @@ function UI:Layout(n,p,paint)
         local blade=s.xp<75 and "с 75%" or s.golden and "прицел" or
             (s.goldCD or 0)>0 and (math.ceil(s.goldCD).." с") or "6 сфер"
         text(497,551,264,13,gold,"Alt + T · клинок · "..blade)
+        local g=s.guardian
+        local guard=s.xp<100 and "с 100%" or g and ("№"..g.allyId.." · "..math.ceil(g.left).." с") or
+            (s.guardCD or 0)>0 and (math.ceil(s.guardCD).." с") or "9 сфер"
+        text(497,568,264,13,cyan,"Alt + G · страж · "..guard)
     end
     rect(0,footer,792,50,"221C25")
     text(23,footer+15,551,14,fg,"Shift + W   ·   Выбрать ученика и настроить приёмы")
     text(595,footer+15,186,14,gold,"Shift + A   ·   Закрыть")
 end
 function UI:Card(n,p)
-    local ok=art():Panel("clans",792,p.clan.shrine and p.clan.shrine.awake and 638 or 532,function(paint) self:Layout(n,p,paint) end)
+    local ok=art():Panel("clans",792,p.clan.shrine and p.clan.shrine.awake and 658 or 532,function(paint) self:Layout(n,p,paint) end)
     if not ok then info(self:Report(n,p)) end
 end
-function UI:Key(id)
+function UI:Key(id,current)
     local m,A=main(),art()
     local card=A.panelKind=="clans"
     if A.panel then A:Close() end
@@ -388,6 +429,7 @@ function UI:Key(id)
     local p=n and m.people[n.ID]
     if not usable(n) or not p or not p.clan then return info("Сначала выбери носителя через Shift + W.") end
     if id=="NR_ClanCloak" then return GameMain:GetMod("NR_Lunar"):Toggle(n,p) end
+    if id=="NR_ClanGuard" then return self:Guard(n,p,nil,current) end
     if id=="NR_ClanGold" then return self:Gold(n,p) end
     if id=="NR_ClanWheel" then return self:Wheel(n,p) end
     if id=="NR_ClanWard" then return GameMain:GetMod("NR_Lunar"):Protect(n,p) end

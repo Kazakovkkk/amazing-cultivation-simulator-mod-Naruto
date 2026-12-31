@@ -45,6 +45,7 @@ end
 function L:Drop(n,p,reason)
     local s=self:State(p)
     if not s then return end
+    self:EndGuard(p,s)
     if s.golden then self:CancelGold(p,s) end
     local was=s.active
     if was then s.active=false s.cd=12 end
@@ -369,6 +370,112 @@ function L:GoldFrame(n,p,s,dt)
     elseif not sync(n,p,s) then self:Drop(n,p,"Покров прерван.") end
     say(n,"Золотое колесо · поражено "..count.." · осталось сфер "..s.orbs)
 end
+-- One owner, one protected disciple. Save IDs and timers, never Unity objects.
+L.guard={cost=900,orbs=9,heat=175,range=16,radius=8,life=15,cd=120,hit=.7}
+local function wardable(owner,v)
+    return v and v.ID~=owner.ID and v.IsAlive and v.IsDisciple
+        and v.Camp==g_emFightCamp.Player and v.ViewPos
+end
+local function claimed(id)
+    for _,p in pairs(main().people) do
+        local t=p.clan and p.clan.shrine
+        local g=t and t.mantle and t.mantle.guardian
+        if g and g.allyId==id then return true end
+    end
+    return false
+end
+local function threat(ally,v)
+    return GameMain:GetMod("NR_Duel").Hostile(v) and distance2(ally,v)<=L.guard.radius^2
+end
+function L:GuardTarget(ally)
+    local entry=nearby(ally,threat)[1]
+    return entry and entry.id
+end
+function L:GuardAllies(n)
+    local list=nearby(n,function(owner,v)
+        return wardable(owner,v) and distance2(owner,v)<=L.guard.range^2
+    end)
+    for _,entry in ipairs(list) do
+        local v=ThingMgr:FindThingByID(entry.id)
+        entry.count=v and #nearby(v,threat) or 0
+        entry.taken=claimed(entry.id)
+    end
+    return list
+end
+function L:GuardRisk(n,s)
+    return s.heat>=295 or n.LingV<=self.guard.cost+18*self.guard.life
+end
+function L:GuardReason(n,s)
+    if not s or s.xp<100 then return "Нужно 100% мастерства Тенсейгана." end
+    if s.guardian then return "Охрана · №"..s.guardian.allyId.." · "..math.ceil(s.guardian.left).." с" end
+    if (s.guardCD or 0)>0 then return "Откат стража · "..math.ceil(s.guardCD).." с." end
+    if not s.active then return "Включи Лунный покров." end
+    if s.golden then return "Дождись удара клинка." end
+    if not fighting(n) then return "Страж доступен в бою." end
+    if s.heat+self.guard.heat>=500 then return "Приём разрушит покров. Снизь нагрузку ниже 65%." end
+    if s.orbs<self.guard.orbs or n.LingV<self.guard.cost+18 then return "Нужны 9 сфер и 918 ци с учётом покрова." end
+end
+local function guardTrace(p,s,event)
+    local g=s.guardian
+    print("[NarutoUniverse] Guardian "..event.." owner="..p.id.." ally="..g.allyId..
+        " t="..string.format("%.2f",L.guard.life-g.left).." orbs="..s.orbs.." load="..(s.heat/5))
+end
+function L:EndGuard(p,s,reason)
+    if not s.guardian then return end
+    guardTrace(p,s,reason or "cloak-off")
+    s.guardian=nil
+    pcall(function() GameMain:GetMod("NR_Art"):EndGuardian(p.id) end)
+end
+function L:Guard(n,p,id,warned)
+    if main().focus~=n.ID or not valid(n,p) then return end
+    local s,d=self:State(p),self.guard
+    local why=self:GuardReason(n,s)
+    if why then return say(n,why) end
+    local ally=ThingMgr:FindThingByID(id)
+    if not wardable(n,ally) or distance2(n,ally)>d.range^2 then
+        return say(n,"Ученик недоступен или дальше 16 клеток.")
+    end
+    if claimed(id) then return say(n,"Этого ученика уже охраняют.") end
+    if not warned and self:GuardRisk(n,s) then return say(n,"Есть риск потери покрова. Повтори выбор.") end
+    local target=nearby(ally,threat)[1]
+    if not target then return say(n,"В радиусе 8 клеток от ученика нет сражающихся врагов.") end
+    local before=s.orbs
+    s.orbs=before-d.orbs
+    local ok,applied=pcall(sync,n,p,s)
+    if not ok or not applied then
+        s.orbs=before
+        pcall(sync,n,p,s)
+        return say(n,"Нет подтверждения щита. Вызов отменён.")
+    end
+    s.guardian={allyId=id,left=d.life,nextHit=1}
+    s.guardCD,s.heat,s.regen=d.cd,s.heat+d.heat,0
+    main():Spend(n,d.cost)
+    guardTrace(p,s,"start qi=-900")
+    say(n,"Лунный страж · "..iris():Name(ally).." · 15 с. Свободных сфер нет.")
+    return true
+end
+-- The main clock splits long updates at hit deadlines. The normal cloak
+-- upkeep for that interval runs first and can interrupt this projection.
+function L:GuardFrame(n,p,s,dt)
+    local g=s.guardian
+    if not g then return end
+    local ally=ThingMgr:FindThingByID(g.allyId)
+    if not n or not s.active or p.fault or not valid(n,p) or not wardable(n,ally) then
+        return self:EndGuard(p,s,"unavailable")
+    end
+    g.left,g.nextHit=g.left-dt,g.nextHit-dt
+    if g.left<=1e-7 then return self:EndGuard(p,s,"finished") end
+    if g.nextHit>1e-7 then return end
+    g.nextHit=g.nextHit+3
+    local id=self:GuardTarget(ally)
+    if not id then return guardTrace(p,s,"no-target") end
+    local v=ThingMgr:FindThingByID(id)
+    local D=GameMain:GetMod("NR_Duel")
+    if threat(ally,v) and D:PathHit(v,D:PathPower(n)*self.guard.hit,"Лунный страж") then
+        guardTrace(p,s,"hit target="..id)
+        pcall(function() GameMain:GetMod("NR_Art"):GuardianHit(n,ally,v) end)
+    end
+end
 function L:Report(n,p)
     local s=self:State(p)
     local cap=self:Limit(s)
@@ -377,6 +484,7 @@ function L:Report(n,p)
     local msg="Покров · "..mode.."\nМастерство "..s.xp.."% · нагрузка "..string.format("%.1f",s.heat/5).."%"..
         "\nСферы "..s.orbs.."/"..cap..(s.orbs<cap and (" · следующая через "..(6-s.regen).." с под покровом") or "")..
         "\nСкорость +15% · щит +"..(2*s.orbs).."% при активном покрове"
+    if s.xp>=100 then msg=msg.."\nСтраж · "..(self:GuardReason(n,s) or "готов · 9 сфер и 900 ци") end
     local target,why=self:Offer(n,p)
     if target then
         msg=msg.."\n"..iris():Name(target).." · щит +40% на 6 с. Цена 180 ци и 2 сферы, нагрузка +8%."..

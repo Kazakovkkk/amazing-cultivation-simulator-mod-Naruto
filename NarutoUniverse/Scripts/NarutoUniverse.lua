@@ -149,7 +149,7 @@ function mod:OnLoad(data)
     self.family.refresh=true
     self.doctor,self.salve=data.doctor,tonumber(data.salve) or 0
     self.vault,self.burns=snapshot(data.vault or {}),snapshot(data.burns or {})
-    self.people, self.elapsed = {}, 0
+    self.people, self.elapsed = {}, (data.guardPhase or 0)%1
     self.founder=data.founder
     if data.people then
         for _,saved in pairs(data.people) do
@@ -169,10 +169,14 @@ function mod:OnInit()
     -- ACS 1.268 loads the slot before MainManager.Run calls GameMain.Init.
     -- Only a fresh game needs initial data here. OnLeave clears the old slot.
     if not self.people then self:OnLoad(nil) end
-    log("0.7.6 init")
+    log("0.7.7 init")
 end
 function mod:OnSave()
     local result = {doctor=self.doctor,salve=self.salve,vault=snapshot(self.vault),burns=snapshot(self.burns),founder=self.founder, focus=self.focus, people={}}
+    for _,p in pairs(self.people) do
+        local t=p.clan and p.clan.shrine
+        if t and t.mantle and t.mantle.guardian then result.guardPhase=self.elapsed break end
+    end
     result.moon=snapshot(self.moon)
     result.raid=snapshot(self.raid)
     result.family=snapshot(self.family)
@@ -521,6 +525,7 @@ function mod:OnSetHotKey()
     keys[#keys+1]={ID="NR_RaidMenu",Name="Вражеские додзюцу — бой и шансы",Type="Mod",InitialKey1="LeftControl+W",InitialKey2=""}
     keys[#keys+1]={ID="NR_ClanCloak",Name="Тенсейган — лунный покров",Type="Mod",InitialKey1="LeftAlt+Q",InitialKey2=""}
     keys[#keys+1]={ID="NR_ClanWard",Name="Тенсейган — сферическая защита",Type="Mod",InitialKey1="LeftAlt+E",InitialKey2=""}
+    keys[#keys+1]={ID="NR_ClanGuard",Name="Тенсейган — Лунный страж",Type="Mod",InitialKey1="LeftAlt+G",InitialKey2=""}
     keys[#keys+1]={ID="NR_ClanGold",Name="Тенсейган — Золотое колесо",Type="Mod",InitialKey1="LeftAlt+T",InitialKey2=""}
     keys[#keys+1]={ID="NR_ClanWheel",Name="Тенсейган — Серебряное колесо",Type="Mod",InitialKey1="LeftAlt+R",InitialKey2=""}
     return keys
@@ -963,7 +968,7 @@ local function step(p,dt)
     p.lastQi=rinne():Active(p) and n.LingV or nil
     p.pretaQi=p.rinne and p.rinne.paths and p.rinne.paths.guard and p.lastQi or nil
 end
-function mod:OnStep(dt)
+local function advanceWorld(self,dt)
     if not dt or dt<=0 then return end
     for id,p in pairs(self.people) do
         local t=p.clan and p.clan.shrine
@@ -984,9 +989,11 @@ function mod:OnStep(dt)
         end
     end
     self.elapsed=self.elapsed+dt
-    if self.elapsed<1 then return end
-    local seconds=math.floor(self.elapsed)
-    self.elapsed=self.elapsed-seconds
+    -- Match the spell deadline tolerance. Ten 0.1 s updates may total
+    -- 0.9999999999999999. Upkeep must still precede a hit at that instant.
+    if self.elapsed<1-1e-7 then return end
+    local seconds=math.floor(self.elapsed+1e-7)
+    self.elapsed=math.max(0,self.elapsed-seconds)
     local raids=GameMain:GetMod("NR_Raid")
     local good,why=pcall(raids.Tick,raids,self.raid,seconds)
     if not good then raids:Warn(why) end
@@ -1020,6 +1027,47 @@ function mod:OnStep(dt)
                 pcall(function() syncGaze(ThingMgr:FindThingByID(id),p,0) end)
             end
         end
+    end
+end
+
+function mod:OnStep(dt)
+    if not dt or dt<=0 then return end
+    local active
+    for _,p in pairs(self.people) do
+        local t=p.clan and p.clan.shrine
+        local s=t and t.mantle
+        if s then
+            if (s.guardCD or 0)>0 then
+                s.guardCD=s.guardCD-dt
+                if s.guardCD<1e-7 then s.guardCD=0 end
+            end
+            if s.guardian then
+                active=active or {}
+                active[#active+1]={p=p,s=s}
+            end
+        end
+    end
+    if not active then return advanceWorld(self,dt) end
+    table.sort(active,function(a,b) return a.p.id<b.p.id end)
+    local L=GameMain:GetMod("NR_Lunar")
+    while dt>0 do
+        local part=dt
+        for _,entry in ipairs(active) do
+            local g=entry.s.guardian
+            if g then part=math.min(part,math.max(1e-7,math.min(g.left,g.nextHit))) end
+        end
+        advanceWorld(self,part)
+        for _,entry in ipairs(active) do
+            local p,s=entry.p,entry.s
+            if s.guardian then
+                local ok,err=pcall(L.GuardFrame,L,ThingMgr:FindThingByID(p.id),p,s,part)
+                if not ok then
+                    L:EndGuard(p,s)
+                    log("guardian: "..tostring(err))
+                end
+            end
+        end
+        dt=dt-part
     end
 end
 

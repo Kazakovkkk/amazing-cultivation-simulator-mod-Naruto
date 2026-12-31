@@ -7,7 +7,7 @@ local function page(list,title,tint,stat)
     list[#list+1]=group
     return function(id,label,icon,tip,reason,cd,on)
         local left=math.ceil(cd or 0)
-        if left>0 then reason="Откат · "..left.." с" end
+        if left>0 and not (id=="ClanGuard" and on) then reason="Откат · "..left.." с" end
         group[#group+1]={id=id,label=label,icon=icon,tip=tip..(reason and ("\n"..reason) or ""),
             blocked=reason,cd=left,on=on}
     end
@@ -109,6 +109,12 @@ local function clan(list,n,p)
             get("NR_Lunar"):WheelReason(n,s),s and s.wheelCD)
         add("ClanGold","Клинок","blade","Золотое колесо · 6 сфер и 650 ци\nУдар через 1 с · 24 × 3 клетки · до 5 врагов",
             get("NR_Lunar"):GoldReason(n,s),s and s.goldCD)
+        local g=s and s.guardian
+        local ally=g and ThingMgr:FindThingByID(g.allyId)
+        local tip=ally and ("Лунный страж · "..get("NR_Iris"):Name(ally)) or
+            "Лунный страж · 9 сфер и 900 ци\nОхрана союзника на 15 с · радиус удара 8"
+        add("ClanGuard","Страж","sentinel",tip,get("NR_Lunar"):GuardReason(n,s),
+            g and g.left or s and s.guardCD,g~=nil)
     end
     add("clan","Клан","book","Школа, святилище и тренировка Хьюга")
 end
@@ -190,5 +196,6 @@ function B:Use(n,p,id,current)
     if id=="clan" then return get("NR_ClanBook"):Choose(n) end
     if not p or m.people[n.ID]~=p then return end
     m.focus=n.ID
+    if id=="ClanGuard" then return get("NR_ClanBook"):Key("NR_ClanGuard",current) end
     m:OnHotKey("NR_"..id,"down")
 end

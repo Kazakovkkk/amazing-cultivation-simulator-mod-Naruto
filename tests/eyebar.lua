@@ -58,7 +58,7 @@ local function control(tip)
     end
     error(tip)
 end
-local svg={'<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="646" viewBox="0 0 540 323" font-family="Arial">','<rect x="0" y="0" width="540" height="323" fill="#34333D"/>'}
+local svg={'<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="646" viewBox="0 0 660 323" font-family="Arial">','<rect x="0" y="0" width="660" height="323" fill="#34333D"/>'}
 local function capture(y)
     if not eyePreview then return end
     local function draw(v,x,y,alpha)
@@ -76,7 +76,7 @@ local function capture(y)
         end
         for _,c in ipairs(v.children) do draw(c,x+c.x,y+c.y,alpha) end
     end
-    draw(B.bar.root,(540-B.bar.root.width)/2,y,1)
+    draw(B.bar.root,(660-B.bar.root.width)/2,y,1)
 end
 m:OnLoad({})
 for _,v in ipairs({n,h,e}) do
@@ -209,7 +209,7 @@ click("ClanCloak")
 assert(cloak.active and h.features.NR_LunarCloak_6)
 h.FightBody.IsFighting=true
 render()
-capture(222)
+assert(find("ClanGuard").tooltips:find("100%",1,true))
 local previous,choice,cancel=WorldLua.ShowStoryBox
 function WorldLua:ShowStoryBox(msg,title,options,cb)
     assert(title:find("Серебряное колесо",1,true))
@@ -237,6 +237,28 @@ n.Hp,n.MaxHp=30,100
 function n.LuaHelper:GetModifierStack(k) return n.effects[k] and 1 or 0 end
 click("ClanWard")
 assert(cloak.orbs==4 and n.effects.NR_LunarWard)
+cloak.xp,cloak.orbs,cloak.heat=100,9,180
+render()
+capture(222)
+choice=nil
+function WorldLua:ShowStoryBox(msg,title,options,cb)
+    assert(title:find("Лунный страж",1,true) and options[1]:find("№1",1,true))
+    choice=cb
+end
+click("ClanGuard")
+assert(choice)
+current.thing=n
+choice(0)
+assert(not cloak.guardian and not cloak.guardCD and cloak.orbs==9)
+current.thing=h
+render()
+click("ClanGuard")
+choice(0)
+WorldLua.ShowStoryBox=previous
+render()
+assert(cloak.guardian and cloak.guardian.allyId==1 and cloak.orbs==0)
+assert(find("ClanGuard").tooltips:find("15 с",1,true))
+ctx.write("Guardian eye bar selection, active timer and tooltip passed")
 local after=find("ClanCloak").onClick.cb
 local old=B.bar.root
 m:OnLoad(m:OnSave())

@@ -206,7 +206,73 @@ local function arc(radius,y,start,span,segments,depth)
     end
     return points
 end
+-- Faceted stone plates, a floating half-mask and articulated gauntlets.
+-- Coordinates are local to the root, except arm sections relative to the joints.
+local function sentinelShape(line)
+    local moon,edge,rock="5DFFDF","DEFFF9","98ADBF"
+    local function band(y,x,z,r,d,tint,joint,offset)
+        local pts={}
+        for i=0,8 do
+            local a=(i+.5)*pi/4
+            pts[i+1]={x+r*cos(a),y,z+d*sin(a)}
+        end
+        line(pts,offset or .075,joint,tint)
+        return pts
+    end
+    local function plate(y1,y2,r1,r2,z,tint,joint)
+        -- Inset courses of slate leave gaps between the floating plates.
+        for i=1,3 do
+            local t=(i-.5)/3
+            local r=(r1+(r2-r1)*t)*.92
+            band(y1+(y2-y1)*t,0,z,r,r*.65,({"354558","455C6C","586F7F"})[i],joint,(y2-y1)*.43)
+        end
+        local a=band(y1,0,z,r1,r1*.65,rock,joint)
+        local b=band(y2,0,z,r2,r2*.65,tint,joint)
+        local path={}
+        for i=1,8 do
+            path[#path+1]=a[i]
+            path[#path+1]=b[i]
+        end
+        path[#path+1]=a[1]
+        line(path,.033,joint,"738D9C")
+    end
+    plate(.48,1.52,.38,.72,0,moon)
+    plate(1.64,2.77,.67,1.29,0,edge)
+    plate(2.94,3.98,.49,.73,.02,moon)
+    band(3.75,0,0,.81,.56,rock,nil,.13)
+    line({{-.5,3.54,.35},{0,3.41,.57},{.5,3.54,.35}},.245,nil,"182C39")
+    for _,k in ipairs({-1,1}) do
+        line({{0,2.06,.77},{k*1.03,2.53,.47},{k*1.29,2.88,.18},{k*.7,2.73,.65},{0,2.37,.82}},.093,nil,moon)
+        line({{k*.08,3.44,.48},{k*.48,3.56,.38},{k*.29,3.41,.46}},.076,nil,edge)
+        line({{k*.18,3.12,.4},{k*.46,3.27,.36},{k*.74,3.9,.26},{k*.94,4.33,0},{k*.46,4.03,.22}},.072,nil,rock)
+        plate(-.35,.19,.32,.54,0,edge,k)
+        plate(-1.04,-.43,.22,.35,0,rock,k)
+        plate(-1.02,-.06,.45,.32,0,moon,2*k)
+        band(-.84,0,0,.49,.36,edge,2*k)
+        line({{0,-.11,.26},{k*.21,-.51,.27},{0,-.87,.36},{-k*.21,-.51,.27},{0,-.11,.26}},.071,2*k,moon)
+    end
+    line({{0,2.65,.85},{.21,2.27,.91},{0,1.92,.76},{-.21,2.27,.91},{0,2.65,.85}},.115,nil,edge)
+    line({{0,4.16,.52},{.12,3.91,.54},{0,3.68,.56},{-.12,3.91,.54},{0,4.16,.52}},.088,nil,edge)
+    local crescent={}
+    for i=0,36 do
+        local angle=pi*(.78+1.44*i/36)
+        crescent[i+1]={1.72*cos(angle),3.77+1.36*sin(angle),-.64}
+    end
+    line(crescent,.083,nil,moon)
+    band(.12,0,0,.87,.87,moon,nil,.05)
+end
 function A:Geometry(kind,level,weapon,line,shot)
+    if kind=="moonGuardian" then return sentinelShape(line) end
+    if kind=="moonImpact" then
+        local a,b=shot.start,shot.finish
+        local dx,dy,dz=b.x-a.x,b.y-a.y,b.z-a.z
+        line({{0,2.2,0},{dx*.55,dy*.5+2.55,dz*.55},{dx,dy+.9,dz}},.102)
+        for k=0,5 do
+            local x,z=cos(k*pi/3),sin(k*pi/3)
+            line({{dx,dy+.83,dz},{dx+.74*x,dy+1.54,dz+.74*z}},.058)
+        end
+        return
+    end
     if shot and shot.personal then return GameMain:GetMod("NR_PersonalFX"):Shape(shot,line) end
     if kind=="goldAim" or kind=="goldBlade" then
         local a,b=shot.start,shot.finish
@@ -716,7 +782,7 @@ local function create(f,n,hex,form,weapon)
         local line=child:AddComponent(typeof(U.LineRenderer))
         line.useWorldSpace=false
         line.sharedMaterial=f.material
-        local tint=rod and color("171322",1) or c
+        local tint=type(rod)=="string" and color(rod,.87) or rod and color("171322",1) or c
         line.startColor=tint
         line.endColor=tint
         line.startWidth=thickness
@@ -742,6 +808,7 @@ glow.burst,glow.lava,glow.scorch=glow.fire,glow.fire,glow.fire
 glow.moon=glow.mirror
 glow.lunar=glow.mirror
 glow.lunarWard=glow.mirror
+glow.moonImpact=glow.mirror
 glow.goldAim,glow.goldBlade=glow.mirror,glow.fire
 glow.silver=glow.wind or glow.mirror
 glow.strain,glow.collapse=glow.illusion,glow.drain
@@ -756,7 +823,7 @@ local tints={fire="FB491D",illusion="FF265A",mirror="91E7FF",drain="32E5B8",awak
     arms="FFAD55",salvo="FF6A37",cannon="FFDD84",body="FF956F",
     read="FFACD6",learn="FFD1C6",rend="FF537F",extract="FF779C",
     absorb="57E7CF",drainQi="38C5BE",restoreQi="88FBC4",barrier="8FEFFF",
-    goldAim="FFB037",goldBlade="FFDF65",
+    moonImpact="79FFEA",goldAim="FFB037",goldBlade="FFDF65",
     silver="D3F9FF",lunarWard="92FFFA",lunar="51FFED",moon="92DEF0",strain="FFAA59",collapse="FF5269",tensei="8DF6D0",naraka="DC94FF",rinne="BE8AFF",wind="73FBD8",bolt="C199FF",earth="DDAC66",water="43A8FF",scorch="FF8C32",
     plasma="FF709B",lava="FF520E",steam="DAF3FF",typhoon="51F8FD",magnet="D88AFF",
     ice="97F1FF",burst="FFC03C",storm="628DFF",timber="73CD64",
@@ -777,6 +844,7 @@ function A:Flash(n,kind,index,start,finish,life)
     if kind=="silver" then f.life=1.6 end
     if kind=="goldAim" then f.life=life or 1 end
     if kind=="goldBlade" then f.life=.72 end
+    if kind=="moonImpact" then f.life=.24 end
     local ok,err=pcall(create,f,n,tints[kind] or palette[index])
     if not ok then
         destroy(f)
@@ -823,8 +891,65 @@ local function mantle(A,id,n,count,dt)
         joint.transform.localEulerAngles=U.Vector3(20*sin(angle),age*105,20*cos(angle))
     end
 end
+function A:EndGuardian(id)
+    if self.sentinels then destroy(self.sentinels[id]) self.sentinels[id]=nil end
+end
+function A:GuardianHit(n,ally,v)
+    local f=self.sentinels and self.sentinels[n.ID]
+    local a,b=f and f.root.transform.position or ally.ViewPos,v.ViewPos
+    self:Flash(n,"moonImpact",1,{x=a.x,y=a.y,z=a.z},{x=b.x,y=b.y,z=b.z})
+end
+local function sentinel(A,id,g,dt)
+    local ally=ThingMgr:FindThingByID(g.allyId)
+    if not ally or not ally.IsAlive or not ally.ViewPos then return A:EndGuardian(id) end
+    A.sentinels=A.sentinels or {}
+    local f=A.sentinels[id]
+    if not f then
+        f={kind="moonGuardian",joints={},dx=0,dz=1,aimWait=0}
+        A.sentinels[id]=f
+        create(f,ally,"6FFDE0")
+    end
+    local U=CS.UnityEngine
+    local at=ally.ViewPos
+    f.aimWait=f.aimWait-dt
+    if f.aimWait<=0 then
+        f.aimWait=.2
+        f.target=GameMain:GetMod("NR_Lunar"):GuardTarget(ally)
+    end
+    local v=f.target and ThingMgr:FindThingByID(f.target)
+    if v and v.ViewPos then
+        local dx,dz=v.ViewPos.x-at.x,v.ViewPos.z-at.z
+        local r=math.sqrt(dx*dx+dz*dz)
+        if r>.01 then f.dx,f.dz=dx/r,dz/r end
+    end
+    local t=15-g.left
+    local tr=f.root.transform
+    tr.position=U.Vector3(at.x-1.6*f.dx,at.y+.1+.06*sin(3*t),at.z-1.6*f.dz)
+    tr.localEulerAngles=U.Vector3(0,math.atan(f.dx,f.dz)*180/pi,0)
+    local scale=math.min(1,.05+t/.3,g.left/.4)
+    tr.localScale=U.Vector3(scale,scale,scale)
+    local nextHit=g.nextHit
+    local swing=math.max(0,math.min(1,(.47-nextHit)/.36))
+    local recoil=math.max(0,1-(3-nextHit)/.36)
+    local arm=(math.floor((t+nextHit-1)/3+.5)%2==0) and 1 or -1
+    for _,joint in ipairs(f.joints) do
+        local k=joint.side>0 and 1 or -1
+        local lift=v and (k==arm and swing or recoil) or 0
+        local shoulder=(18+5*sin(3*t+k)+72*lift)*pi/180
+        local bend=44-36*lift
+        local x,y,z=1.38*k,2.77,.02
+        if math.abs(joint.side)==2 then
+            y,z=y-1.09*cos(shoulder),z+1.09*sin(shoulder)
+            shoulder=shoulder+bend*pi/180
+        end
+        joint.transform.localPosition=U.Vector3(x,y,z)
+        joint.transform.localEulerAngles=U.Vector3(-shoulder*180/pi,0,0)
+    end
+end
 function A:Cleanup()
     self:Close()
+    for _,f in pairs(self.sentinels or {}) do destroy(f) end
+    self.sentinels={}
     for _,f in pairs(self.mantles or {}) do destroy(f) end
     self.mantles={}
     for _,f in pairs(self.spirits or {}) do destroy(f) end
@@ -858,6 +983,14 @@ function A:Animate(dt)
     for id,p in pairs(main().people) do
         local t=p.clan and p.clan.shrine
         local s=t and t.mantle
+        if s and s.active and s.guardian and not self.sentinelWarn then
+            local ok,err=pcall(sentinel,self,id,s.guardian,dt)
+            if not ok then
+                self:EndGuardian(id)
+                self.sentinelWarn=true
+                print("[NarutoUniverse] guardian FX "..tostring(err))
+            end
+        elseif self.sentinels and self.sentinels[id] then self:EndGuardian(id) end
         if s and s.active and not self.mantleWarn then
             local n=ThingMgr:FindThingByID(id)
             if n and n.IsAlive and n.ViewPos then
@@ -913,7 +1046,9 @@ function A:Animate(dt)
             if f.kind=="rinne" then spin=-110 radius=0.25+1.15*f.age end
             if f.kind=="burst" or f.kind=="water" then radius=0.25+f.age*1.35 end
             local phase=f.age/lifetime
-            if f.kind=="goldAim" then
+            if f.kind=="moonImpact" then
+                spin,radius,s=0,1,1-.2*phase
+            elseif f.kind=="goldAim" then
                 spin,radius,s=0,1,1+.4*sin(phase*4*pi)
             elseif f.kind=="goldBlade" then
                 spin,radius,s=0,math.min(1,.28+phase*6),.2+1.15*sin(phase*pi)

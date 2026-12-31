@@ -190,7 +190,7 @@ do
     local s=mods.NR_Lunar:State(p)
     s.xp,s.active,s.orbs,s.regen,s.heat,s.wardCD=75,true,6,4,270,11
     out={}
-    add('<svg xmlns="http://www.w3.org/2000/svg" width="1584" height="1276" viewBox="0 0 792 638" font-family="DejaVu Sans">')
+    add('<svg xmlns="http://www.w3.org/2000/svg" width="1584" height="1316" viewBox="0 0 792 658" font-family="DejaVu Sans">')
     B:Layout(n,p,primitive)
     add("</svg>")
     local preview=table.concat(out,"\n")
@@ -511,6 +511,51 @@ do
     A:OnStep(0.3)
     assert(#A.flashes==0 and not A.disabled)
     p.clan,n.ViewPos=old,orig
+end
+do
+    local old,lookup,list,camps=p.clan,ThingMgr.FindThingByID,ThingMgr.NpcList,g_emFightCamp
+    local ally={ID=70,IsAlive=true,ViewPos={x=6,y=0,z=3}}
+    local foe={ID=71,IsAlive=true,Camp=2,ViewPos={x=9,y=0,z=3},FightBody={IsFighting=true}}
+    g_emFightCamp={Player=1,Enemy=2}
+    ThingMgr.NpcList={Count=2,[0]=ally,[1]=foe}
+    function ThingMgr:FindThingByID(id)
+        if id==70 then return ally end
+        if id==71 then return foe end
+        return lookup(self,id)
+    end
+    local g={allyId=70,left=14.9,nextHit=.9}
+    local cloak={active=true,orbs=0,guardian=g}
+    p.clan={shrine={awake=true,mantle=cloak}}
+    A:OnStep(.1)
+    local f=assert(A.sentinels[n.ID])
+    local tr=f.root.transform
+    assert(not A.sentinelWarn and #f.joints>=12 and tr.localScale.y<1)
+    assert(math.abs(tr.position.x-4.4)<.001 and math.abs(tr.localEulerAngles.y-90)<.01)
+    local arm
+    for _,j in ipairs(f.joints) do if j.side==1 then arm=j.transform end end
+    local angle=arm.localEulerAngles.x
+    ally.ViewPos={x=9,y=0,z=1}
+    g.left,g.nextHit=14.1,.1
+    A:OnStep(.8)
+    assert(tr.position.x==9 and tr.localEulerAngles.y==0 and tr.localScale.x==1)
+    assert(arm.localEulerAngles.x<angle-45)
+    A:GuardianHit(n,ally,foe)
+    A:OnStep(.1)
+    assert(#A.flashes==1 and A.flashes[1].kind=="moonImpact")
+    if arg[16] then dofile("tests/guardian_preview.lua")(A,n,g,f,arg[16]) end
+    g.left,g.nextHit=.2,1.2
+    A:OnStep(.3)
+    assert(tr.localScale.x<=.51 and #A.flashes==0)
+    cloak.guardian=nil
+    A:OnStep(.1)
+    assert(not A.sentinels[n.ID] and A.mantles[n.ID] and not A.disabled)
+    cloak.guardian=g
+    A:OnStep(.1)
+    assert(A.sentinels[n.ID])
+    A:Cleanup()
+    assert(not next(A.sentinels) and not next(A.mantles))
+    p.clan,ThingMgr.FindThingByID,ThingMgr.NpcList,g_emFightCamp=old,lookup,list,camps
+    print("Guardian model, direction, joints, attack, impact, expiry and cleanup passed")
 end
 print("Lunar mantle, moving sphere cores, rings, empty orbit and six-second ward cleanup passed")
 before=lines

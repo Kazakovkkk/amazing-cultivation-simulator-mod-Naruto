@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1584" height="1276" viewBox="0 0 792 638" font-family="DejaVu Sans">
-<rect x="0" y="0" width="792" height="638" fill="#16131B"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1584" height="1316" viewBox="0 0 792 658" font-family="DejaVu Sans">
+<rect x="0" y="0" width="792" height="658" fill="#16131B"/>
 <rect x="0" y="0" width="6" height="74" fill="#ACA6FF"/>
 <text x="24" y="28" font-size="12" fill="#E6B676">КНИГА КЛАНОВ / НАСЛЕДИЕ</text>
 <text x="23" y="61" font-size="25" fill="#FAEDD9">Лян</text>
@@ -158,8 +158,8 @@
 <text x="141" y="445" font-size="13" fill="#BCADB4">Щит и скорость для группы на 14 с</text>
 <text x="497" y="421" font-size="14" fill="#FAEDD9">230 ци / 75 с</text>
 <text x="497" y="444" font-size="12" fill="#58DDB1">Готово</text>
-<rect x="24" y="472" width="744" height="100" fill="#17262B"/>
-<rect x="24" y="472" width="3" height="100" fill="#78EBDE"/>
+<rect x="24" y="472" width="744" height="120" fill="#17262B"/>
+<rect x="24" y="472" width="3" height="120" fill="#78EBDE"/>
 <text x="38" y="498" font-size="16" fill="#78EBDE">Тенсейган · 75%</text>
 <text x="38" y="525" font-size="13" fill="#FAEDD9">Alt + Q · снять покров</text>
 <text x="38" y="550" font-size="13" fill="#BCADB4">Скорость +15% · 18 ци/с</text>
@@ -195,7 +195,8 @@
 <text x="497" y="530" font-size="13" fill="#FAEDD9">Alt + E · защита · 11 с</text>
 <text x="497" y="547" font-size="13" fill="#FAEDD9">Alt + R · вихрь · 3 сферы</text>
 <text x="497" y="564" font-size="13" fill="#E6B676">Alt + T · клинок · 6 сфер</text>
-<rect x="0" y="588" width="792" height="50" fill="#221C25"/>
-<text x="23" y="617" font-size="14" fill="#FAEDD9">Shift + W · Выбрать ученика и настроить приёмы</text>
-<text x="595" y="617" font-size="14" fill="#E6B676">Shift + A · Закрыть</text>
+<text x="497" y="581" font-size="13" fill="#78EBDE">Alt + G · страж · с 100%</text>
+<rect x="0" y="608" width="792" height="50" fill="#221C25"/>
+<text x="23" y="637" font-size="14" fill="#FAEDD9">Shift + W · Выбрать ученика и настроить приёмы</text>
+<text x="595" y="637" font-size="14" fill="#E6B676">Shift + A · Закрыть</text>
 </svg>

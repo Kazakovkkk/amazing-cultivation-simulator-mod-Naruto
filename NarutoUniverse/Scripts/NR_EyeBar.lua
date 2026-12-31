@@ -123,6 +123,18 @@ local function emblem(box,id,tint)
         dot(33,22,8,tint)
         for i=0,3 do shape(box,24+i*5,6+math.abs(i-1)*2,4,12,tint) end
         dot(33,22,3,bg)
+    elseif id=="sentinel" then
+        local stone="A4BCC9"
+        shape(box,24,7,18,16,stone)
+        shape(box,27,21,12,6,stone)
+        for side=-1,1,2 do
+            shape(box,30+side*13,12,6,9,stone)
+            shape(box,29+side*5,13,8,6,bg)
+            shape(box,31+side*5,15,4,2,tint)
+        end
+        dot(33,8,5,bg) dot(33,8,3,tint)
+        shape(box,32,20,2,7,bg)
+        shape(box,27,29,12,2,tint)
     elseif id=="blade" then
         local gold="FFCC58"
         shape(box,30,9,6,14,gold)
