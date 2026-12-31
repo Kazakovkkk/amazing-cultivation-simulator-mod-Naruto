@@ -70,7 +70,7 @@ end
 assert(registered["LeftControl+Z"] and registered["LeftControl+Q"] and registered["LeftControl+X"])
 for i=9,12 do assert(registered["LeftShift+F"..i]) end
 assert(registered["LeftAlt+Q"] and registered["LeftAlt+E"])
-assert(#keys==74 and registered["LeftControl+F"] and registered["LeftControl+W"] and registered["LeftControl+N"])
+assert(#keys==75 and registered["LeftAlt+R"] and registered["LeftControl+F"] and registered["LeftControl+W"] and registered["LeftControl+N"])
 assert(registered["LeftControl+I"] and registered["LeftControl+D"])
 for i=9,12 do assert(registered["LeftControl+F"..i]) end
 assert(registered["LeftControl+U"])

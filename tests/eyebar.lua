@@ -210,6 +210,17 @@ assert(cloak.active and h.features.NR_LunarCloak_6)
 h.FightBody.IsFighting=true
 render()
 capture(222)
+local previous,choice,cancel=WorldLua.ShowStoryBox
+function WorldLua:ShowStoryBox(msg,title,options,cb)
+    assert(title:find("Серебряное колесо",1,true))
+    choice,cancel=cb,#options-1
+    assert(options[#options]=="Отмена")
+end
+click("ClanWheel")
+assert(choice)
+choice(cancel)
+WorldLua.ShowStoryBox=previous
+assert(cloak.orbs==6 and not cloak.wheelCD)
 click("ClanBasic")
 assert(h.effects.NR_Byakugan and q.clan.cd.basic==30)
 n.Hp,n.MaxHp=30,100

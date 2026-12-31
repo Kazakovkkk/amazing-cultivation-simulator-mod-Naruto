@@ -95,6 +95,33 @@ function UI:Settings(n,p)
     items[#items+1]={"Назад",function(actor) self:Open(actor) end}
     menu(n,"Выбор линий",self:Report(n,p).."\n\nСмена школы приостанавливает тренировку. Откаты сохраняются. Учиха развивают глаза через Shift + I.",items)
 end
+function UI:Wheel(n,p,first)
+    local L=GameMain:GetMod("NR_Lunar")
+    local s=L:State(p)
+    local why=L:WheelReason(n,s)
+    if why then return info(why) end
+    if main().focus~=n.ID or main().people[n.ID]~=p then return info("Выбор ученика изменился.") end
+    local warned=L:WheelBreaks(n,s)
+    local list,items=L:Centers(n),{}
+    first=first or 1
+    if first>#list then first=1 end
+    for i=first,math.min(first+4,#list) do
+        local id=list[i].id
+        local v=find(id)
+        if v then
+            local title=id==n.ID and "Вокруг себя" or name(v).." · №"..id
+            items[#items+1]={title,function(actor) L:Wheel(actor,p,id,warned) end}
+        end
+    end
+    if first>1 then items[#items+1]={"Назад",function(actor) self:Wheel(actor,p,first-5) end} end
+    if first+4<#list then items[#items+1]={"Далее",function(actor) self:Wheel(actor,p,first+5) end} end
+    items[#items+1]={"Отмена"}
+    local left=s.orbs-L.wheel.orbs
+    local after=warned and "После приёма покров распадётся." or
+        "Останется сфер · "..left.." · щит +"..(2*left).."%."
+    menu(n,"Серебряное колесо · центр вихря",name(n).." · 3 сферы и 360 ци · нагрузка +15 · откат 32 с.\n"..
+        "Выбери себя или союзника в пределах 16 клеток. В радиусе 8 клеток вихрь оттолкнёт до четырёх врагов.\n"..after,items)
+end
 function UI:Shrine(n,p)
     local S=GameMain:GetMod("NR_Shrine")
     local msg,offer=S:Report(n,p)
@@ -115,6 +142,9 @@ function UI:Shrine(n,p)
                 L:Protect(actor,p,id)
                 self:Shrine(actor,p)
             end}
+        end
+        if L:State(p).xp>=50 then
+            items[#items+1]={"Серебряное колесо · Alt + R",function(actor) self:Wheel(actor,p) end}
         end
     elseif t and t.job then
         local job=t.job
@@ -294,7 +324,9 @@ function UI:Layout(n,p,paint)
         rect(497,509,246,4,"37494A")
         if s.heat>0 then rect(497,509,246*s.heat/500,4,heat) end
         local ward=s.xp<25 and "с 25%" or s.wardCD>0 and (s.wardCD.." с") or "2 сферы"
-        text(497,533,264,13,fg,"Alt + E · защита · "..ward)
+        text(497,517,264,13,fg,"Alt + E · защита · "..ward)
+        local wheel=s.xp<50 and "с 50%" or (s.wheelCD or 0)>0 and (s.wheelCD.." с") or "3 сферы"
+        text(497,539,264,13,fg,"Alt + R · вихрь · "..wheel)
     end
     rect(0,footer,792,50,"221C25")
     text(23,footer+15,551,14,fg,"Shift + W   ·   Выбрать ученика и настроить приёмы")
@@ -321,6 +353,7 @@ function UI:Key(id)
     local p=n and m.people[n.ID]
     if not usable(n) or not p or not p.clan then return info("Сначала выбери носителя через Shift + W.") end
     if id=="NR_ClanCloak" then return GameMain:GetMod("NR_Lunar"):Toggle(n,p) end
+    if id=="NR_ClanWheel" then return self:Wheel(n,p) end
     if id=="NR_ClanWard" then return GameMain:GetMod("NR_Lunar"):Protect(n,p) end
     if id=="NR_ClanCard" then return self:Card(n,p) end
     local slot=({NR_ClanBasic="basic",NR_ClanAdvanced="advanced",NR_ClanMix="pair"})[id]

@@ -105,6 +105,8 @@ local function clan(list,n,p)
         add("ClanWard","Защита","shield","Защита раненого ученика · 2 сферы и 180 ци\nЩит +40% на 6 с · радиус 16",
             reason and "Нужно 25% мастерства Тенсейгана" or not on and "Включи покров" or
             s.orbs<2 and "Не хватает сфер" or price(n,180),s and s.wardCD)
+        add("ClanWheel","Вихрь","whirl","Серебряное колесо · 3 сферы и 360 ци\nВыбрать центр вихря · до 4 врагов",
+            get("NR_Lunar"):WheelReason(n,s),s and s.wheelCD)
     end
     add("clan","Клан","book","Школа, святилище и тренировка Хьюга")
 end

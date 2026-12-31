@@ -192,7 +192,8 @@
 <text x="497" y="497" font-size="15" fill="#78EBDE">Нагрузка · 54.0%</text>
 <rect x="497" y="509" width="246" height="4" fill="#37494A"/>
 <rect x="497" y="509" width="132.84" height="4" fill="#78EBDE"/>
-<text x="497" y="546" font-size="13" fill="#FAEDD9">Alt + E · защита · 11 с</text>
+<text x="497" y="530" font-size="13" fill="#FAEDD9">Alt + E · защита · 11 с</text>
+<text x="497" y="552" font-size="13" fill="#FAEDD9">Alt + R · вихрь · 3 сферы</text>
 <rect x="0" y="588" width="792" height="50" fill="#221C25"/>
 <text x="23" y="617" font-size="14" fill="#FAEDD9">Shift + W · Выбрать ученика и настроить приёмы</text>
 <text x="595" y="617" font-size="14" fill="#E6B676">Shift + A · Закрыть</text>

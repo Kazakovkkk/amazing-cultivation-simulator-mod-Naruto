@@ -103,6 +103,7 @@ function L:Tick(n,p,dt,ready)
     local s=self:State(p)
     if not s then return end
     s.wardCD=math.max(0,s.wardCD-dt)
+    if s.wheelCD then s.wheelCD=math.max(0,s.wheelCD-dt) end
     if s.wardLeft then
         s.wardLeft=s.wardLeft-dt
         if s.wardLeft<=0 then
@@ -193,6 +194,88 @@ function L:Protect(n,p,expected)
     s.wardId,s.wardLeft=v.ID,6
     wardEffect(p,v,s)
     say(n,iris():Name(v).." · щит +40% на 6 с. Осталось сфер · "..s.orbs)
+end
+-- Silver Wheel resolves once on the current grid. No callbacks or targets
+-- are saved, so restoring the spinning effect cannot move a unit twice.
+L.wheel={cost=360,orbs=3,heat=15,cd=32,range=16,radius=8,steps=5,limit=4}
+function L:WheelReason(n,s)
+    local d=self.wheel
+    if not s or s.xp<50 then return "Нужно 50% мастерства Тенсейгана." end
+    if not s.active then return "Включи Лунный покров." end
+    if (s.wheelCD or 0)>0 then return "Откат вихря · "..s.wheelCD.." с." end
+    if not fighting(n) then return "Вихрь доступен в бою." end
+    if s.orbs<d.orbs or n.LingV<d.cost then return "Нужны 3 сферы и 360 ци." end
+end
+local function distance2(a,b)
+    local x,y=a.ViewPos,b.ViewPos
+    if not x or not y then return math.huge end
+    return (x.x-y.x)^2+(x.z-y.z)^2
+end
+local function center(n,v)
+    return v and v.IsAlive and v.Camp==g_emFightCamp.Player and v.IsDisciple and v.Key
+        and v.ViewPos and distance2(n,v)<=L.wheel.range^2
+end
+local function nearby(n,eligible)
+    local list,seen,all={},{},ThingMgr.NpcList
+    if not all then return list end
+    for i=0,all.Count-1 do
+        local v=all[i]
+        if v and not seen[v.ID] and v.ID~=n.ID and eligible(n,v) then
+            seen[v.ID]=true
+            list[#list+1]={id=v.ID,dist=distance2(n,v)}
+        end
+    end
+    table.sort(list,function(a,b)
+        if a.dist==b.dist then return a.id<b.id end
+        return a.dist<b.dist
+    end)
+    return list
+end
+function L:Centers(n)
+    local list=nearby(n,center)
+    table.insert(list,1,{id=n.ID,dist=0})
+    return list
+end
+local function foe(origin,v)
+    local D=GameMain:GetMod("NR_Duel")
+    return v and D.Hostile(v) and not D.Protected(v) and v.Key and v.Key~=origin.Key
+        and distance2(origin,v)<=L.wheel.radius^2
+end
+function L:WheelBreaks(n,s)
+    return s.heat+5*self.wheel.heat>=500 or n.LingV<=self.wheel.cost
+end
+function L:Wheel(n,p,id,warned)
+    if main().focus~=n.ID or not valid(n,p) then return say(n,"Выбор изменился или Тенсейган недоступен.") end
+    local s,d=self:State(p),self.wheel
+    local why=self:WheelReason(n,s)
+    if why then return say(n,why) end
+    if not warned and self:WheelBreaks(n,s) then
+        return say(n,"Условия изменились. Вихрь снимет покров. Открой выбор заново.")
+    end
+    local origin=ThingMgr:FindThingByID(id)
+    if not center(n,origin) then return say(n,"Союзник недоступен или слишком далеко.") end
+    local G=GameMain:GetMod("NR_Gravity")
+    local moved=0
+    for _,target in ipairs(nearby(origin,foe)) do
+        local v=ThingMgr:FindThingByID(target.id)
+        if foe(origin,v) and G:Move(v,origin.Key,d.steps,false,0) then
+            moved=moved+1
+            if moved==d.limit then break end
+        end
+    end
+    if moved==0 then return say(n,"Нет целей для отталкивания или путь закрыт. Ци и сферы сохранены.") end
+    s.wheelCD,s.orbs,s.xp=d.cd,s.orbs-d.orbs,math.min(100,s.xp+5)
+    s.heat=s.heat+d.heat*5
+    main():Spend(n,d.cost)
+    if s.heat>=500 then overload(n,p,s)
+    elseif n.LingV<=0 then self:Drop(n,p,"Для покрова закончилась ци.")
+    elseif not sync(n,p,s) then self:Drop(n,p,"Покров прерван.") end
+    pcall(function()
+        local x=origin.ViewPos
+        GameMain:GetMod("NR_Art"):Flash(origin,"silver",1,{x=x.x,y=x.y,z=x.z})
+    end)
+    say(n,"Серебряное колесо · отброшено "..moved.." · осталось сфер "..s.orbs)
+    return moved
 end
 function L:Report(n,p)
     local s=self:State(p)

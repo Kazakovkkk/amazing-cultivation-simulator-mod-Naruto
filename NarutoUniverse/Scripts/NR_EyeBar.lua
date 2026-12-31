@@ -123,6 +123,13 @@ local function emblem(box,id,tint)
         dot(33,22,8,tint)
         for i=0,3 do shape(box,24+i*5,6+math.abs(i-1)*2,4,12,tint) end
         dot(33,22,3,bg)
+    elseif id=="whirl" then
+        for i=0,2 do
+            local w=32-8*i
+            oval(33+i,10+7*i,w,10,"CEF4FF")
+            oval(33+i,10+7*i,w-5,6,bg)
+        end
+        dot(35,30,2,tint)
     elseif id=="wave" then
         for j=0,2 do oval(33,11+j*7,30-5*j,4,tint) end
     elseif id=="rings" then

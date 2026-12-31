@@ -449,6 +449,19 @@ A:OnStep(2.1)
 assert(#A.flashes==0)
 print("Lunar shrine awakening rosette, rotation and disposal passed")
 do
+    local old=lines
+    A:Flash(n,"silver",1,{x=3,y=1,z=9})
+    A:OnStep(0.1)
+    local tr=A.flashes[1].root.transform
+    local size=tr.localScale.x
+    assert(lines>=old+11 and tr.localEulerAngles.y<0)
+    A:OnStep(0.65)
+    assert(tr.localScale.x>size and tr.position.x==3 and tr.position.z==9)
+    A:OnStep(0.9)
+    assert(not A.disabled and #A.flashes==0)
+    print("Silver Wheel expanding spirals, fixed center and cleanup passed")
+end
+do
     local old=p.clan
     local mantle={active=true,orbs=3}
     p.clan={shrine={awake=true,mantle=mantle}}

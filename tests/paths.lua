@@ -366,4 +366,5 @@ dofile("tests/ring.lua")(ctx,env,setup)
 dofile("tests/raid.lua")(ctx,env,setup,place)
 dofile("tests/tensei.lua")(ctx,env,setup,place)
 dofile("tests/six.lua")(ctx,env,setup,place)
+dofile("tests/silver.lua")(ctx,env,setup,place,function() return walls,water end)
 end
