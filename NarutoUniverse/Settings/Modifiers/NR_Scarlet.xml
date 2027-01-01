@@ -1,0 +1,6 @@
+<ModifierDefs>
+  <List>
+    <Modifier Name="NR_ScarletStep" Type="Normal"><DisplayName>Уйти с линии</DisplayName><Desc>Скорость +20% на 3 секунды.</Desc><MaxStack>1</MaxStack><Duration>3</Duration><Display>1</Display><Sync>1</Sync><Properties><li Name="MoveSpeed" AddP="0.20"/></Properties></Modifier>
+    <Modifier Name="NR_ScarletCircle" Type="Normal"><DisplayName>Непогасший круг</DisplayName><Desc>Эффективность щита +18 п. п. на 8 секунд.</Desc><MaxStack>1</MaxStack><Duration>8</Duration><Display>1</Display><Sync>1</Sync><Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.18"/></Properties></Modifier>
+  </List>
+</ModifierDefs>

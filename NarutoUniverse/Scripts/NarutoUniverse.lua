@@ -151,6 +151,10 @@ function mod:OnLoad(data)
     self.vault,self.burns=snapshot(data.vault or {}),snapshot(data.burns or {})
     self.people, self.elapsed = {}, (data.guardPhase or 0)%1
     self.founder=data.founder
+    self.lawUnlocks=GameMain:GetMod("NR_Laws"):Restore(data.lawUnlocks,self.founder,self.clanFounders)
+    self.crimson=GameMain:GetMod("NR_CrimsonFlow"):Restore(data.crimson)
+    self.scarletWarn,self.crimsonWarn=nil,nil
+    self.scarlet=GameMain:GetMod("NR_Scarlet"):Restore(data.scarlet)
     if data.people then
         for _,saved in pairs(data.people) do
             if saved.id then restore(saved.id,saved) end
@@ -181,6 +185,9 @@ function mod:OnSave()
     result.raid=snapshot(self.raid)
     result.family=snapshot(self.family)
     result.clanFounders=snapshot(self.clanFounders)
+    result.lawUnlocks=snapshot(self.lawUnlocks)
+    result.crimson=snapshot(self.crimson)
+    result.scarlet=snapshot(self.scarlet)
     result.remains,result.remainsIndex=snapshot(self.remains),self.remainsIndex
     result.senjuGifts=snapshot(self.senjuGifts)
     for id,p in pairs(self.people) do
@@ -254,6 +261,11 @@ local function updateBonds(n,p)
 end
 local function onDeath(_,dead)
     if not dead or not dead.ID then return end
+    if mod.scarlet and next(mod.scarlet) then
+        local S=GameMain:GetMod("NR_Scarlet")
+        local ok,err=pcall(S.Death,S,dead)
+        if not ok then log("scarlet death: "..tostring(err)) end
+    end
     local raids=GameMain:GetMod("NR_Raid")
     local good,why=pcall(raids.Death,raids,dead)
     if not good then raids:Warn(why) end
@@ -535,25 +547,26 @@ function mod:OnSetHotKey()
     return keys
 end
 function mod:Found(npc)
-    if clans():HasNew(npc) and self.founder~=npc.ID then
-        return tell(npc,"У этого ученика уже есть клан. Объединить линии крови можно через семейную книгу.")
+    if not valid(npc) then return end
+    local C=clans()
+    if self.founder==npc.ID then
+        self.focus=npc.ID
+        register(npc)
+        return tell(npc,"Этот ученик уже основал клан Учиха. Первый закон повторно не открывается.")
     end
-    if self.people[npc.ID] and self.people[npc.ID].iris and self.people[npc.ID].iris.borrowed then
-        return tell(npc,"Пересадка не даёт кровь основателя.")
-    end
-    if self.founder and self.founder~=npc.ID then
-        return tell(npc,"У клана уже есть основатель. Для выбора кровного родственника используй Shift + I.")
-    end
+    local allowed,why=C:CanFound(npc,"Uchiha")
+    if not allowed then return tell(npc,why) end
     local h=npc.LuaHelper
     if not h:CheckFeature(blood) then npc.PropertyMgr:AddFeature(blood) end
     if not h:CheckFeature(blood) then
         return tell(npc,"Не удалось добавить черту клана. Проверьте NR_Clan.xml.")
     end
     self.founder,self.focus=npc.ID,npc.ID
+    GameMain:GetMod("NR_Laws"):OnFounded(npc,"Uchiha")
     family():KnownBlood(npc)
     register(npc)
     h:UnLockGong("NR_Ember")
-    tell(npc,"[NAME] хранит печать Учиха. Проверьте Путь тлеющей печати при повышении внешнего ученика.")
+    tell(npc,"[NAME] хранит печать Учиха. Проверьте Путь тлеющей печати при повышении внешнего ученика.\nЗаписано право секты на «Алое отражение» (подключение закона в разработке).")
 end
 
 function mod:Awaken(n)
@@ -751,10 +764,15 @@ local function observe(n,p,i,confirmed)
 end
 local function hit(_,victim,objs)
     local p=victim and mod.people[victim.ID]
+    local enemy=objs and objs[2]
+    if victim and victim.ID and mod.scarlet and mod.scarlet["p"..victim.ID] then
+        local i=skillOf(objs)
+        local mirror=p and p.active and p.iris and (p.iris.mirror or 0)>0 and tier(victim)==4
+        GameMain:GetMod("NR_Scarlet"):Hit(victim,enemy,i and spells[i].skill,mirror)
+    end
     if not p then return end
     local k=tier(victim)
     if k<2 then return end
-    local enemy=objs and objs[2]
     local i=skillOf(objs)
     if p.rinne and p.rinne.personal and p.rinne.personal.mirror then
         GameMain:GetMod("NR_Personal"):Hit(victim,p,enemy,i)
@@ -1037,6 +1055,11 @@ end
 
 function mod:OnStep(dt)
     if not dt or dt<=0 then return end
+    if next(self.scarlet) then
+        local S=GameMain:GetMod("NR_Scarlet")
+        local ok,err=pcall(S.Tick,S,dt)
+        if not ok and not self.scarletWarn then self.scarletWarn=true log("scarlet: "..tostring(err)) end
+    end
     if self.moon.vessel then
         local K=GameMain:GetMod("NR_Karma")
         local ok,err=pcall(K.Frame,K,self,dt)
@@ -1061,16 +1084,30 @@ function mod:OnStep(dt)
             end
         end
     end
-    if not active then return advanceWorld(self,dt) end
+    local flow=GameMain:GetMod("NR_CrimsonFlow")
+    local function stepFlow(span)
+        local ok,err=pcall(flow.Tick,flow,span)
+        if not ok then
+            for _,state in pairs(self.crimson) do state.channel=nil end
+            if not self.crimsonWarn then self.crimsonWarn=true log("crimson: "..tostring(err)) end
+        end
+    end
+    if not active and not flow:NextDue() then
+        advanceWorld(self,dt)
+        stepFlow(dt)
+        return
+    end
+    active=active or {}
     table.sort(active,function(a,b) return a.p.id<b.p.id end)
     local L=GameMain:GetMod("NR_Lunar")
     while dt>0 do
-        local part=dt
+        local part=math.min(dt,flow:NextDue() or dt)
         for _,entry in ipairs(active) do
             local g=entry.s.guardian
             if g then part=math.min(part,math.max(1e-7,math.min(g.left,g.nextHit))) end
         end
         advanceWorld(self,part)
+        stepFlow(part)
         for _,entry in ipairs(active) do
             local p,s=entry.p,entry.s
             if s.guardian then

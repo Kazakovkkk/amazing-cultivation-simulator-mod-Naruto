@@ -84,26 +84,43 @@ local function adult(n)
     return ok and age and age>=18
 end
 local function inBattle(n) return n.FightBody and n.FightBody.IsFighting end
-local function withoutBlood(n)
+function C:CanFound(n,school)
     local m=main()
-    local p=m.people[n.ID]
-    return not next(C:Blood(n)) and m.founder~=n.ID and not (p and p.iris)
-end
-function C:Found(n,school)
-    local m=main()
-    if not self.lines[school] or school=="Uchiha" or m.clanFounders[school] then
+    if not self.lines[school] then return nil,"Неизвестный клан." end
+    if (school=="Uchiha" and m.founder) or (school~="Uchiha" and m.clanFounders[school]) then
         return nil,"У этой линии уже есть основатель."
     end
-    if not adult(n) or inBattle(n) or not withoutBlood(n) then
-        return nil,"Нужен взрослый внутренний ученик вне боя без другой крови и пересадки."
+    if not n or not n.IsAlive or not n.IsDisciple or n.Camp~=g_emFightCamp.Player or family():Minor(n.ID) or inBattle(n) then
+        return nil,"Нужен взрослый внутренний ученик вне боя."
     end
+    local lines=self:Blood(n)
+    local p=m.people[n.ID]
+    -- Legacy no-blood Uchiha initiation already checked family age before
+    -- opening the picker. Where the engine exposes age, check it here too.
+    -- Existing carriers and all other clans require a positive adult check.
+    local ok,age=pcall(function() return n.LuaHelper:GetAge() end)
+    if (ok and age and age<18) or (not (ok and age) and (school~="Uchiha" or next(lines))) then
+        return nil,"Сначала дождись совершеннолетия в 18 лет."
+    end
+    if m.founder==n.ID then return nil,"Этот ученик уже основал другой клан." end
     for _,id in pairs(m.clanFounders) do
         if id==n.ID then return nil,"Этот ученик уже основал другой клан." end
     end
+    if not lines[school] and (next(lines) or (p and p.iris)) then
+        return nil,"Нужна собственная кровь этой линии либо ученик без клановой крови и пересадки."
+    end
+    return true
+end
+function C:Found(n,school)
+    local m=main()
+    if school=="Uchiha" then return nil,"Для основания Учиха используй Shift + U." end
+    local allowed,why=self:CanFound(n,school)
+    if not allowed then return nil,why end
     local feature=self.lines[school].feature
     eyes():Feature(n,feature,true)
     if not n.LuaHelper:CheckFeature(feature) then return nil,"Проверь файл NR_Clans.xml." end
     m.clanFounders[school]=n.ID
+    GameMain:GetMod("NR_Laws"):OnFounded(n,school)
     family():KnownBlood(n)
     self:Select(n)
     return true

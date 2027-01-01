@@ -1,0 +1,8 @@
+<FeatureDefs>
+  <List>
+    <Feature Name="NR_ScarletShield_1" Type="Normal"><HideInUI>0</HideInUI><DisplayName>Алое отражение · 1 отметка</DisplayName><Desc>Эффективность щита +3 п. п.</Desc><ModifierDef><Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.03"/></Properties></ModifierDef></Feature>
+    <Feature Name="NR_ScarletShield_2" Type="Normal"><HideInUI>0</HideInUI><DisplayName>Алое отражение · 2 отметки</DisplayName><Desc>Эффективность щита +6 п. п.</Desc><ModifierDef><Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.06"/></Properties></ModifierDef></Feature>
+    <Feature Name="NR_ScarletShield_3" Type="Normal"><HideInUI>0</HideInUI><DisplayName>Алое отражение · 3 отметки</DisplayName><Desc>Эффективность щита +9 п. п.</Desc><ModifierDef><Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.09"/></Properties></ModifierDef></Feature>
+    <Feature Name="NR_ScarletShield_4" Type="Normal"><HideInUI>0</HideInUI><DisplayName>Ложный шаг</DisplayName><Desc>Эффективность щита +15 п. п. вместо отметок.</Desc><ModifierDef><Properties><li Name="NpcFight_ShieldConversionRate" AddP="0.15"/></Properties></ModifierDef></Feature>
+  </List>
+</FeatureDefs>
